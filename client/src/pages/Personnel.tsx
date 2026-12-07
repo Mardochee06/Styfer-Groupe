@@ -1,12 +1,12 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { LayoutGrid, List, Plus, Search } from 'lucide-react';
+import { CalendarClock, FileWarning, LayoutGrid, List, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PersonneForm from '../components/PersonneForm';
-import { Avatar, Badge, BrancheBadge, Button, Loader, Modal, PageHeader, Ring } from '../components/ui';
+import { Avatar, Badge, BrancheBadge, Button, Loader, Modal, PageHeader } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { BRANCHES, BRANCH_KEYS, fmtDate } from '../lib/constants';
+import { BRANCHES, BRANCH_KEYS, branche, fmtDate } from '../lib/constants';
 import { useApi } from '../lib/useApi';
 import { C } from '../lib/theme';
 
@@ -48,25 +48,34 @@ export default function Personnel() {
       </div>
 
       {view === 'grid' ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
           {list.map((p, i) => {
-            const pct = p.pieces_ok / p.pieces_total;
+            const complet = p.pieces_ok === p.pieces_total;
+            const b = branche(p.branche);
             return (
               <motion.div key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.025, 0.5) }}>
-                <Link to={`/personnel/${p.id}`} className="glass glass-hover group block p-4">
+                <Link to={`/personnel/${p.id}`} className="glass glass-hover group flex h-full flex-col p-4">
                   <div className="flex items-start gap-3">
-                    <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={48} />
+                    <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={44} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold text-white group-hover:text-accent-300">{p.prenom} {p.nom}</div>
-                      <div className="truncate text-xs text-slate-400">{p.fonction}</div>
-                      <div className="mt-2 flex flex-wrap gap-1.5"><BrancheBadge value={p.branche} /><Badge color={p.statut === 'Stagiaire' ? C.accent : C.soft}>{p.statut}</Badge></div>
+                      <div className="font-semibold leading-tight text-white group-hover:text-accent-300">{p.prenom} {p.nom}</div>
+                      <div className="mt-0.5 line-clamp-2 text-xs text-slate-400">{p.fonction}</div>
+                      {/* Branche en simple repère coloré ; les badges sont réservés aux statuts à signaler */}
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-slate-300">
+                          <span className="h-2 w-2 rounded-full" style={{ background: b.color }} />{b.short}
+                        </span>
+                        {p.statut === 'Stagiaire' && <Badge color={C.accent}>Stagiaire</Badge>}
+                        {!complet && <Badge color={C.amber}><FileWarning className="h-3 w-3" /> Dossier {p.pieces_ok}/{p.pieces_total}</Badge>}
+                      </div>
                     </div>
-                    <Ring value={pct} size={44} stroke={4} color={pct === 1 ? C.green : C.amber}><span className="text-[10px] text-slate-200">{Math.round(pct * 100)}%</span></Ring>
                   </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/5 pt-3 text-[11px]">
-                    <div><div className="text-slate-500">Réf.</div><div className="font-mono text-slate-300">{p.ref.slice(-4)}</div></div>
-                    <div><div className="text-slate-500">Contrat</div><div className="truncate text-slate-300">{p.type_contrat === 'Convention de stage' ? 'Stage' : p.type_contrat}</div></div>
-                    <div><div className="text-slate-500">Échéance</div><div className="text-slate-300">{p.prochaine_echeance ? fmtDate(p.prochaine_echeance).slice(0, 5) : '—'}</div></div>
+                  <div className="flex-1" />
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/5 pt-3 text-xs text-slate-500">
+                    <span className="truncate"><span className="font-mono">{p.ref.slice(-4)}</span> · {p.type_contrat === 'Convention de stage' ? 'Stage' : p.type_contrat}</span>
+                    {p.prochaine_echeance && (
+                      <span className="inline-flex shrink-0 items-center gap-1 text-slate-300"><CalendarClock className="h-3.5 w-3.5 text-slate-500" />{fmtDate(p.prochaine_echeance).slice(0, 5)}</span>
+                    )}
                   </div>
                 </Link>
               </motion.div>
