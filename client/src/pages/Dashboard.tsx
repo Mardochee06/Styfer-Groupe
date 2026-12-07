@@ -58,8 +58,8 @@ function AFaire({ items }: { items: Dash['aFaire'] }) {
                     {it.urgent && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full" style={{ background: col, boxShadow: `0 0 10px ${col}` }} />}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-white">{it.titre}</div>
-                    <div className="truncate text-xs text-slate-400">{it.detail}</div>
+                    <div className="text-sm font-semibold leading-tight text-white">{it.titre}</div>
+                    <div className="mt-0.5 line-clamp-2 text-xs text-slate-400">{it.detail}</div>
                   </div>
                   <div className="font-display text-2xl font-bold text-white">{it.n}</div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-slate-300" />
@@ -232,8 +232,8 @@ export default function Dashboard() {
                     <div><div className="font-display text-base font-bold">{e.jours}</div><div className="text-[9px]">jours</div></div>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-white">{e.prenom} {e.nom}</div>
-                    <div className="truncate text-xs text-slate-400">{e.nature} · {fmtShort(e.date_prevue)}</div>
+                    <div className="text-sm font-medium leading-tight text-white">{e.prenom} {e.nom}</div>
+                    <div className="mt-0.5 line-clamp-2 text-xs text-slate-400">{e.nature} · <span className="whitespace-nowrap">{fmtShort(e.date_prevue)}</span></div>
                   </div>
                   <BrancheBadge value={e.branche} />
                 </Link>

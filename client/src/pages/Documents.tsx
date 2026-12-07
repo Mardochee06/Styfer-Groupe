@@ -86,7 +86,7 @@ export default function Documents() {
               {eligibles.map((p) => (
                 <button key={p.id} onClick={() => setPid(p.id)} className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition', pid === p.id ? 'bg-accent-400/15 ring-1 ring-accent-400/40' : 'hover:bg-white/5')}>
                   <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={32} />
-                  <div className="min-w-0 flex-1"><div className="truncate text-sm text-white">{p.prenom} {p.nom}</div><div className="truncate text-[11px] text-slate-500">{p.fonction}</div></div>
+                  <div className="min-w-0 flex-1"><div className="text-sm leading-tight text-white">{p.prenom} {p.nom}</div><div className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{p.fonction}</div></div>
                   {pid === p.id && <CheckCircle2 className="h-4 w-4 text-accent-400" />}
                 </button>
               ))}

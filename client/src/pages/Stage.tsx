@@ -143,7 +143,7 @@ export default function Stage() {
               <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', i === 0 && !br ? 'bg-accent-500 text-on-accent shadow-[0_0_14px_rgb(var(--accent-rgb))]' : i < 3 && !br ? 'bg-accent-400/20 text-accent-300' : 'bg-white/5 text-slate-400')}>{i + 1}</span>
               <Link to={`/personnel/${s.id}`} className="flex min-w-0 flex-1 items-center gap-2">
                 <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={36} />
-                <div className="min-w-0"><div className="truncate text-sm font-medium text-white">{s.prenom} {s.nom}</div><div className="truncate text-xs text-slate-500">{s.formation}</div></div>
+                <div className="min-w-0"><div className="text-sm font-medium leading-tight text-white">{s.prenom} {s.nom}</div><div className="mt-0.5 line-clamp-2 text-xs text-slate-500">{s.formation}</div></div>
               </Link>
               <div className="text-right">
                 {s.finale ? <div className="font-display text-xl font-bold text-white">{s.finale.score.toFixed(1).replace('.', ',')}<span className="text-xs font-medium text-slate-500">/20</span></div> : <Badge color={C.amber}>À évaluer</Badge>}

@@ -60,7 +60,7 @@ export default function Echeances() {
                         <Avatar prenom={e.prenom} nom={e.nom} brancheKey={e.branche} size={34} />
                         <div className="min-w-0">
                           <div className={clsx('text-sm font-medium', e.fait ? 'text-slate-500 line-through' : 'text-white')}>{e.nature} · {e.prenom} {e.nom}</div>
-                          <div className="truncate text-xs text-slate-500">{e.action}</div>
+                          <div className="mt-0.5 line-clamp-2 text-xs text-slate-500">{e.action}</div>
                         </div>
                       </Link>
                       <div className="mt-2 flex flex-wrap items-center gap-2 pl-[46px] md:mt-0 md:pl-0">

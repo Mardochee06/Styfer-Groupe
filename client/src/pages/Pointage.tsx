@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth';
 import { BRANCHES, BRANCH_KEYS, PRESENCE, addDays, fmtLong } from '../lib/constants';
 import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
-import { C } from '../lib/theme';
+import { C, isLight } from '../lib/theme';
 
 type Ligne = { id: number; nom: string; prenom: string; branche: string; fonction: string; statut: keyof typeof PRESENCE | null; heure_arrivee: string | null; motif: string | null };
 
@@ -63,7 +63,7 @@ export default function Pointage() {
               <div className="grid flex-1 grid-cols-4 gap-2 md:flex md:flex-none md:gap-6">
                 {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => (
                   <div key={s} className="min-w-0">
-                    <div className="flex items-center gap-1.5 truncate text-[11px] text-slate-400 md:text-xs"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PRESENCE[s].color, boxShadow: `0 0 8px ${PRESENCE[s].color}` }} />{PRESENCE[s].label}</div>
+                    <div className="flex items-center gap-1.5 text-[11px] leading-tight text-slate-400 md:text-xs"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PRESENCE[s].color, boxShadow: isLight() ? undefined : `0 0 8px ${PRESENCE[s].color}` }} />{PRESENCE[s].label}</div>
                     <div className="font-display text-2xl font-bold text-white">{counts[s]}</div>
                   </div>
                 ))}
@@ -91,8 +91,8 @@ export default function Pointage() {
                         <div className="flex flex-1 items-center gap-3">
                           <Avatar prenom={l.prenom} nom={l.nom} brancheKey={l.branche} size={36} />
                           <div className="min-w-0">
-                            <div className="truncate text-sm font-medium text-white">{l.prenom} {l.nom}</div>
-                            <div className="truncate text-xs text-slate-500">{l.fonction}</div>
+                            <div className="text-sm font-medium leading-tight text-white">{l.prenom} {l.nom}</div>
+                            <div className="mt-0.5 line-clamp-2 text-xs text-slate-500">{l.fonction}</div>
                           </div>
                         </div>
                         <div className="grid grid-cols-[auto_1fr] items-center gap-2 md:flex">
