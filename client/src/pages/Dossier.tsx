@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { ArrowLeft, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { MouvementsCard, SortieCard } from '../components/SortieDossier';
 import { Historique } from '../components/SuiviHebdo';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Empty, Loader, Ring, chartTooltip } from '../components/ui';
 import { api } from '../lib/api';
@@ -54,7 +55,8 @@ export default function Dossier() {
             <div className="mt-3 flex flex-wrap gap-2">
               <BrancheBadge value={p.branche} />
               <Badge color={stagiaire ? C.accent : C.soft}>{p.statut} · {p.type_contrat}</Badge>
-              <Badge color={p.situation === 'En activité' ? C.green : C.amber}>{p.situation}</Badge>
+              <Badge color={p.situation === 'En activité' ? C.green : p.situation === 'Sorti' ? C.slate : C.amber}>{p.situation}{p.situation === 'Sorti' && p.sortie ? ` le ${fmtDate(p.sortie.date_sortie)}` : ''}</Badge>
+              {p.sortie?.statut === 'CLOTURE' && <Badge color={C.slate}>Dossier clôturé et archivé</Badge>}
             </div>
           </div>
           <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -151,6 +153,9 @@ export default function Dossier() {
         {stagiaire && <SuiviCard id={p.id} />}
 
         <FormationsCard id={p.id} />
+
+        <MouvementsCard p={p} canEdit={user?.role === 'DRH'} onChange={reload} />
+        <SortieCard p={p} role={user?.role ?? ''} today={p.today} onChange={reload} />
 
         {/* Échéances */}
         <Card delay={0.25}>

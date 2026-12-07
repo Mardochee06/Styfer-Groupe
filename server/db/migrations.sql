@@ -71,3 +71,28 @@ CREATE TABLE IF NOT EXISTS formation_participants (
   commentaire TEXT,
   PRIMARY KEY (formation_id, personne_id)
 );
+
+-- Dossier individuel, fiche 9 : mouvements et changements (poste, affectation, sortie…).
+CREATE TABLE IF NOT EXISTS mouvements (
+  id SERIAL PRIMARY KEY,
+  personne_id INT NOT NULL REFERENCES personnes(id) ON DELETE CASCADE,
+  date DATE NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('CHANGEMENT_POSTE','AFFECTATION','SORTIE','AUTRE')),
+  ancienne TEXT, nouvelle TEXT, justificatif TEXT, auteur TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Fiches 9 (clôture du dossier) et 10 (contrôle final) : une sortie par personne.
+CREATE TABLE IF NOT EXISTS sorties (
+  personne_id INT PRIMARY KEY REFERENCES personnes(id) ON DELETE CASCADE,
+  date_sortie DATE NOT NULL,
+  motif TEXT NOT NULL,                   -- formulation administrative neutre
+  entretien_fin BOOLEAN NOT NULL DEFAULT false,
+  documents_remis TEXT,
+  materiel_restitue BOOLEAN NOT NULL DEFAULT false,
+  archive TEXT,                          -- emplacement d'archivage
+  controle JSONB NOT NULL DEFAULT '{}',  -- contrôle final (fiche 10)
+  observations TEXT,
+  statut TEXT NOT NULL DEFAULT 'EN_COURS' CHECK (statut IN ('EN_COURS','CLOTURE')),
+  prepare_par TEXT, cloture_par TEXT, cloture_le DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

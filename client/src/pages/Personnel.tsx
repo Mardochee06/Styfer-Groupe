@@ -2,11 +2,11 @@ import clsx from 'clsx';
 import { motion } from 'motion/react';
 import { CalendarClock, FileWarning, LayoutGrid, List, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PersonneForm from '../components/PersonneForm';
 import { Avatar, Badge, BrancheBadge, Button, Loader, Modal, PageHeader } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { BRANCHES, BRANCH_KEYS, branche, fmtDate } from '../lib/constants';
+import { BRANCHES, BRANCH_KEYS, addDays, branche, fmtDate } from '../lib/constants';
 import { useApi } from '../lib/useApi';
 import { C } from '../lib/theme';
 
@@ -18,12 +18,16 @@ export default function Personnel() {
   const { data } = useApi<any[]>('/personnes');
   const [search, setSearch] = useState('');
   const [br, setBr] = useState<string | null>(null);
-  const [statut, setStatut] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const [statut, setStatut] = useState<string | null>(params.get('situation') === 'sortie' ? 'SORTIES' : null);
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [open, setOpen] = useState(false);
 
+  // Sorties : prévues, à préparer (fin sous 10 jours) ou dossiers d'anciens ; ces derniers n'apparaissent qu'ici
+  const today = data?.[0]?.today;
+  const enSortie = (p: any) => p.situation === 'Sorti' || p.sortie_statut || (p.date_fin && today && p.date_fin <= addDays(today, 10) && p.date_fin >= today);
   const list = useMemo(() => (data ?? []).filter((p) =>
-    (!br || p.branche === br) && (!statut || p.statut === statut) &&
+    (!br || p.branche === br) && (statut === 'SORTIES' ? enSortie(p) : p.situation !== 'Sorti' && (!statut || p.statut === statut)) &&
     (!search || `${p.nom} ${p.prenom} ${p.ref} ${p.fonction}`.toLowerCase().includes(search.toLowerCase()))), [data, br, statut, search]);
 
   if (!data) return <Loader />;
@@ -40,6 +44,7 @@ export default function Personnel() {
           {BRANCH_KEYS.map((b) => <Chip key={b} active={br === b} color={BRANCHES[b].color} onClick={() => setBr(br === b ? null : b)}>{BRANCHES[b].short}</Chip>)}
           <span className="mx-1 w-px shrink-0 bg-white/10" />
           {['Salarié', 'Stagiaire'].map((s) => <Chip key={s} active={statut === s} onClick={() => setStatut(statut === s ? null : s)}>{s}s</Chip>)}
+          <Chip active={statut === 'SORTIES'} onClick={() => setStatut(statut === 'SORTIES' ? null : 'SORTIES')}>Sorties</Chip>
         </div>
         <div className="hidden rounded-xl border border-white/10 p-0.5 lg:flex">
           <button onClick={() => setView('grid')} className={clsx('rounded-lg p-1.5', view === 'grid' ? 'bg-white/10 text-white' : 'text-slate-500')}><LayoutGrid className="h-4 w-4" /></button>
@@ -67,6 +72,7 @@ export default function Personnel() {
                         </span>
                         {p.statut === 'Stagiaire' && <Badge color={C.accent}>Stagiaire</Badge>}
                         {!complet && <Badge color={C.amber}><FileWarning className="h-3 w-3" /> Dossier {p.pieces_ok}/{p.pieces_total}</Badge>}
+                        <SortieInfo p={p} today={today} />
                       </div>
                     </div>
                   </div>
@@ -123,4 +129,12 @@ function Chip({ active, color, children, onClick }: { active: boolean; color?: s
       {children}
     </button>
   );
+}
+
+/** Repère de sortie sur la carte : clôturé, sorti à clôturer, sortie prévue ou à préparer. */
+function SortieInfo({ p, today }: { p: any; today?: string }) {
+  if (p.sortie_statut === 'CLOTURE') return <span className="text-slate-500">Dossier clôturé</span>;
+  if (p.sortie_statut === 'EN_COURS') return p.date_sortie <= (today ?? '') ? <Badge color={C.amber}>Sortie à clôturer</Badge> : <span className="text-slate-400">Sortie le {fmtDate(p.date_sortie)}</span>;
+  if (p.situation !== 'Sorti' && p.date_fin && today && p.date_fin >= today && p.date_fin <= addDays(today, 10)) return <Badge color={C.amber}>Sortie à préparer · {fmtDate(p.date_fin).slice(0, 5)}</Badge>;
+  return null;
 }

@@ -6,7 +6,7 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form, sorties] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -38,6 +38,10 @@ r.get('/', async (req, res) => {
     q(`SELECT count(*) FILTER (WHERE f.statut = 'PLANIFIEE' AND f.avis_budget = 'EN_ATTENTE')::int budget,
               count(*) FILTER (WHERE f.statut = 'REALISEE' AND EXISTS (SELECT 1 FROM formation_participants fp WHERE fp.formation_id = f.id AND fp.present AND fp.objectifs IS NULL))::int a_evaluer
        FROM formations f`),
+    q(`SELECT (SELECT count(*) FROM sorties WHERE statut = 'EN_COURS' AND date_sortie <= $1)::int a_cloturer,
+              (SELECT count(*) FROM personnes p WHERE p.situation <> 'Sorti' AND p.date_fin BETWEEN $1 AND $1::date + 10
+                 AND NOT EXISTS (SELECT 1 FROM sorties s WHERE s.personne_id = p.id)
+                 AND NOT EXISTS (SELECT 1 FROM decisions d WHERE d.personne_id = p.id AND d.statut = 'VALIDEE' AND d.proposition <> 'Ne pas retenir'))::int a_preparer`, [t]),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -70,6 +74,10 @@ r.get('/', async (req, res) => {
   if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
     aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
   const rc = recrut[0];
+  if (role === 'DRH' && sorties[0].a_cloturer)
+    aFaire.push({ cle: 'sorties', titre: sorties[0].a_cloturer > 1 ? 'Dossiers de sortie à clôturer' : 'Dossier de sortie à clôturer', detail: 'Restitutions et contrôle final', n: sorties[0].a_cloturer, lien: '/personnel?situation=sortie', urgent: true });
+  if (role === 'DRH' && sorties[0].a_preparer)
+    aFaire.push({ cle: 'sorties', titre: 'Sorties à préparer', detail: 'Fins de stage ou de contrat sous 10 jours', n: sorties[0].a_preparer, lien: '/personnel?situation=sortie' });
   if (role === 'DAF' && form[0].budget)
     aFaire.push({ cle: 'formations', titre: form[0].budget > 1 ? 'Formations à budgéter' : 'Formation à budgéter', detail: 'Plan de formation', n: form[0].budget, lien: '/formations', urgent: true });
   if (role === 'DRH' && form[0].a_evaluer)

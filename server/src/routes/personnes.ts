@@ -17,13 +17,14 @@ r.get('/', async (req, res) => {
     `SELECT p.*, e.nom AS encadreur_nom, e.prenom AS encadreur_prenom,
             (SELECT count(*) FILTER (WHERE recu)::int FROM pieces WHERE personne_id = p.id) AS pieces_ok,
             (SELECT count(*)::int FROM pieces WHERE personne_id = p.id) AS pieces_total,
-            (SELECT min(date_prevue) FROM echeances WHERE personne_id = p.id AND NOT fait) AS prochaine_echeance
-     FROM personnes p LEFT JOIN personnes e ON e.id = p.encadreur_id
+            (SELECT min(date_prevue) FROM echeances WHERE personne_id = p.id AND NOT fait) AS prochaine_echeance,
+            s.statut AS sortie_statut, s.date_sortie, $4::text AS today
+     FROM personnes p LEFT JOIN personnes e ON e.id = p.encadreur_id LEFT JOIN sorties s ON s.personne_id = p.id
      WHERE ($1::text IS NULL OR (p.nom || ' ' || p.prenom || ' ' || p.ref || ' ' || p.fonction) ILIKE '%' || $1 || '%')
        AND ($2::text IS NULL OR p.branche = $2)
        AND ($3::text IS NULL OR p.statut = $3)
      ORDER BY p.id`,
-    [search || null, branche || null, statut || null]);
+    [search || null, branche || null, statut || null, today()]);
   res.json(rows);
 });
 
@@ -31,7 +32,7 @@ r.get('/:id', async (req, res) => {
   const id = Number(req.params.id);
   const p = await one(`SELECT p.*, e.nom AS encadreur_nom, e.prenom AS encadreur_prenom FROM personnes p LEFT JOIN personnes e ON e.id = p.encadreur_id WHERE p.id = $1`, [id]);
   if (!p) return res.status(404).json({ error: 'Personne introuvable' });
-  const [pieces, presences, absences, echeances, evaluations, decision, documents] = await Promise.all([
+  const [pieces, presences, absences, echeances, evaluations, decision, documents, mouvements, sortie] = await Promise.all([
     q('SELECT * FROM pieces WHERE personne_id = $1 ORDER BY id', [id]),
     q(`SELECT statut, count(*)::int n FROM presences WHERE personne_id = $1 AND jour > $2::date - 30 AND jour <= $2::date GROUP BY 1`, [id, today()]),
     q('SELECT * FROM absences WHERE personne_id = $1 ORDER BY date_debut DESC', [id]),
@@ -39,10 +40,12 @@ r.get('/:id', async (req, res) => {
     q('SELECT * FROM evaluations WHERE personne_id = $1 ORDER BY date_eval', [id]),
     one('SELECT * FROM decisions WHERE personne_id = $1', [id]),
     q('SELECT * FROM documents WHERE personne_id = $1 ORDER BY created_at DESC', [id]),
+    q('SELECT * FROM mouvements WHERE personne_id = $1 ORDER BY date DESC, id DESC', [id]),
+    one('SELECT * FROM sorties WHERE personne_id = $1', [id]),
   ]);
   res.json({
     ...p, pieces, presences: Object.fromEntries(presences.map((x) => [x.statut, x.n])), absences, echeances,
-    evaluations: evaluations.map((e) => ({ ...e, score: scorePondere(e) })), decision, documents,
+    evaluations: evaluations.map((e) => ({ ...e, score: scorePondere(e) })), decision, documents, mouvements, sortie, today: today(),
   });
 });
 
@@ -114,6 +117,101 @@ r.patch('/pieces/:pieceId', requireRole('DRH', 'SECRETARIAT'), async (req, res) 
   const recu = Boolean(req.body?.recu);
   const piece = await one('UPDATE pieces SET recu = $2, date_verif = CASE WHEN $2 THEN $3::date ELSE NULL END WHERE id = $1 RETURNING *', [req.params.pieceId, recu, today()]);
   res.json(piece);
+});
+
+// ---------- Fiche 9 : mouvements et changements ----------
+const BRANCHE_LABEL: Record<string, string> = { DIRECTION: 'Direction / Admin', IMMOBILIER: 'STYFER Immobilier', AUTO: 'STYFER Auto', ENERGIE: 'STYFER Énergie', SERVICE: 'STYFER Service' };
+const Mouvement = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  type: z.enum(['CHANGEMENT_POSTE', 'AFFECTATION', 'AUTRE']),
+  fonction: z.string().trim().optional(), branche: z.enum(['DIRECTION', 'IMMOBILIER', 'AUTO', 'ENERGIE', 'SERVICE']).optional(),
+  nouvelle: z.string().trim().optional(), justificatif: z.string().trim().optional(),
+});
+
+/** Un changement de poste ou d'affectation met aussi à jour le dossier ; l'ancienne situation est conservée. */
+r.post('/:id/mouvements', requireRole('DRH'), async (req, res) => {
+  const d = Mouvement.parse(req.body);
+  const p = await one('SELECT * FROM personnes WHERE id = $1', [req.params.id]);
+  if (!p) return res.status(404).json({ error: 'Personne introuvable' });
+  if (await one(`SELECT 1 FROM sorties WHERE personne_id = $1 AND statut = 'CLOTURE'`, [p.id])) return res.status(409).json({ error: 'Dossier clôturé' });
+  let ancienne = d.type === 'AFFECTATION' ? BRANCHE_LABEL[p.branche] : p.fonction;
+  let nouvelle = d.nouvelle || '';
+  if (d.type === 'CHANGEMENT_POSTE') {
+    if (!d.fonction) return res.status(400).json({ error: 'Indiquez le nouveau poste' });
+    await q('UPDATE personnes SET fonction = $2 WHERE id = $1', [p.id, d.fonction]);
+    nouvelle = d.fonction;
+  } else if (d.type === 'AFFECTATION') {
+    if (!d.branche) return res.status(400).json({ error: 'Indiquez la nouvelle branche' });
+    await q('UPDATE personnes SET branche = $2 WHERE id = $1', [p.id, d.branche]);
+    nouvelle = BRANCHE_LABEL[d.branche];
+  } else {
+    if (!nouvelle) return res.status(400).json({ error: 'Décrivez le changement' });
+    ancienne = d.nouvelle ? ancienne : '';
+  }
+  const row = await one(`INSERT INTO mouvements (personne_id, date, type, ancienne, nouvelle, justificatif, auteur) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    [p.id, d.date, d.type, ancienne || null, nouvelle, d.justificatif || null, req.user.nom]);
+  await journal('Dossiers', `${d.type === 'CHANGEMENT_POSTE' ? 'Changement de poste' : d.type === 'AFFECTATION' ? 'Nouvelle affectation' : 'Mouvement'} : ${p.prenom} ${p.nom} (${nouvelle})`, req.user.nom);
+  res.status(201).json(row);
+});
+
+// ---------- Fiches 9 et 10 : sortie et clôture du dossier ----------
+export const CONTROLE_FINAL = [
+  ['rubriques', 'Les rubriques utiles sont complétées'],
+  ['pieces', 'Les pièces nécessaires sont présentes'],
+  ['concordance', 'Les dates et documents concordent'],
+  ['echeances', 'Les échéances sont inscrites au suivi RH'],
+  ['registre', 'Le registre des effectifs est mis à jour'],
+  ['classe', 'Le dossier est classé et sécurisé'],
+] as const;
+const Sortie = z.object({
+  date_sortie: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), motif: z.string().trim().min(3),
+  entretien_fin: z.boolean().optional(), documents_remis: z.string().trim().optional().nullable(),
+  materiel_restitue: z.boolean().optional(), archive: z.string().trim().optional().nullable(),
+  controle: z.record(z.string(), z.boolean()).optional(), observations: z.string().trim().optional().nullable(),
+});
+
+/** Prépare ou met à jour la sortie ; à la date effective, la personne passe « Sorti » au registre. */
+r.put('/:id/sortie', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
+  const d = Sortie.parse(req.body);
+  const p = await one('SELECT * FROM personnes WHERE id = $1', [req.params.id]);
+  if (!p) return res.status(404).json({ error: 'Personne introuvable' });
+  const ex = await one('SELECT * FROM sorties WHERE personne_id = $1', [p.id]);
+  if (ex?.statut === 'CLOTURE') return res.status(409).json({ error: 'Dossier clôturé : il ne peut plus être modifié' });
+  if (!ex && req.user.role !== 'DRH') return res.status(403).json({ error: 'La sortie est préparée par la Direction RH' });
+  const row = await one(
+    `INSERT INTO sorties (personne_id, date_sortie, motif, entretien_fin, documents_remis, materiel_restitue, archive, controle, observations, prepare_par)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+     ON CONFLICT (personne_id) DO UPDATE SET date_sortie = $2, motif = $3, entretien_fin = $4, documents_remis = $5, materiel_restitue = $6, archive = $7, controle = $8, observations = $9
+     RETURNING *`,
+    [p.id, d.date_sortie, d.motif, d.entretien_fin ?? false, d.documents_remis || null, d.materiel_restitue ?? false, d.archive || null, JSON.stringify(d.controle ?? {}), d.observations || null, req.user.nom]);
+  const date = d.date_sortie;
+  if (date <= today()) await q(`UPDATE personnes SET situation = 'Sorti', date_fin = $2 WHERE id = $1`, [p.id, date]);
+  else if (p.situation === 'Sorti') await q(`UPDATE personnes SET situation = 'En activité' WHERE id = $1`, [p.id]);
+  const fonction = `${p.fonction} (${p.type_contrat})`;
+  const mv = await one(`SELECT id FROM mouvements WHERE personne_id = $1 AND type = 'SORTIE'`, [p.id]);
+  if (mv) await q('UPDATE mouvements SET date = $2, nouvelle = $3 WHERE id = $1', [mv.id, date, d.motif]);
+  else await q(`INSERT INTO mouvements (personne_id, date, type, ancienne, nouvelle, auteur) VALUES ($1,$2,'SORTIE',$3,$4,$5)`, [p.id, date, fonction, d.motif, req.user.nom]);
+  if (!ex) await journal('Dossiers', `Sortie préparée : ${p.prenom} ${p.nom}, le ${date.split('-').reverse().join('/')} (${d.motif})`, req.user.nom);
+  res.json(row);
+});
+
+/** Clôture (vérification RH) : restitutions faites, documents remis, archivage et contrôle final complets. */
+r.post('/:id/sortie/cloturer', requireRole('DRH'), async (req, res) => {
+  const s = await one('SELECT s.*, p.nom, p.prenom FROM sorties s JOIN personnes p ON p.id = s.personne_id WHERE s.personne_id = $1', [req.params.id]);
+  if (!s) return res.status(404).json({ error: 'Aucune sortie préparée' });
+  if (s.statut === 'CLOTURE') return res.status(409).json({ error: 'Dossier déjà clôturé' });
+  const manque: string[] = [];
+  if (s.date_sortie > today()) manque.push('date de sortie non atteinte');
+  if (!s.documents_remis?.trim()) manque.push('documents de fin remis');
+  if (!s.materiel_restitue) manque.push('matériel et accès restitués');
+  if (!s.archive?.trim()) manque.push("emplacement d'archivage");
+  const ctl = CONTROLE_FINAL.filter(([k]) => !s.controle?.[k]).length;
+  if (ctl) manque.push(`contrôle final (${ctl} point${ctl > 1 ? 's' : ''})`);
+  if (manque.length) return res.status(409).json({ error: `Clôture impossible : ${manque.join(', ')}` });
+  const row = await one(`UPDATE sorties SET statut = 'CLOTURE', cloture_par = $2, cloture_le = $3 WHERE personne_id = $1 RETURNING *`, [s.personne_id, req.user.nom, today()]);
+  await q('UPDATE echeances SET fait = true WHERE personne_id = $1 AND NOT fait', [s.personne_id]);
+  await journal('Dossiers', `Dossier clôturé et archivé : ${s.prenom} ${s.nom}`, req.user.nom);
+  res.json(row);
 });
 
 export default r;
