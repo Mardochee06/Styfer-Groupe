@@ -10,6 +10,7 @@ import Echeances from './pages/Echeances';
 import Login from './pages/Login';
 import Personnel from './pages/Personnel';
 import Pointage from './pages/Pointage';
+import Bilan from './pages/Bilan';
 import Recrutement from './pages/Recrutement';
 import Stage from './pages/Stage';
 
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="recrutement" element={<Recrutement />} />
         <Route path="echeances" element={<Echeances />} />
         <Route path="documents" element={<Documents />} />
+        <Route path="bilan" element={<Bilan />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

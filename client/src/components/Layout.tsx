@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, BriefcaseBusiness, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { Bell, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -26,6 +26,7 @@ const NAV = [
   { to: '/recrutement', label: 'Recrutement', icon: BriefcaseBusiness },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock, badge: 'echeances' },
   { to: '/documents', label: 'Documents RH', icon: FileText },
+  { to: '/bilan', label: 'Bilan mensuel', icon: ChartNoAxesCombined },
 ];
 
 export default function Layout() {
@@ -191,5 +192,5 @@ export default function Layout() {
 
 const TITRES: Record<string, string> = {
   '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
-  stage: 'Stage 2027', recrutement: 'Recrutement', echeances: 'Échéances', documents: 'Documents RH',
+  stage: 'Stage 2027', recrutement: 'Recrutement', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel',
 };

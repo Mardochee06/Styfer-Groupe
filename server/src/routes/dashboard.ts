@@ -6,7 +6,7 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -34,6 +34,7 @@ r.get('/', async (req, res) => {
               count(*) FILTER (WHERE c.etape = 'RECUE' AND NOT c.pieces_verifiees)::int pieces,
               count(*) FILTER (WHERE c.etape = 'RECUE' AND c.pieces_verifiees)::int a_examiner
        FROM candidatures c JOIN postes p ON p.id = c.poste_id WHERE NOT p.cloture`),
+    q(`SELECT mois, statut FROM bilans WHERE mois < to_char($1::date, 'YYYY-MM') ORDER BY mois`, [t]),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -66,6 +67,13 @@ r.get('/', async (req, res) => {
   if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
     aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
   const rc = recrut[0];
+  // Bilan du mois écoulé : à transmettre par le DG RH, puis à viser par le DG Finances
+  const ecoule = bilans.at(-1);
+  if (role === 'DRH' && ecoule && ecoule.statut === 'BROUILLON')
+    aFaire.push({ cle: 'bilan', titre: 'Bilan mensuel à transmettre', detail: 'Mois écoulé · à faire viser', n: 1, lien: `/bilan?mois=${ecoule.mois}` });
+  const aViser = bilans.filter((b) => b.statut === 'TRANSMIS');
+  if (role === 'DAF' && aViser.length)
+    aFaire.push({ cle: 'bilan', titre: aViser.length > 1 ? 'Bilans mensuels à viser' : 'Bilan mensuel à viser', detail: 'Transmis par la Direction RH', n: aViser.length, lien: `/bilan?mois=${aViser[0].mois}`, urgent: true });
   if (role === 'DAF' && rc.postes_budget)
     aFaire.push({ cle: 'postes', titre: rc.postes_budget > 1 ? 'Postes à budgéter' : 'Poste à budgéter', detail: 'Avant ouverture des candidatures', n: rc.postes_budget, lien: '/recrutement', urgent: true });
   if (role === 'DRH' && rc.a_examiner)

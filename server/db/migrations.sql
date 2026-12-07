@@ -35,3 +35,13 @@ CREATE TABLE IF NOT EXISTS candidatures (
   observation TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Bilan mensuel RH (Tableau de bord mensuel) : préparé par le DG RH, visé par le DG Finances.
+CREATE TABLE IF NOT EXISTS bilans (
+  mois TEXT PRIMARY KEY CHECK (mois ~ '^\d{4}-\d{2}$'), -- AAAA-MM
+  actions TEXT, difficultes TEXT, mesures TEXT, priorites TEXT,
+  commentaires JSONB NOT NULL DEFAULT '{}', -- commentaire par indicateur
+  statut TEXT NOT NULL DEFAULT 'BROUILLON' CHECK (statut IN ('BROUILLON','TRANSMIS','VISE')),
+  prepare_par TEXT, transmis_le DATE, vise_par TEXT, vise_le DATE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
