@@ -82,7 +82,7 @@ export default function Formations() {
               const presents = f.participants.filter((p: any) => p.present).length;
               return (
                 <motion.button key={f.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03 }}
-                  onClick={() => setOuverte(f.id)} className={clsx('flex w-full items-start gap-4 rounded-xl border border-white/5 bg-white/[0.02] p-3 text-left transition hover:border-white/15 sm:items-center', f.statut === 'ANNULEE' && 'opacity-50')}>
+                  onClick={() => setOuverte(f.id)} className={clsx('flex w-full flex-wrap items-start gap-x-4 gap-y-2 rounded-xl border border-white/5 bg-white/[0.02] p-3 text-left transition hover:border-white/15 sm:items-center', f.statut === 'ANNULEE' && 'opacity-50')}>
                   <div className="w-12 shrink-0 text-center">
                     <div className="font-display text-xl font-bold leading-none text-white">{Number(f.date_debut.slice(8, 10))}</div>
                     <div className="mt-0.5 text-[11px] text-slate-500">{MOIS_COURT[Number(f.date_debut.slice(5, 7)) - 1]}</div>
@@ -96,7 +96,7 @@ export default function Formations() {
                       {f.priorite === 'SECURITE' && <span className="text-slate-300">Priorité sécurité</span>}
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+                  <div className="ml-16 flex w-full items-center justify-between gap-2 sm:ml-0 sm:w-auto sm:shrink-0 sm:flex-col sm:items-end sm:gap-1.5 sm:text-right">
                     {alerte ? <Badge color={C.amber}>{alerte}</Badge> : (
                       <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-300">
                         <span className="h-2 w-2 rounded-full" style={{ background: f.statut === 'REALISEE' ? C.green : f.statut === 'ANNULEE' ? C.slate : C.accent }} />
