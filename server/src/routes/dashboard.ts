@@ -6,7 +6,7 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -35,6 +35,9 @@ r.get('/', async (req, res) => {
               count(*) FILTER (WHERE c.etape = 'RECUE' AND c.pieces_verifiees)::int a_examiner
        FROM candidatures c JOIN postes p ON p.id = c.poste_id WHERE NOT p.cloture`),
     q(`SELECT mois, statut FROM bilans WHERE mois < to_char($1::date, 'YYYY-MM') ORDER BY mois`, [t]),
+    q(`SELECT count(*) FILTER (WHERE f.statut = 'PLANIFIEE' AND f.avis_budget = 'EN_ATTENTE')::int budget,
+              count(*) FILTER (WHERE f.statut = 'REALISEE' AND EXISTS (SELECT 1 FROM formation_participants fp WHERE fp.formation_id = f.id AND fp.present AND fp.objectifs IS NULL))::int a_evaluer
+       FROM formations f`),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -67,6 +70,10 @@ r.get('/', async (req, res) => {
   if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
     aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
   const rc = recrut[0];
+  if (role === 'DAF' && form[0].budget)
+    aFaire.push({ cle: 'formations', titre: form[0].budget > 1 ? 'Formations à budgéter' : 'Formation à budgéter', detail: 'Plan de formation', n: form[0].budget, lien: '/formations', urgent: true });
+  if (role === 'DRH' && form[0].a_evaluer)
+    aFaire.push({ cle: 'formations', titre: form[0].a_evaluer > 1 ? 'Formations à évaluer' : 'Formation à évaluer', detail: 'Objectifs atteints par participant', n: form[0].a_evaluer, lien: '/formations' });
   // Bilan du mois écoulé : à transmettre par le DG RH, puis à viser par le DG Finances
   const ecoule = bilans.at(-1);
   if (role === 'DRH' && ecoule && ecoule.statut === 'BROUILLON')

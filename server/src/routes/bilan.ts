@@ -75,7 +75,7 @@ async function mesurer(m: string, t: string, courant: boolean) {
     evaluations: v(await n(`SELECT count(*)::int n FROM evaluations WHERE date_eval BETWEEN $1 AND $2`)),
     suivis: v(await n(`SELECT count(*)::int n FROM suivis_hebdo WHERE semaine BETWEEN $1 AND $2`)),
     echeances: v(ech.t ? ech.f : null, ech.t || undefined),
-    formations: v(await n(`SELECT count(*)::int n FROM journal WHERE domaine = 'Formation' AND created_at::date BETWEEN $1 AND $2`)),
+    formations: v(await n(`SELECT count(*)::int n FROM formations WHERE statut = 'REALISEE' AND date_debut BETWEEN $1 AND $2`)),
     documents: v(await n(`SELECT count(*)::int n FROM documents WHERE created_at::date BETWEEN $1 AND $2`)),
   } as Record<string, { valeur: number | null; total?: number }>;
 }

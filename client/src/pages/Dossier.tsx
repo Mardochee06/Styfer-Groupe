@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { ArrowLeft, BadgeCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { Historique } from '../components/SuiviHebdo';
@@ -150,6 +150,8 @@ export default function Dossier() {
 
         {stagiaire && <SuiviCard id={p.id} />}
 
+        <FormationsCard id={p.id} />
+
         {/* Échéances */}
         <Card delay={0.25}>
           <CardTitle icon={<CalendarClock className="h-4 w-4" />}>Échéances</CardTitle>
@@ -219,6 +221,29 @@ function SuiviCard({ id }: { id: number }) {
         Suivi hebdomadaire
       </CardTitle>
       {data ? <Historique fiches={data} limite={3} /> : null}
+    </Card>
+  );
+}
+
+/** Fiche 8 du dossier individuel : formations suivies. */
+function FormationsCard({ id }: { id: number }) {
+  const { data } = useApi<any[]>(`/formations/personne/${id}`);
+  const OBJ: Record<string, string> = { OUI: 'objectifs atteints', PARTIEL: 'objectifs partiellement atteints', NON: 'objectifs non atteints' };
+  return (
+    <Card delay={0.24}>
+      <CardTitle icon={<BookOpenCheck className="h-4 w-4" />} action={<Link to="/formations" className="whitespace-nowrap text-xs text-slate-400 hover:text-white">Plan de formation</Link>}>Formations</CardTitle>
+      {!data ? null : !data.length ? <Empty>Aucune formation suivie ou prévue.</Empty> : (
+        <div className="space-y-2">
+          {data.map((f) => (
+            <div key={f.id} className="rounded-xl border border-white/5 bg-white/[0.03] p-3 text-sm">
+              <div className="text-white">{f.intitule}</div>
+              <div className="mt-0.5 text-xs text-slate-500">
+                {fmtDate(f.date_debut)}{f.duree ? ` · ${f.duree}` : ''} · {f.statut === 'PLANIFIEE' ? 'convoqué(e)' : f.present === false ? 'absent(e)' : f.objectifs ? OBJ[f.objectifs] : 'présent(e)'}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

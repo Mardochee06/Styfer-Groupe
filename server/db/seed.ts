@@ -8,6 +8,7 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import { seedBilans } from './bilans.js';
+import { seedFormations } from './formations.js';
 import { seedRecrutement } from './recrutement.js';
 import { seedSuivis } from './suivis.js';
 
@@ -24,10 +25,12 @@ if (n > 0 && !force) {
   if (!np) console.log(`✔ ${await seedRecrutement(pool)} candidatures ajoutées.`);
   const { rows: [{ nb }] } = await pool.query('SELECT count(*)::int AS nb FROM bilans');
   if (!nb) console.log(`✔ ${await seedBilans(pool)} bilans mensuels ajoutés.`);
+  const { rows: [{ nf }] } = await pool.query('SELECT count(*)::int AS nf FROM formations');
+  if (!nf) console.log(`✔ ${await seedFormations(pool)} formations ajoutées.`);
   await pool.end();
   process.exit(0);
 }
-await pool.query('TRUNCATE bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
+await pool.query('TRUNCATE formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
 
 // PRNG déterministe pour des données stables d'un chargement à l'autre
 let s = 20270920;
@@ -226,5 +229,6 @@ for (const [d, m, t] of journal) await pool.query('INSERT INTO journal (domaine,
 await seedSuivis(pool);
 await seedRecrutement(pool);
 await seedBilans(pool);
+await seedFormations(pool);
 console.log(`✔ Seed terminé : ${all.length} personnes, ${values.length} pointages, ${abs.length} absences.`);
 await pool.end();

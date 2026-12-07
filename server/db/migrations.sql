@@ -45,3 +45,29 @@ CREATE TABLE IF NOT EXISTS bilans (
   prepare_par TEXT, transmis_le DATE, vise_par TEXT, vise_le DATE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Formations (guide missions RH 3.8) : plan, autorisation du coût, émargement, évaluation.
+CREATE TABLE IF NOT EXISTS formations (
+  id SERIAL PRIMARY KEY,
+  intitule TEXT NOT NULL,
+  objectif TEXT,                         -- objectif opérationnel
+  public_cible TEXT,
+  branche TEXT,                          -- NULL : toutes les branches
+  priorite TEXT NOT NULL DEFAULT 'NORMALE' CHECK (priorite IN ('SECURITE','HAUTE','NORMALE')),
+  formateur TEXT, lieu TEXT,
+  date_debut DATE NOT NULL,
+  duree TEXT,                            -- ex. « 2 jours »
+  cout INT NOT NULL DEFAULT 0,           -- FCFA
+  avis_budget TEXT NOT NULL DEFAULT 'EN_ATTENTE' CHECK (avis_budget IN ('EN_ATTENTE','FAVORABLE','DEFAVORABLE')),
+  statut TEXT NOT NULL DEFAULT 'PLANIFIEE' CHECK (statut IN ('PLANIFIEE','REALISEE','ANNULEE')),
+  bilan TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS formation_participants (
+  formation_id INT NOT NULL REFERENCES formations(id) ON DELETE CASCADE,
+  personne_id INT NOT NULL REFERENCES personnes(id) ON DELETE CASCADE,
+  present BOOLEAN,                       -- feuille d'émargement
+  objectifs TEXT CHECK (objectifs IN ('OUI','PARTIEL','NON')), -- objectifs atteints ?
+  commentaire TEXT,
+  PRIMARY KEY (formation_id, personne_id)
+);
