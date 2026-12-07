@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
 import { CheckCircle2, Download, FileSignature, FileText, Printer, Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Avatar, Badge, BrancheBadge, Button, Card, CardTitle, Loader, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
@@ -10,7 +10,7 @@ import { fmtDate } from '../lib/constants';
 import { MODELES, buildDoc, toDocx, type Doc } from '../lib/documents';
 import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
-import { C } from '../lib/theme';
+import { C, isLight } from '../lib/theme';
 
 export default function Documents() {
   const [params] = useSearchParams();
@@ -20,6 +20,13 @@ export default function Documents() {
   const [pid, setPid] = useState<number | null>(params.get('personne') ? Number(params.get('personne')) : null);
   const [search, setSearch] = useState('');
   const [emis, setEmis] = useState<string | null>(null);
+  const [toutRegistre, setToutRegistre] = useState(false);
+  const apercuRef = useRef<HTMLDivElement>(null);
+  // Sur téléphone et tablette, amener l'aperçu à l'écran après le choix d'une personne
+  const choisir = (id: number) => {
+    setPid(id);
+    if (window.innerWidth < 1280) setTimeout(() => apercuRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  };
   const { data: personnes } = useApi<any[]>('/personnes');
   const { data: historique, reload } = useApi<any[]>('/documents');
   const { data: dossier } = useApi<any>(pid ? `/personnes/${pid}` : null);
@@ -66,25 +73,26 @@ export default function Documents() {
     <>
       <PageHeader title="Documents RH" subtitle="Vos modèles de la bibliothèque RH, remplis en un clic à partir du dossier · référence unique et archivage automatique" />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="mb-3 font-display text-xs font-semibold uppercase tracking-wider text-slate-400">1 · Choisir le modèle</div>
+      <div className="-mx-4 mb-6 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
         {MODELES.map((m, i) => (
           <motion.button key={m.code} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => setCode(m.code)}
-            className={clsx('glass glass-hover p-4 text-left', code === m.code && 'border-accent-400/60 bg-accent-400/10 shadow-[0_0_30px_-10px_rgba(var(--accent-rgb),.8)]')}>
-            <FileSignature className={clsx('h-6 w-6', code === m.code ? 'text-accent-300' : 'text-slate-500')} />
+            className={clsx('glass glass-hover w-[160px] shrink-0 snap-start p-4 text-left md:w-auto', code === m.code && clsx('!border-accent-400/60 !bg-accent-400/10 ring-1 ring-accent-400/50', !isLight() && 'shadow-[0_0_30px_-10px_rgba(var(--accent-rgb),.8)]'))}>
+            <div className="flex items-start justify-between"><FileSignature className={clsx('h-6 w-6', code === m.code ? 'text-accent-400' : 'text-slate-500')} />{code === m.code && <CheckCircle2 className="h-4 w-4 text-accent-400" />}</div>
             <div className="mt-3 text-sm font-semibold text-white">{m.label}</div>
             <div className="text-[11px] text-slate-500">{m.desc}</div>
           </motion.button>
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
-        <div className="space-y-6">
-          <Card>
-            <CardTitle>1 · Choisir la personne</CardTitle>
+      {/* Ordre du DOM = ordre sur téléphone : personne, aperçu, registre. Sur grand écran, personne et registre à gauche. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[340px_1fr]">
+          <Card className="xl:col-start-1 xl:row-start-1">
+            <CardTitle>2 · Choisir la personne</CardTitle>
             <div className="relative mb-3"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
             <div className="max-h-[380px] space-y-1 overflow-y-auto pr-1">
               {eligibles.map((p) => (
-                <button key={p.id} onClick={() => setPid(p.id)} className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition', pid === p.id ? 'bg-accent-400/15 ring-1 ring-accent-400/40' : 'hover:bg-white/5')}>
+                <button key={p.id} onClick={() => choisir(p.id)} className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition', pid === p.id ? 'bg-accent-400/15 ring-1 ring-accent-400/40' : 'hover:bg-white/5')}>
                   <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={32} />
                   <div className="min-w-0 flex-1"><div className="text-sm leading-tight text-white">{p.prenom} {p.nom}</div><div className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{p.fonction}</div></div>
                   {pid === p.id && <CheckCircle2 className="h-4 w-4 text-accent-400" />}
@@ -92,33 +100,34 @@ export default function Documents() {
               ))}
             </div>
           </Card>
-          <Card>
-            <CardTitle icon={<FileText className="h-4 w-4" />}>Registre des documents émis</CardTitle>
-            <div className="max-h-72 space-y-2 overflow-y-auto">
-              {historique?.map((d) => (
-                <div key={d.id} className="rounded-xl border border-white/5 p-2.5 text-xs">
-                  <div className="flex items-center justify-between"><span className="font-mono text-slate-300">{d.ref}</span><span className="text-slate-500">{fmtDate(d.created_at.slice(0, 10))}</span></div>
-                  <div className="mt-1 flex items-center justify-between text-slate-300"><span>{d.modele} · {d.prenom} {d.nom}</span>{d.branche && <BrancheBadge value={d.branche} />}</div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-
-        <div>
+        <div ref={apercuRef} className="scroll-mt-20 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm text-slate-400">2 · Aperçu {emis && <Badge color={C.green}>Émis · {emis}</Badge>}</div>
+            <div className="flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-wider text-slate-400">3 · Aperçu {emis && <Badge color={C.green}>Émis · {emis}</Badge>}</div>
             <div className="flex gap-2">
               <Button variant="ghost" disabled={!doc || user?.role === 'DAF'} onClick={word}><Download className="h-4 w-4" /> Word (.docx)</Button>
               <Button disabled={!doc || user?.role === 'DAF'} onClick={imprimer}><Printer className="h-4 w-4" /> Imprimer / PDF</Button>
             </div>
           </div>
           {doc ? <Apercu doc={doc} /> : (
-            <div className="glass grid h-[600px] place-items-center text-center text-slate-500">
+            <div className="glass grid h-56 place-items-center p-6 text-center text-sm text-slate-500 xl:h-[600px]">
               <div><FileText className="mx-auto mb-3 h-12 w-12 text-slate-700" />Sélectionnez une personne pour générer « {modele.label} ».</div>
             </div>
           )}
         </div>
+          <Card className="xl:col-start-1 xl:row-start-2">
+            <CardTitle icon={<FileText className="h-4 w-4" />}>Registre des documents émis</CardTitle>
+            <div className="space-y-2">
+              {historique?.slice(0, toutRegistre ? undefined : 5).map((d) => (
+                <div key={d.id} className="rounded-xl border border-white/5 p-2.5 text-xs">
+                  <div className="flex items-center justify-between"><span className="font-mono text-slate-300">{d.ref}</span><span className="text-slate-500">{fmtDate(d.created_at.slice(0, 10))}</span></div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-slate-300"><span className="min-w-0">{d.modele} · {d.prenom} {d.nom}</span>{d.branche && <BrancheBadge value={d.branche} />}</div>
+                </div>
+              ))}
+            </div>
+            {historique && historique.length > 5 && (
+              <button onClick={() => setToutRegistre(!toutRegistre)} className="mt-2 text-xs text-slate-500 hover:text-slate-300">{toutRegistre ? 'Réduire' : (historique.length - 5 > 1 ? `Afficher les ${historique.length - 5} autres` : 'Afficher le document suivant')}</button>
+            )}
+          </Card>
       </div>
     </>
   );
