@@ -1,0 +1,44 @@
+# CLAUDE.md · STYFER RH
+
+Démo d'application RH pour STYFER GROUPE (holding à Brazzaville, 4 branches : Immobilier, Auto, Énergie, Service ; deux directeurs de même niveau : DG RH & Communication, DG Finances & Logistique ; une secrétaire). Objectif : convaincre la direction, puis étendre vers une application complète (finances, branches).
+
+## Langue et ton
+- Toute l'interface, les messages d'erreur, les commentaires métier et la doc sont **en français**.
+- Montants en FCFA, dates affichées JJ/MM/AAAA, téléphone +242.
+
+## Commandes
+- `npm run dev` (racine) : API sur :4000 + Vite sur :5173 (proxy `/api`).
+- `npm run db:reset` : recrée le schéma et recharge les données fictives (`server/db/seed.ts`).
+- `npm run build` : compile server (`tsc` → `server/dist`) et client (`client/dist`).
+- Vérifier les types : `cd client && npx tsc -b` et `cd server && npx tsc -p tsconfig.json --noEmit`.
+
+## Architecture
+- `server/src/index.ts` monte les routes ; tout sous `/api` sauf `/api/auth/*` et `/api/health` exige un JWT (`requireAuth`).
+- Rôles : `DRH`, `DAF`, `SECRETARIAT` (`server/src/auth.ts`, `requireRole`). Le DAF est en lecture seule sauf avis (absences, budget recrutement).
+- SQL brut via `q()` / `one()` (`server/src/db.ts`). Les colonnes DATE reviennent en chaîne `AAAA-MM-JJ`, NUMERIC en number.
+- **Date du jour** : toujours `today()` côté serveur (lit `DEMO_TODAY`), jamais `new Date()` directement. Le front lit `today` renvoyé par l'API.
+- Toute action métier importante écrit une ligne dans `journal` via `journal(domaine, message, auteur)`.
+- Circuit des absences : `SOUMISE → ANALYSE_RH → AVIS_DAF → AVIS_FAVORABLE|AVIS_DEFAVORABLE → VALIDEE|REFUSEE` (`routes/absences.ts`). Une absence validée écrit dans `presences`.
+- Grille d'évaluation des stagiaires : `server/src/scoring.ts` (pondérations de la section 8.3 du dossier de gouvernance). Un recrutement ne peut être validé qu'avec un avis budgétaire `FAVORABLE`.
+- Documents : `client/src/lib/documents.ts` construit le contenu des modèles (aperçu HTML + export `.docx`) ; l'API ne fait qu'attribuer la référence `STYFER-RH-<CODE>-<n>` et archiver.
+
+## Design system (front)
+- Polices auto-hébergées (`@fontsource-variable`) : **Bricolage Grotesque** pour les titres (`font-display`), **Manrope** pour le texte, **JetBrains Mono** pour les références.
+- Deux thèmes, bascule dans l'en-tête et sur la page de connexion (mémorisée dans `localStorage` `styfer_theme`) :
+  - **Sombre** « futuriste » : fond `ink-900`, cartes `.glass` (verre dépoli), accents or néon et cyan.
+  - **Clair** : ivoire, bleu nuit STYFER, or profond. Il est obtenu en redéfinissant les variables de couleur Tailwind sous `html.light` dans `index.css` : écrire les classes une seule fois (`text-white`, `bg-white/5`, `text-slate-400`…) suffit pour les deux thèmes.
+- Couleurs utilisées en JS (graphiques, badges, styles inline) : toujours via `C` de `client/src/lib/theme.tsx` (`C.gold`, `C.green`, `C.branche('AUTO')`…), jamais un hexadécimal en dur, sinon la couleur ne suit pas le thème. Changer de thème remonte l'arbre React pour redessiner les graphiques.
+- Couleurs de branche (validées pour le daltonisme), fixes par branche, jamais selon le rang : sombre Direction #e2e8f0, Immobilier #ecc35f, Auto #22d3ee, Énergie #f472b6, Service #a78bfa ; clair #1e293b, #b7791f, #0891b2, #db2777, #7c3aed.
+- L'aperçu A4 des documents garde des couleurs fixes (papier blanc) dans les deux thèmes.
+- Composants réutilisables dans `client/src/components/ui.tsx` : `Card`, `CardTitle`, `PageHeader`, `Button` (primary/ghost/cyan/danger), `Badge`, `BrancheBadge`, `Avatar`, `Ring`, `Counter`, `Modal`, `chartTooltip`.
+- Animations avec `motion/react` ; graphiques avec Recharts.
+- Tailwind v4 : thème dans `client/src/index.css` (`@theme`), classes maison dans `@layer components`.
+
+## Déploiement
+Neon (Postgres) + Render (API, `render.yaml`) + Vercel (client, root `client`, env `VITE_API_URL`). Voir README.
+
+## Idées de suite
+- Upload des pièces justificatives (stockage objet), signature électronique.
+- Notifications e-mail/SMS des échéances.
+- Module Finances & Logistique (achats, dépenses, inventaire, flotte), puis vues par branche.
+- Tests (Vitest + Supertest) et CI GitHub Actions.

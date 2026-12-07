@@ -1,0 +1,20 @@
+# Blueprint Render : déploie l'API Express (offre gratuite).
+# La base de données est sur Neon : renseigner DATABASE_URL dans le tableau de bord Render.
+services:
+  - type: web
+    name: styfer-rh-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install && npm run build && npm run db:setup && npm run db:seed
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+      - key: DEMO_TODAY
+        value: "2027-09-20"

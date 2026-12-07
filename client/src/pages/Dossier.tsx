@@ -1,0 +1,207 @@
+import { motion } from 'motion/react';
+import { ArrowLeft, BadgeCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Avatar, Badge, BrancheBadge, Card, CardTitle, Empty, Loader, Ring, chartTooltip } from '../components/ui';
+import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { PRESENCE, branche, fmtDate, fmtFCFA } from '../lib/constants';
+import { useToast } from '../lib/toast';
+import { useApi } from '../lib/useApi';
+import { ABS_STATUT } from './Absences';
+import { C } from '../lib/theme';
+
+const CRIT = [['discipline', 'Discipline'], ['comportement', 'Comportement'], ['technique', 'Technique'], ['apprentissage', 'Apprentissage'], ['equipe', 'Équipe'], ['initiative', 'Initiative'], ['qualite', 'Qualité']];
+
+export default function Dossier() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const toast = useToast();
+  const { data: p, reload } = useApi<any>(`/personnes/${id}`);
+  if (!p) return <Loader />;
+  const ok = p.pieces.filter((x: any) => x.recu).length;
+  const pct = ok / p.pieces.length;
+  const color = branche(p.branche).color;
+  const stagiaire = p.statut === 'Stagiaire';
+  const totalPres = Object.values(p.presences as Record<string, number>).reduce((s, n) => s + n, 0);
+  const canEdit = user?.role !== 'DAF';
+
+  const toggle = async (piece: any) => {
+    if (!canEdit) return;
+    await api(`/personnes/pieces/${piece.id}`, { method: 'PATCH', body: { recu: !piece.recu } });
+    toast(piece.recu ? `« ${piece.libelle} » marqué manquant` : `« ${piece.libelle} » reçu ✓`);
+    reload();
+  };
+
+  const radar = CRIT.map(([k, l]) => ({ critere: l, inter: p.evaluations.find((e: any) => e.type === 'INTERMEDIAIRE')?.[k], finale: p.evaluations.find((e: any) => e.type === 'FINALE')?.[k] }));
+  const modeles = stagiaire ? [['CS', 'Convention de stage'], ['AS', 'Attestation de stage'], ['DA', "Décision d'affectation"]] : [['CT', 'Contrat de travail'], ['AT', 'Attestation de travail'], ['DA', "Décision d'affectation"]];
+
+  return (
+    <div className="space-y-6">
+      <Link to="/personnel" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-gold-300"><ArrowLeft className="h-4 w-4" /> Registre du personnel</Link>
+
+      {/* En-tête du dossier */}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-ink-700/70 to-ink-900/50 p-6">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full blur-[90px]" style={{ background: `${color}40` }} />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
+          <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={88} />
+          <div className="flex-1">
+            <div className="font-mono text-xs tracking-wider text-gold-400">{p.ref}</div>
+            <h1 className="font-display text-3xl font-bold text-white">{p.prenom} {p.nom}</h1>
+            <div className="mt-1 text-slate-300">{p.fonction}</div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <BrancheBadge value={p.branche} />
+              <Badge color={stagiaire ? C.cyan : C.soft}>{p.statut} · {p.type_contrat}</Badge>
+              <Badge color={p.situation === 'En activité' ? C.green : C.amber}>{p.situation}</Badge>
+            </div>
+          </div>
+          <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+            <Ring value={pct} size={72} stroke={6} color={pct === 1 ? C.green : C.amber}><span className="text-sm font-bold text-white">{Math.round(pct * 100)}%</span></Ring>
+            <div><div className="text-sm font-semibold text-white">Dossier {pct === 1 ? 'complet' : 'incomplet'}</div><div className="text-xs text-slate-400">{ok}/{p.pieces.length} pièces reçues</div></div>
+          </div>
+        </div>
+      </motion.div>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        {/* Fiche 1 & 2 */}
+        <Card delay={0.05}>
+          <CardTitle icon={<Briefcase className="h-4 w-4" />}>Identification & affectation</CardTitle>
+          <dl className="space-y-3 text-sm">
+            <Row icon={<Phone className="h-4 w-4" />} k="Téléphone" v={p.telephone} />
+            <Row icon={<Mail className="h-4 w-4" />} k="E-mail" v={p.email} />
+            <Row icon={<MapPin className="h-4 w-4" />} k="Adresse" v={p.adresse} />
+            <div className="my-2 border-t border-white/5" />
+            <Row k={stagiaire ? 'Tuteur' : 'Responsable'} v={p.encadreur_nom ? `${p.encadreur_prenom} ${p.encadreur_nom}` : '—'} />
+            <Row k="Date d'entrée" v={fmtDate(p.date_entree)} />
+            <Row k="Fin prévue" v={fmtDate(p.date_fin)} />
+            <Row k={stagiaire ? 'Gratification' : 'Salaire brut'} v={fmtFCFA(p.salaire)} />
+            {stagiaire && <Row k="Établissement" v={p.etablissement} />}
+            {stagiaire && <Row k="Formation" v={p.formation} />}
+          </dl>
+        </Card>
+
+        {/* Fiche 3 : check-list */}
+        <Card delay={0.1}>
+          <CardTitle icon={<FolderLock className="h-4 w-4" />}>Check-list d'ouverture</CardTitle>
+          <div className="space-y-1">
+            {p.pieces.map((x: any) => (
+              <button key={x.id} onClick={() => toggle(x)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm transition hover:bg-white/5">
+                {x.recu ? <CheckCircle2 className="h-5 w-5 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,.7)]" /> : <Circle className="h-5 w-5 text-slate-600" />}
+                <span className={x.recu ? 'flex-1 text-slate-200' : 'flex-1 text-slate-400'}>{x.libelle}</span>
+                {x.recu ? <span className="text-xs text-slate-500">{fmtDate(x.date_verif)}</span> : <Badge color={C.amber}>manquant</Badge>}
+              </button>
+            ))}
+          </div>
+        </Card>
+
+        {/* Présences */}
+        <Card delay={0.15}>
+          <CardTitle icon={<BadgeCheck className="h-4 w-4" />}>Assiduité · 30 derniers jours</CardTitle>
+          <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-white/5">
+            {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => (
+              <motion.div key={s} initial={{ width: 0 }} animate={{ width: `${((p.presences[s] ?? 0) / (totalPres || 1)) * 100}%` }} transition={{ duration: 1 }} style={{ background: PRESENCE[s].color }} />
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => (
+              <div key={s} className="rounded-xl border border-white/5 bg-white/[0.03] p-3">
+                <div className="flex items-center gap-2 text-xs text-slate-400"><span className="h-2 w-2 rounded-full" style={{ background: PRESENCE[s].color }} />{PRESENCE[s].label}</div>
+                <div className="mt-1 font-display text-2xl font-bold text-white">{p.presences[s] ?? 0}<span className="text-sm text-slate-500"> j</span></div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Évaluations */}
+        {stagiaire && (
+          <Card delay={0.2} className="xl:col-span-2">
+            <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<div className="flex gap-2">{p.evaluations.map((e: any) => <Badge key={e.id} color={e.type === 'FINALE' ? C.gold : C.cyan}>{e.type === 'FINALE' ? 'Finale' : 'Intermédiaire'} : {e.score}/20</Badge>)}</div>}>
+              Évaluations de stage
+            </CardTitle>
+            {p.evaluations.length ? (
+              <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart data={radar} outerRadius="75%">
+                      <PolarGrid stroke={C.grid} />
+                      <PolarAngleAxis dataKey="critere" tick={{ get fill() { return C.slate; }, fontSize: 11 }} />
+                      <Radar name="Intermédiaire (août)" dataKey="inter" stroke={C.cyan} fill={C.cyan} fillOpacity={0.15} strokeWidth={2} />
+                      <Radar name="Finale (sept.)" dataKey="finale" stroke={C.gold} fill={C.gold} fillOpacity={0.25} strokeWidth={2} />
+                      <Tooltip {...chartTooltip} />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex gap-4 text-xs"><span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded bg-neon-cyan" /> Intermédiaire</span><span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded bg-gold-400" /> Finale</span></div>
+                  {p.evaluations.map((e: any) => (
+                    <div key={e.id} className="rounded-xl border border-white/5 bg-white/[0.03] p-3 text-sm">
+                      <div className="text-xs text-slate-500">{e.type === 'FINALE' ? 'Évaluation finale' : 'Évaluation intermédiaire'} · {fmtDate(e.date_eval)}</div>
+                      <div className="mt-1 text-slate-200">« {e.commentaire} »</div>
+                    </div>
+                  ))}
+                  {p.decision && <div className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-sm text-gold-100">Proposition : <b>{p.decision.proposition}</b>{p.decision.poste_propose && ` · ${p.decision.poste_propose}`}</div>}
+                </div>
+              </div>
+            ) : <Empty>Aucune évaluation enregistrée.</Empty>}
+          </Card>
+        )}
+
+        {/* Échéances */}
+        <Card delay={0.25}>
+          <CardTitle icon={<CalendarClock className="h-4 w-4" />}>Échéances</CardTitle>
+          {p.echeances.length ? (
+            <div className="space-y-2">
+              {p.echeances.map((e: any) => (
+                <div key={e.id} className="flex items-center gap-3 rounded-xl border border-white/5 p-2.5 text-sm">
+                  {e.fait ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <CalendarClock className="h-4 w-4 text-neon-cyan" />}
+                  <div className="flex-1"><div className={e.fait ? 'text-slate-500 line-through' : 'text-slate-200'}>{e.nature}</div><div className="text-xs text-slate-500">{e.action}</div></div>
+                  <span className="text-xs text-slate-400">{fmtDate(e.date_prevue)}</span>
+                </div>
+              ))}
+            </div>
+          ) : <Empty>Aucune échéance.</Empty>}
+        </Card>
+
+        {/* Absences */}
+        <Card delay={0.3}>
+          <CardTitle icon={<UserRoundX className="h-4 w-4" />}>Absences & congés</CardTitle>
+          {p.absences.length ? (
+            <div className="space-y-2">
+              {p.absences.map((a: any) => (
+                <div key={a.id} className="flex items-center gap-3 rounded-xl border border-white/5 p-2.5 text-sm">
+                  <div className="flex-1"><div className="text-slate-200">{a.type}</div><div className="text-xs text-slate-500">{fmtDate(a.date_debut)} → {fmtDate(a.date_fin)}</div></div>
+                  <Badge color={ABS_STATUT[a.statut]?.color}>{ABS_STATUT[a.statut]?.label}</Badge>
+                </div>
+              ))}
+            </div>
+          ) : <Empty>Aucune absence déclarée.</Empty>}
+        </Card>
+
+        {/* Fiche 6 : documents */}
+        <Card delay={0.35}>
+          <CardTitle icon={<FileText className="h-4 w-4" />}>Documents</CardTitle>
+          <div className="mb-4 grid gap-2">
+            {modeles.map(([code, label]) => (
+              <Link key={code} to={`/documents?modele=${code}&personne=${p.id}`} className="flex items-center justify-between rounded-xl border border-gold-400/20 bg-gold-400/5 px-3 py-2 text-sm text-gold-200 transition hover:bg-gold-400/15">
+                <span className="flex items-center gap-2"><FileText className="h-4 w-4" /> Générer : {label}</span><span>→</span>
+              </Link>
+            ))}
+          </div>
+          {p.documents.map((d: any) => (
+            <div key={d.id} className="flex items-center justify-between border-t border-white/5 py-2 text-xs"><span className="text-slate-300">{d.modele}</span><span className="font-mono text-slate-500">{d.ref}</span></div>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Row({ icon, k, v }: { icon?: React.ReactNode; k: string; v?: string | null }) {
+  return (
+    <div className="flex items-start gap-3">
+      {icon && <span className="mt-0.5 text-slate-500">{icon}</span>}
+      <dt className="w-28 shrink-0 text-slate-500">{k}</dt>
+      <dd className="flex-1 text-slate-200">{v || '—'}</dd>
+    </div>
+  );
+}

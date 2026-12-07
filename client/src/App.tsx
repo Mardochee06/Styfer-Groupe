@@ -1,0 +1,39 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import { Loader } from './components/ui';
+import { useAuth } from './lib/auth';
+import Absences from './pages/Absences';
+import Dashboard from './pages/Dashboard';
+import Documents from './pages/Documents';
+import Dossier from './pages/Dossier';
+import Echeances from './pages/Echeances';
+import Login from './pages/Login';
+import Personnel from './pages/Personnel';
+import Pointage from './pages/Pointage';
+import Stage from './pages/Stage';
+
+export default function App() {
+  const { user, loading } = useAuth();
+  if (loading) return <Loader />;
+  if (!user)
+    return (
+      <Routes>
+        <Route path="*" element={<Login />} />
+      </Routes>
+    );
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="personnel" element={<Personnel />} />
+        <Route path="personnel/:id" element={<Dossier />} />
+        <Route path="pointage" element={<Pointage />} />
+        <Route path="absences" element={<Absences />} />
+        <Route path="stage" element={<Stage />} />
+        <Route path="echeances" element={<Echeances />} />
+        <Route path="documents" element={<Documents />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

@@ -1,0 +1,257 @@
+import { motion } from 'motion/react';
+import { Activity, AlertTriangle, ArrowRight, CalendarClock, ClipboardCheck, FileSpreadsheet, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Users, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, chartTooltip } from '../components/ui';
+import { useAuth } from '../lib/auth';
+import { BRANCHES, BRANCH_KEYS, PRESENCE, branche, fmtLong, fmtShort } from '../lib/constants';
+import { useApi } from '../lib/useApi';
+import { C, isLight } from '../lib/theme';
+
+type Dash = {
+  today: string;
+  kpis: Record<string, number>;
+  effectifsParBranche: { branche: string; statut: string; n: number }[];
+  presenceSerie: { jour: string; taux: number; retards: number; absents: number }[];
+  pointageDuJour: Record<string, number>;
+  echeances: any[];
+  dossiersIncomplets: any[];
+  moyennesStage: { branche: string; moyenne: number; n: number }[];
+  journal: any[];
+};
+
+function Kpi({ icon: Icon, label, value, decimals, suffix, color, hint, to, delay }: any) {
+  return (
+    <Card delay={delay} className="glass-hover group relative overflow-hidden p-4">
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-30 blur-2xl transition group-hover:opacity-60" style={{ background: color }} />
+      <Link to={to} className="relative block">
+        <div className="flex items-center justify-between">
+          <div className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: `${color}1f`, color, boxShadow: `0 0 18px -6px ${color}` }}><Icon className="h-[18px] w-[18px]" /></div>
+          <ArrowRight className="h-4 w-4 text-slate-600 transition group-hover:translate-x-1 group-hover:text-slate-300" />
+        </div>
+        <div className="mt-3 font-display text-3xl font-bold text-white"><Counter value={value} decimals={decimals} suffix={suffix} /></div>
+        <div className="mt-0.5 text-xs font-medium text-slate-400">{label}</div>
+        {hint && <div className="mt-2 text-[11px] text-slate-500">{hint}</div>}
+      </Link>
+    </Card>
+  );
+}
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  const { data } = useApi<Dash>('/dashboard');
+  if (!data) return <Loader />;
+  const k = data.kpis;
+
+  const parBranche = BRANCH_KEYS.map((b) => ({
+    key: b, name: BRANCHES[b].short, color: BRANCHES[b].color,
+    total: data.effectifsParBranche.filter((x) => x.branche === b).reduce((s, x) => s + x.n, 0),
+    salaries: data.effectifsParBranche.find((x) => x.branche === b && x.statut === 'Salarié')?.n ?? 0,
+    stagiaires: data.effectifsParBranche.find((x) => x.branche === b && x.statut === 'Stagiaire')?.n ?? 0,
+  }));
+  const pj = data.pointageDuJour;
+  const pointes = Object.values(pj).reduce((s, n) => s + n, 0);
+  const presentsJour = (pj.PRESENT ?? 0) + (pj.RETARD ?? 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Bandeau d'accueil */}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+        className="relative overflow-hidden rounded-3xl border border-gold-400/20 bg-gradient-to-br from-ink-700/80 via-ink-800/70 to-ink-900/60 p-6 md:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gold-400/25 blur-[90px]" />
+        <div className="pointer-events-none absolute -bottom-24 right-40 h-60 w-60 rounded-full bg-neon-cyan/20 blur-[90px]" />
+        <div className="pointer-events-none absolute right-6 top-1/2 hidden h-44 w-44 -translate-y-1/2 animate-spin-slow rounded-full border border-dashed border-gold-400/25 md:block">
+          <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-neon-cyan shadow-[0_0_16px_#22d3ee]" />
+        </div>
+        <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="pointer-events-none absolute right-16 top-1/2 hidden h-24 -translate-y-1/2 opacity-90 md:block" />
+        <div className="relative max-w-2xl">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-gold-400"><Sparkles className="h-4 w-4" /> Tableau de bord RH · calcul automatique</div>
+          <h1 className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">Bonjour, <span className="text-gradient">{user?.nom}</span></h1>
+          <p className="mt-2 text-slate-300">
+            Nous sommes le <span className="capitalize">{fmtLong(data.today)}</span>. <b className="text-white">{k.effectif} personnes</b> suivies dans les 4 branches,{' '}
+            <b className="text-gold-300">{k.absencesEnAttente} demandes</b> d'absence à traiter et <b className="text-neon-cyan">{k.echeances30} échéances</b> dans les 30 jours.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link to="/pointage" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 px-4 py-2 text-sm font-semibold text-ink-900 shadow-[0_0_24px_-4px_rgba(236,195,95,.7)]"><ClipboardCheck className="h-4 w-4" /> Pointage du jour</Link>
+            <Link to="/stage" className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-200"><GraduationCap className="h-4 w-4" /> Suivi du stage 2027</Link>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Indicateurs clés */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <Kpi icon={Users} label="Effectif total" value={k.effectif} color={C.gold} hint={`${k.salaries} salariés · ${k.stagiaires} stagiaires`} to="/personnel" delay={0.05} />
+        <Kpi icon={TrendingUp} label="Taux de présence (30 j)" value={k.tauxPresence} decimals={1} suffix=" %" color={C.green} hint={`${k.retards30} retards constatés`} to="/pointage" delay={0.1} />
+        <Kpi icon={UserRoundX} label="Absences à valider" value={k.absencesEnAttente} color={C.pink} hint="Circuit RH → Finances" to="/absences" delay={0.15} />
+        <Kpi icon={CalendarClock} label="Échéances ≤ 30 jours" value={k.echeances30} color={C.cyan} hint="Fins de stage, CDD, essais" to="/echeances" delay={0.2} />
+        <Kpi icon={FolderOpen} label="Dossiers incomplets" value={k.dossiersIncomplets} color={C.amber} hint="Pièces manquantes" to="/personnel" delay={0.25} />
+        <Kpi icon={GraduationCap} label="Évaluations finales" value={k.evaluationsFinales} suffix={` / ${k.stagiaires}`} color={C.violet} hint="Grille pondérée 8.3" to="/stage" delay={0.3} />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        {/* Courbe de présence */}
+        <Card delay={0.2} className="xl:col-span-2">
+          <CardTitle icon={<Activity className="h-4 w-4" />} action={<Badge color={C.green}>Moyenne {k.tauxPresence} %</Badge>}>Taux de présence quotidien</CardTitle>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.presenceSerie} margin={{ left: -20, right: 8, top: 8 }}>
+                <defs>
+                  <linearGradient id="gPres" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={C.gold} stopOpacity={0.5} />
+                    <stop offset="100%" stopColor={C.gold} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke={C.grid} vertical={false} />
+                <XAxis dataKey="jour" tickFormatter={fmtShort} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
+                <YAxis domain={[80, 100]} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
+                <Tooltip {...chartTooltip} labelFormatter={(l) => fmtShort(String(l))} formatter={(v: any, n: any) => [n === 'taux' ? `${v} %` : v, n === 'taux' ? 'Présence' : n]} cursor={{ get stroke() { return C.gold; }, strokeOpacity: 0.4 }} />
+                <Area type="monotone" dataKey="taux" stroke={C.gold} strokeWidth={2} fill="url(#gPres)" activeDot={{ r: 5, get fill() { return C.gold; }, get stroke() { return C.surface; }, strokeWidth: 2 }}
+                  style={{ filter: 'drop-shadow(0 0 6px rgba(236,195,95,.6))' }} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        {/* Répartition par branche */}
+        <Card delay={0.25}>
+          <CardTitle icon={<Users className="h-4 w-4" />}>Effectif par branche</CardTitle>
+          <div className="relative h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={parBranche} dataKey="total" nameKey="name" innerRadius={58} outerRadius={82} paddingAngle={3} stroke={C.surface} strokeWidth={2} cornerRadius={4}>
+                  {parBranche.map((b) => <Cell key={b.key} fill={b.color} style={{ filter: `drop-shadow(0 0 6px ${b.color}88)` }} />)}
+                </Pie>
+                <Tooltip {...chartTooltip} formatter={(v: any, n: any) => [`${v} personnes`, n]} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
+              <div><div className="font-display text-3xl font-bold text-white">{k.effectif}</div><div className="text-[10px] uppercase tracking-wider text-slate-400">personnes</div></div>
+            </div>
+          </div>
+          <div className="mt-3 space-y-1.5">
+            {parBranche.map((b) => (
+              <div key={b.key} className="flex items-center gap-2 text-sm">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: b.color, boxShadow: `0 0 8px ${b.color}` }} />
+                <span className="flex-1 text-slate-300">{b.name}</span>
+                <span className="text-xs text-slate-500">{b.salaries} sal. · {b.stagiaires} stag.</span>
+                <span className="w-6 text-right font-semibold text-white">{b.total}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        {/* Pointage du jour */}
+        <Card delay={0.3}>
+          <CardTitle icon={<ClipboardCheck className="h-4 w-4" />} action={<Link to="/pointage" className="text-xs text-gold-300 hover:underline">Pointer →</Link>}>Pointage du jour</CardTitle>
+          <div className="flex items-center gap-6">
+            <Ring value={pointes / k.effectif} size={120} stroke={9} color={C.cyan}>
+              <div className="text-center"><div className="font-display text-2xl font-bold text-white">{Math.round((pointes / k.effectif) * 100)}%</div><div className="text-[10px] text-slate-400">pointés</div></div>
+            </Ring>
+            <div className="flex-1 space-y-2">
+              {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => (
+                <div key={s} className="flex items-center gap-2 text-sm">
+                  <span className="h-2 w-2 rounded-full" style={{ background: PRESENCE[s].color }} />
+                  <span className="flex-1 text-slate-400">{PRESENCE[s].label}</span>
+                  <span className="font-semibold text-white">{pj[s] ?? 0}</span>
+                </div>
+              ))}
+              <div className="flex items-center gap-2 border-t border-white/10 pt-2 text-sm">
+                <span className="h-2 w-2 rounded-full bg-slate-600" /><span className="flex-1 text-slate-400">Non pointés</span><span className="font-semibold text-gold-300">{k.effectif - pointes}</span>
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 text-xs text-slate-500">{presentsJour} personnes sur site à cette heure.</p>
+        </Card>
+
+        {/* Échéances */}
+        <Card delay={0.35}>
+          <CardTitle icon={<CalendarClock className="h-4 w-4" />} action={<Link to="/echeances" className="text-xs text-gold-300 hover:underline">Tout voir →</Link>}>Prochaines échéances</CardTitle>
+          <div className="space-y-2">
+            {data.echeances.slice(0, 6).map((e) => {
+              const urgent = e.jours <= 7;
+              return (
+                <Link to={`/personnel/${e.personne_id}`} key={e.id} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/5">
+                  <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-center leading-none ${urgent ? 'bg-red-500/15 text-red-300 ring-1 ring-red-400/30' : 'bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/20'}`}>
+                    <div><div className="font-display text-base font-bold">{e.jours}</div><div className="text-[9px]">jours</div></div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium text-white">{e.prenom} {e.nom}</div>
+                    <div className="truncate text-xs text-slate-400">{e.nature} · {fmtShort(e.date_prevue)}</div>
+                  </div>
+                  <BrancheBadge value={e.branche} />
+                </Link>
+              );
+            })}
+          </div>
+        </Card>
+
+        {/* Stage : moyenne par branche */}
+        <Card delay={0.4} className="lg:col-span-2 xl:col-span-1">
+          <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<Link to="/stage" className="text-xs text-gold-300 hover:underline">Détail →</Link>}>Stage 2027 · moyenne finale /20</CardTitle>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.moyennesStage.map((m) => ({ ...m, name: branche(m.branche).short, color: branche(m.branche).color }))} layout="vertical" margin={{ left: 10, right: 30 }}>
+                <CartesianGrid stroke={C.grid} horizontal={false} />
+                <XAxis type="number" domain={[0, 20]} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="name" tick={{ get fill() { return C.soft; }, fontSize: 12 }} axisLine={false} tickLine={false} width={70} />
+                <Tooltip {...chartTooltip} cursor={{ fill: 'rgba(255,255,255,.04)' }} formatter={(v: any, _n: any, p: any) => [`${v}/20 (${p.payload.n} évalués)`, 'Moyenne']} />
+                <Bar dataKey="moyenne" radius={[0, 4, 4, 0]} barSize={18} label={{ position: 'right', get fill() { return C.light; }, fontSize: 12 }}>
+                  {data.moyennesStage.map((m) => <Cell key={m.branche} fill={branche(m.branche).color} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Alertes dossiers */}
+        <Card delay={0.45}>
+          <CardTitle icon={<AlertTriangle className="h-4 w-4" />}>Dossiers à compléter</CardTitle>
+          <div className="space-y-2">
+            {data.dossiersIncomplets.map((d) => (
+              <Link key={d.id} to={`/personnel/${d.id}`} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/5">
+                <Avatar prenom={d.prenom} nom={d.nom} brancheKey={d.branche} size={34} />
+                <div className="flex-1 text-sm text-white">{d.prenom} {d.nom}</div>
+                <Badge color={C.amber}>{d.manquantes} pièce{d.manquantes > 1 ? 's' : ''}</Badge>
+              </Link>
+            ))}
+          </div>
+        </Card>
+
+        {/* Journal */}
+        <Card delay={0.5}>
+          <CardTitle icon={<Zap className="h-4 w-4" />}>Activité récente</CardTitle>
+          <div className="relative space-y-4 pl-5 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-gradient-to-b before:from-gold-400/60 before:to-transparent">
+            {data.journal.map((j) => (
+              <div key={j.id} className="relative">
+                <span className="absolute -left-5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-ink-900 bg-gold-400 shadow-[0_0_10px_#ecc35f]" />
+                <div className="text-sm text-slate-200">{j.message}</div>
+                <div className="text-xs text-slate-500">{j.domaine} · {fmtShort(j.created_at.slice(0, 10))} · {j.auteur}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Avant / après */}
+        <Card delay={0.55} className="relative overflow-hidden border-cyan-400/20">
+          <div className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-neon-cyan/20 blur-3xl" />
+          <CardTitle icon={<Sparkles className="h-4 w-4" />}>Avant / après</CardTitle>
+          <div className="space-y-2">
+            {['Registre général des effectifs', 'Présences et retards', 'Échéances et évaluations', 'Tableau de bord mensuel'].map((f) => (
+              <div key={f} className="flex items-center gap-2 text-sm text-slate-500 line-through decoration-red-400/60">
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600/70" /> {f}.xlsx
+              </div>
+            ))}
+          </div>
+          <div className="my-4 flex items-center gap-2 text-xs text-slate-500"><span className="h-px flex-1 bg-white/10" /> remplacés par <span className="h-px flex-1 bg-white/10" /></div>
+          <div className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-sm text-gold-100">
+            <b>Une seule fiche par personne</b>, saisie une fois, visible partout. Les indicateurs se calculent seuls, en temps réel.
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

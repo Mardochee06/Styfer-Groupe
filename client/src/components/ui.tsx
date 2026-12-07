@@ -1,0 +1,161 @@
+import clsx from 'clsx';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { Moon, Sun, X } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { branche, initials } from '../lib/constants';
+import { C, isLight, useTheme } from '../lib/theme';
+
+export function Card({ className, children, delay = 0 }: { className?: string; children: ReactNode; delay?: number }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
+      className={clsx('glass p-5', className)}>
+      {children}
+    </motion.div>
+  );
+}
+
+export function CardTitle({ icon, children, action }: { icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-2">
+      <h3 className="flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-wider text-slate-300">
+        {icon && <span className="text-gold-400">{icon}</span>}
+        {children}
+      </h3>
+      {action}
+    </div>
+  );
+}
+
+export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }}>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
+      </motion.div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
+export function Button({ children, variant = 'primary', className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'cyan' }) {
+  return (
+    <button {...props}
+      className={clsx('inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-40', {
+        'bg-gradient-to-r from-gold-400 to-gold-500 text-ink-900 shadow-[0_0_24px_-4px_rgba(236,195,95,.6)] hover:shadow-[0_0_32px_-2px_rgba(236,195,95,.8)]': variant === 'primary',
+        'border border-white/10 bg-white/5 text-slate-200 hover:border-white/25 hover:bg-white/10': variant === 'ghost',
+        'border border-red-400/30 bg-red-500/10 text-red-300 hover:bg-red-500/20': variant === 'danger',
+        'border border-cyan-400/30 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20': variant === 'cyan',
+      }, className)}>
+      {children}
+    </button>
+  );
+}
+
+export function Badge({ children, color = C.slate, className }: { children: ReactNode; color?: string; className?: string }) {
+  return (
+    <span className={clsx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium', className)}
+      style={{ color, backgroundColor: `${color}1f`, boxShadow: `inset 0 0 0 1px ${color}40` }}>
+      {children}
+    </span>
+  );
+}
+
+export function BrancheBadge({ value }: { value: string }) {
+  const b = branche(value);
+  return <Badge color={b.color}><span className="h-1.5 w-1.5 rounded-full" style={{ background: b.color }} />{b.short}</Badge>;
+}
+
+export function Avatar({ prenom, nom, brancheKey, size = 40 }: { prenom: string; nom: string; brancheKey: string; size?: number }) {
+  const c = branche(brancheKey).color;
+  return (
+    <div className="relative grid shrink-0 place-items-center rounded-full font-display font-semibold text-white"
+      style={{ width: size, height: size, fontSize: size * 0.36, background: `radial-gradient(circle at 30% 30%, ${c}66, ${c}22 70%)`, boxShadow: `0 0 0 1.5px ${c}88, 0 0 18px -4px ${c}` }}>
+      {initials(prenom, nom)}
+    </div>
+  );
+}
+
+/** Nombre animé (compteur qui défile au chargement). */
+export function Counter({ value, decimals = 0, suffix = '' }: { value: number; decimals?: number; suffix?: string }) {
+  const mv = useMotionValue(0);
+  const txt = useTransform(mv, (v) => v.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix);
+  useEffect(() => {
+    const c = animate(mv, value, { duration: 1.4, ease: [0.22, 1, 0.36, 1] });
+    return c.stop;
+  }, [value, mv]);
+  return <motion.span>{txt}</motion.span>;
+}
+
+/** Anneau de progression lumineux. */
+export function Ring({ value, size = 56, stroke = 5, color = C.gold, children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,.08)" strokeWidth={stroke} fill="none" />
+        <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
+          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.min(1, Math.max(0, value))) }}
+          transition={{ duration: 1.2, ease: 'easeOut' }} style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-xs font-semibold">{children}</div>
+    </div>
+  );
+}
+
+export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
+          <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }}
+            onMouseDown={(e) => e.stopPropagation()}
+            className={clsx('glass relative w-full border-gold-400/20 bg-ink-800/90 p-6', wide ? 'max-w-3xl' : 'max-w-lg')}>
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="font-display text-xl font-semibold text-white">{title}</h2>
+              <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X className="h-5 w-5" /></button>
+            </div>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+export function Loader() {
+  return (
+    <div className="grid h-64 place-items-center">
+      <div className="relative h-14 w-14">
+        <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-gold-400 border-r-neon-cyan" />
+        <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="absolute inset-2 object-contain opacity-80" />
+      </div>
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">{children}</div>;
+}
+
+export const chartTooltip = {
+  get contentStyle() { return { background: C.tooltipBg, border: `1px solid ${C.grid}`, borderRadius: 12, color: C.tooltipText, fontSize: 12, boxShadow: '0 12px 30px -12px rgba(0,0,0,.35)' }; },
+  get itemStyle() { return { color: C.tooltipText }; },
+  labelStyle: { get color() { return C.slate; } },
+};
+
+/** Bascule thème clair / sombre (mémorisée dans le navigateur). */
+export function ThemeToggle({ className }: { className?: string }) {
+  const { theme, toggle } = useTheme();
+  const dark = theme === 'dark';
+  return (
+    <button onClick={toggle} title={dark ? 'Passer au thème clair' : 'Passer au thème sombre'}
+      className={clsx('relative flex h-9 w-16 items-center rounded-full border border-white/10 bg-white/5 p-1 transition hover:border-gold-400/40', className)}>
+      <motion.span layout transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+        className={clsx('grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-gold-300 to-gold-500 text-ink-900 shadow-[0_0_14px_rgba(236,195,95,.6)]', dark ? 'ml-0' : 'ml-auto')}>
+        {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+      </motion.span>
+    </button>
+  );
+}
