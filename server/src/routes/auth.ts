@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { requireAuth, sign } from '../auth.js';
-import { one } from '../db.js';
+import { z } from 'zod';
+import { journal, one, q } from '../db.js';
 
 const r = Router();
 
@@ -14,5 +15,25 @@ r.post('/login', async (req, res) => {
 });
 
 r.get('/me', requireAuth, (req, res) => res.json(req.user));
+
+/** Profil : compte connecté et ses dernières actions inscrites au journal. */
+r.get('/profil', requireAuth, async (req, res) => {
+  const [activite, total] = await Promise.all([
+    q('SELECT domaine, message, created_at FROM journal WHERE auteur = $1 ORDER BY created_at DESC LIMIT 8', [req.user.nom]),
+    one('SELECT count(*)::int n FROM journal WHERE auteur = $1', [req.user.nom]),
+  ]);
+  res.json({ user: req.user, activite, actions: total.n, demo: !!process.env.DEMO_TODAY });
+});
+
+/** Changement de mot de passe (désactivé en démonstration : les comptes sont partagés). */
+r.put('/mot-de-passe', requireAuth, async (req, res) => {
+  if (process.env.DEMO_TODAY) return res.status(409).json({ error: 'Désactivé en démonstration : les comptes de démo sont partagés' });
+  const d = z.object({ actuel: z.string().min(1), nouveau: z.string().min(8, 'Au moins 8 caractères') }).parse(req.body);
+  const u = await one('SELECT * FROM utilisateurs WHERE id = $1', [req.user.id]);
+  if (!u || !(await bcrypt.compare(d.actuel, u.mot_de_passe))) return res.status(400).json({ error: 'Mot de passe actuel incorrect' });
+  await q('UPDATE utilisateurs SET mot_de_passe = $2 WHERE id = $1', [u.id, await bcrypt.hash(d.nouveau, 10)]);
+  await journal('Sécurité', 'Mot de passe modifié', req.user.nom);
+  res.json({ ok: true });
+});
 
 export default r;

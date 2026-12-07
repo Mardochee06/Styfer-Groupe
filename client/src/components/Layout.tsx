@@ -57,7 +57,7 @@ export default function Layout() {
             <span className="h-px flex-1 bg-gradient-to-r from-accent-400/60 to-transparent" /> Plateforme RH
           </div>
         </div>
-        <nav className={clsx('flex-1 space-y-0.5 px-3', rail && 'lg:px-2 xl:px-3')}>
+        <nav className={clsx('min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3', rail && 'lg:px-2 xl:px-3')}>
           {NAV.map((n) => {
             const count = n.badge === 'absences' ? meta?.absences : n.badge === 'echeances' ? meta?.echeances : 0;
             return (
@@ -85,14 +85,16 @@ export default function Layout() {
           })}
         </nav>
         {/* Compte : une ligne (initiales, nom, déconnexion) */}
-        <div className={clsx('m-3 flex items-center gap-2.5 border-t border-white/5 pt-3', rail && 'lg:mx-2 lg:flex-col xl:mx-3 xl:flex-row')}>
-          <div title={rail && user ? `${user.nom} · ${ROLES[user.role]}` : undefined}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-500/15 text-[11px] font-bold text-accent-300">{initiales}</div>
-          <div className={clsx('min-w-0 flex-1 leading-tight', rail && 'lg:hidden xl:block')}>
-            <div className="truncate text-sm font-semibold text-white">{user?.nom}</div>
-            <div className="truncate text-[11px] text-slate-400">{user && ROLES[user.role]}</div>
-          </div>
-          <button onClick={() => { logout(); nav('/'); }} title="Changer de compte"
+        <div className={clsx('m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2.5 border-t border-white/5 pt-3', rail && 'lg:mx-2 lg:flex-col xl:mx-3 xl:flex-row')}>
+          <NavLink to="/profil" title={user ? `Mon profil · ${user.nom}` : undefined}
+            className={clsx('-m-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 transition hover:bg-white/5', rail && 'lg:flex-none xl:flex-1')}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-500/15 text-[11px] font-bold text-accent-300">{initiales}</span>
+            <span className={clsx('min-w-0 flex-1 leading-tight', rail && 'lg:hidden xl:block')}>
+              <span className="block truncate text-sm font-semibold text-white">{user?.nom}</span>
+              <span className="block truncate text-[11px] text-slate-400">{user && ROLES[user.role]}</span>
+            </span>
+          </NavLink>
+          <button onClick={() => { logout(); nav('/'); }} title="Se déconnecter"
             className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white">
             <LogOut className="h-4 w-4" />
           </button>
@@ -146,11 +148,11 @@ export default function Layout() {
                 </span>
               )}
             </button>
-            {/* Profil : déjà dans le menu latéral sur grand écran, initiales seules sur tablette */}
-            <div title={user ? `${user.nom} · ${ROLES[user.role]}` : undefined}
-              className="ml-1 hidden h-8 w-8 place-items-center rounded-full bg-accent-500/15 text-[11px] font-bold text-accent-300 md:grid lg:hidden">
+            {/* Profil (téléphone et tablette) : l'avatar ouvre la page Mon profil, d'où l'on se déconnecte */}
+            <button onClick={() => nav('/profil')} title={user ? `Mon profil · ${user.nom}` : 'Mon profil'}
+              className="ml-1 grid h-8 w-8 place-items-center rounded-full bg-accent-500/15 text-[11px] font-bold text-accent-300 ring-1 ring-accent-400/30 transition hover:ring-accent-400/60 lg:hidden">
               {initiales}
-            </div>
+            </button>
           </div>
         </header>
         <main className="relative mx-auto max-w-[1500px] px-4 pb-28 pt-5 md:px-8 md:py-8 lg:pb-8">
@@ -194,5 +196,5 @@ export default function Layout() {
 
 const TITRES: Record<string, string> = {
   '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
-  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel',
+  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
 };
