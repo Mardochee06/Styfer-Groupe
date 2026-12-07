@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { MouvementsCard, SortieCard } from '../components/SortieDossier';
 import { EntretiensCard } from './Entretiens';
+import { IntegrationCard } from '../components/Integration';
 import { Historique } from '../components/SuiviHebdo';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Empty, Loader, Ring, chartTooltip } from '../components/ui';
 import { api } from '../lib/api';
@@ -154,6 +155,7 @@ export default function Dossier() {
         {stagiaire && <SuiviCard id={p.id} />}
 
         <FormationsCard id={p.id} />
+        {p.statut === 'Salarié' && <IntegrationCard personneId={p.id} role={user?.role ?? ''} encadreur={p.encadreur_nom ? `${p.encadreur_prenom} ${p.encadreur_nom}` : null} />}
         {p.statut === 'Salarié' && <EntretiensCard personneId={p.id} today={p.today} />}
 
         <MouvementsCard p={p} canEdit={user?.role === 'DRH'} onChange={reload} />

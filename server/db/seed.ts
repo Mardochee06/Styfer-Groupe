@@ -12,6 +12,7 @@ import { seedFormations } from './formations.js';
 import { seedMouvements } from './mouvements.js';
 import { seedPresencesSuivi } from './presences.js';
 import { seedEntretiens } from './entretiens.js';
+import { seedIntegrations } from './integrations.js';
 import { seedRecrutement } from './recrutement.js';
 import { seedSuivis } from './suivis.js';
 
@@ -36,10 +37,12 @@ if (n > 0 && !force) {
   if (!ns) console.log('✔ Suivi des présences :', await seedPresencesSuivi(pool, process.env.DEMO_TODAY || new Date().toISOString().slice(0, 10)));
   const { rows: [{ ne }] } = await pool.query('SELECT count(*)::int AS ne FROM entretiens');
   if (!ne) console.log(`✔ ${await seedEntretiens(pool)} entretiens d'évaluation ajoutés.`);
+  const { rows: [{ ni }] } = await pool.query('SELECT count(*)::int AS ni FROM integrations');
+  if (!ni) console.log(`✔ ${await seedIntegrations(pool)} parcours d'intégration ajoutés.`);
   await pool.end();
   process.exit(0);
 }
-await pool.query('TRUNCATE entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
+await pool.query('TRUNCATE integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
 
 // PRNG déterministe pour des données stables d'un chargement à l'autre
 let s = 20270920;
@@ -242,5 +245,6 @@ await seedFormations(pool);
 await seedMouvements(pool);
 await seedPresencesSuivi(pool, iso(TODAY));
 await seedEntretiens(pool);
+await seedIntegrations(pool);
 console.log(`✔ Seed terminé : ${all.length} personnes, ${values.length} pointages, ${abs.length} absences.`);
 await pool.end();

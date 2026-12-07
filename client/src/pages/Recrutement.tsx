@@ -4,6 +4,7 @@ import { BriefcaseBusiness, Check, CheckCircle2, FileCheck2, Plus, ThumbsDown, T
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, BrancheBadge, Button, Card, CardTitle, Empty, Loader, Modal, PageHeader } from '../components/ui';
+import { IntegrationsListe } from '../components/Integration';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { BRANCHES, BRANCH_KEYS, fmtDate } from '../lib/constants';
@@ -166,6 +167,8 @@ export default function Recrutement() {
           </>
         )}
       </Card>
+
+      <IntegrationsListe />
 
       <Modal open={!!cand} onClose={() => setOuverte(null)} title={cand ? `${cand.prenom} ${cand.nom}` : ''} wide>
         {cand && <Dossier c={cand} poste={poste(cand.poste_id)} criteres={data.criteres} drh={drh} saisie={saisie} onChange={reload} />}

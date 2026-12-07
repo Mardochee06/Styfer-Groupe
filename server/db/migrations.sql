@@ -135,3 +135,17 @@ CREATE TABLE IF NOT EXISTS entretiens (
   vise_par TEXT, vise_le DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Parcours d'intégration d'une personne recrutée (guide missions RH 3.12 C-D, gouvernance 3.8).
+CREATE TABLE IF NOT EXISTS integrations (
+  personne_id INT PRIMARY KEY REFERENCES personnes(id) ON DELETE CASCADE,
+  date_prise_fonction DATE NOT NULL,
+  responsable_accueil TEXT,
+  controle JSONB NOT NULL DEFAULT '{}',  -- liste de contrôle avant intégration
+  etapes JSONB NOT NULL DEFAULT '{}',    -- { J1|S1|S2|S3|S4: { le, par, note } }
+  points_forts TEXT, competences TEXT, difficultes TEXT, actions TEXT,
+  appreciation TEXT CHECK (appreciation IN ('TRES_SATISFAISANT','SATISFAISANT','A_RENFORCER','NON_EVALUE')),
+  observations_personne TEXT, prochain_point DATE,
+  statut TEXT NOT NULL DEFAULT 'EN_COURS' CHECK (statut IN ('EN_COURS','TERMINE')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

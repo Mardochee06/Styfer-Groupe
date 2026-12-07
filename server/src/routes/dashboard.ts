@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { q, today } from '../db.js';
 import { scorePondere } from '../scoring.js';
+import { prochaine } from './integrations.js';
 
 const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form, sorties, presSuivi, entr] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form, sorties, presSuivi, entr, integ] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -56,6 +57,8 @@ r.get('/', async (req, res) => {
               count(*) FILTER (WHERE statut = 'REALISE')::int connaissance,
               count(*) FILTER (WHERE statut = 'SIGNE')::int a_viser
        FROM entretiens`, [t]),
+    q(`SELECT i.personne_id, i.date_prise_fonction::text date_prise_fonction, i.etapes, i.statut FROM integrations i JOIN personnes p ON p.id = i.personne_id
+       WHERE i.statut = 'EN_COURS' AND p.situation <> 'Sorti'`),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -94,6 +97,10 @@ r.get('/', async (req, res) => {
     aFaire.push({ cle: 'retards', titre: 'Retards répétés', detail: '3 retards ou plus ce mois · fiche de signalement', n: ps.retards_repetes, lien: '/pointage?vue=retards' });
   if (role === 'DRH' && ps.fiches_ouvertes)
     aFaire.push({ cle: 'retards', titre: ps.fiches_ouvertes > 1 ? 'Fiches de retard à clore' : 'Fiche de retard à clore', detail: 'Explications et suite donnée', n: ps.fiches_ouvertes, lien: '/pointage?vue=retards' });
+  // Parcours d'intégration : étape du premier mois arrivée à échéance
+  const etapesDues = integ.map((i) => ({ i, e: prochaine(i) })).filter((x) => x.e && x.e.date <= t);
+  if (role !== 'DAF' && etapesDues.length)
+    aFaire.push({ cle: 'integrations', titre: etapesDues.length > 1 ? "Étapes d'intégration à valider" : "Étape d'intégration à valider", detail: `${etapesDues[0].e!.label}${etapesDues[0].e!.k === 'S4' ? " · bilan d'intégration" : ''} · nouvelles recrues`, n: etapesDues.length, lien: `/personnel/${etapesDues[0].i.personne_id}`, urgent: etapesDues.some((x) => x.e!.k === 'S4') && role === 'DRH' });
   const en = entr[0];
   if (role !== 'DAF' && en.a_saisir)
     aFaire.push({ cle: 'entretiens', titre: en.a_saisir > 1 ? "Comptes rendus d'entretien à saisir" : "Compte rendu d'entretien à saisir", detail: 'Entretiens passés · grille 3.9', n: en.a_saisir, lien: '/entretiens', urgent: true });

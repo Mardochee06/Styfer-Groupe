@@ -92,6 +92,12 @@ r.post('/', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
       await client.query('INSERT INTO echeances (personne_id, nature, date_prevue, action, responsable) VALUES ($1,$2,$3,$4,$5)',
         [p.id, d.statut === 'Stagiaire' ? 'Fin de stage' : 'Fin de contrat', d.date_fin, d.statut === 'Stagiaire' ? "Remettre l'attestation de stage" : 'Décider du renouvellement', 'Direction RH']);
     }
+    // Salarié recruté : parcours d'intégration ouvert d'office (contrôle avant arrivée + premier mois)
+    if (d.statut === 'Salarié') {
+      const resp = d.encadreur_id ? (await client.query("SELECT prenom || ' ' || nom AS n FROM personnes WHERE id = $1", [d.encadreur_id])).rows[0]?.n : null;
+      await client.query('INSERT INTO integrations (personne_id, date_prise_fonction, responsable_accueil, controle) VALUES ($1,$2,$3,$4)',
+        [p.id, d.date_entree, resp ?? null, JSON.stringify({ dossier: true })]);
+    }
     await client.query('COMMIT');
     await journal('Dossiers', `Dossier ouvert : ${d.prenom} ${d.nom} (${ref})`, req.user.nom);
     res.status(201).json(p);
