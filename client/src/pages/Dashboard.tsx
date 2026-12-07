@@ -21,6 +21,9 @@ type Dash = {
   aFaire: { cle: string; titre: string; detail: string; n: number; lien: string; urgent?: boolean }[];
 };
 
+/** Nombre décimal à la française (14.6 → « 14,6 »). */
+const virgule = (v: unknown) => String(v).replace('.', ',');
+
 const A_FAIRE_ICON: Record<string, { icon: any; color: () => string }> = {
   absences: { icon: UserRoundX, color: () => C.accent },
   decisions: { icon: GraduationCap, color: () => C.accent },
@@ -145,7 +148,7 @@ export default function Dashboard() {
       <div className="grid gap-6 xl:grid-cols-3">
         {/* Courbe de présence */}
         <Card delay={0.2} className="xl:col-span-2">
-          <CardTitle icon={<Activity className="h-4 w-4" />} action={<Badge color={C.green}>Moyenne {k.tauxPresence} %</Badge>}>Taux de présence quotidien</CardTitle>
+          <CardTitle icon={<Activity className="h-4 w-4" />} action={<Badge color={C.green}>Moyenne {virgule(k.tauxPresence)} %</Badge>}>Taux de présence quotidien</CardTitle>
           <div className="h-56 md:h-64">
             <ResponsiveContainer width="100%" height="100%">
               {/* Barres par jour, axe à partir de 0 : les écarts de quelques points ne sont pas exagérés */}
@@ -153,7 +156,7 @@ export default function Dashboard() {
                 <CartesianGrid stroke={C.grid} vertical={false} />
                 <XAxis dataKey="jour" tickFormatter={fmtShort} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
                 <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
-                <Tooltip {...chartTooltip} labelFormatter={(l) => fmtShort(String(l))} formatter={(v: any, n: any) => [n === 'taux' ? `${v} %` : v, n === 'taux' ? 'Présence' : n]} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
+                <Tooltip {...chartTooltip} labelFormatter={(l) => fmtShort(String(l))} formatter={(v: any, n: any) => [n === 'taux' ? `${virgule(v)} %` : v, n === 'taux' ? 'Présence' : n]} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
                 <ReferenceLine y={k.tauxPresence} stroke={C.green} strokeDasharray="4 4" strokeOpacity={0.7} />
                 {/* Jours sous 90 % en orange */}
                 <Bar dataKey="taux" radius={[3, 3, 0, 0]} maxBarSize={16}>
@@ -251,8 +254,8 @@ export default function Dashboard() {
                 <CartesianGrid stroke={C.grid} horizontal={false} />
                 <XAxis type="number" domain={[0, 20]} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="name" tick={{ get fill() { return C.soft; }, fontSize: 12 }} axisLine={false} tickLine={false} width={70} />
-                <Tooltip {...chartTooltip} cursor={{ fill: 'rgba(255,255,255,.04)' }} formatter={(v: any, _n: any, p: any) => [`${v}/20 (${p.payload.n} évalués)`, 'Moyenne']} />
-                <Bar dataKey="moyenne" radius={[0, 4, 4, 0]} barSize={18} label={{ position: 'right', get fill() { return C.light; }, fontSize: 12 }}>
+                <Tooltip {...chartTooltip} cursor={{ fill: 'rgba(255,255,255,.04)' }} formatter={(v: any, _n: any, p: any) => [`${virgule(v)}/20 (${p.payload.n} évalués)`, 'Moyenne']} />
+                <Bar dataKey="moyenne" radius={[0, 4, 4, 0]} barSize={18} label={{ position: 'right', get fill() { return C.light; }, fontSize: 12, formatter: (v: any) => virgule(v) }}>
                   {data.moyennesStage.map((m) => <Cell key={m.branche} fill={branche(m.branche).color} />)}
                 </Bar>
               </BarChart>
