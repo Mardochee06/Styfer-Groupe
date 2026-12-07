@@ -56,8 +56,8 @@ export default function Login() {
           <div className="mt-10 grid max-w-xl grid-cols-4 gap-3">
             {[['Immobilier', C.branche('IMMOBILIER')], ['Auto', C.branche('AUTO')], ['Énergie', C.branche('ENERGIE')], ['Service', C.branche('SERVICE')]].map(([b, c], i) => (
               <motion.div key={b} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.1 }}
-                className="glass animate-float px-3 py-4 text-center" style={{ animationDelay: `${i * 0.6}s`, boxShadow: `0 0 30px -12px ${c}` }}>
-                <div className="mx-auto mb-2 h-2 w-8 rounded-full" style={{ background: c, boxShadow: `0 0 12px ${c}` }} />
+                className="glass animate-float px-3 py-4 text-center" style={{ /* flottement synchronisé : les tuiles restent alignées */ boxShadow: isLight() ? undefined : `0 0 30px -12px ${c}` }}>
+                <div className="mx-auto mb-2 h-2 w-8 rounded-full" style={{ background: c, boxShadow: isLight() ? undefined : `0 0 12px ${c}` }} />
                 <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">{b}</div>
               </motion.div>
             ))}
@@ -66,11 +66,11 @@ export default function Login() {
         <div className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4" /> Brazzaville · République du Congo · Données de démonstration fictives</div>
       </div>
 
-      <div className="absolute right-6 top-6 z-10"><ThemeToggle /></div>
+      <div className="absolute right-3 top-3 z-10 md:right-6 md:top-6"><ThemeToggle compact /></div>
       {/* Formulaire */}
-      <div className="relative flex items-center justify-center p-6">
+      <div className="relative flex items-center justify-center px-4 pb-6 pt-14 md:p-6">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-          className="glass w-full max-w-md border-accent-400/20 p-8 shadow-[0_0_80px_-20px_rgba(var(--accent-rgb),.35)]">
+          className={`glass w-full max-w-md border-accent-400/20 p-6 md:p-8 ${isLight() ? '' : 'shadow-[0_0_80px_-20px_rgba(var(--accent-rgb),.35)]'}`}>
           <img src={isLight() ? '/logo-styfer-light.png' : '/logo-styfer.png'} className="mx-auto mb-6 h-14 lg:hidden" />
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-accent-400" /> Espace direction</div>
           <h2 className="font-display text-3xl font-bold text-white">Connexion</h2>
@@ -79,8 +79,8 @@ export default function Login() {
           <div className="mt-6 space-y-2">
             {COMPTES.map((c) => (
               <button key={c.email} type="button" onClick={() => { setEmail(c.email); submit(undefined, c.email); }}
-                className={`group flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:bg-white/5 ${email === c.email ? 'border-white/25 bg-white/5' : 'border-white/10'}`}>
-                <div className="grid h-10 w-10 place-items-center rounded-lg" style={{ background: `${c.color}22`, color: c.color, boxShadow: `0 0 16px -6px ${c.color}` }}><c.icon className="h-5 w-5" /></div>
+                className={`group flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:bg-white/5 ${email === c.email ? 'border-accent-400/50 bg-accent-400/10' : 'border-white/10'}`}>
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ background: `${c.color}22`, color: c.color, boxShadow: isLight() ? undefined : `0 0 16px -6px ${c.color}` }}><c.icon className="h-5 w-5" /></div>
                 <div className="flex-1">
                   <div className="text-sm font-semibold text-white">{c.label}</div>
                   <div className="text-xs text-slate-400">{c.desc}</div>
