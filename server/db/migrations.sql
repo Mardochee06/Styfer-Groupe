@@ -96,3 +96,25 @@ CREATE TABLE IF NOT EXISTS sorties (
   prepare_par TEXT, cloture_par TEXT, cloture_le DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Fiche de signalement de retard (classeur « Suivi des présences ») : constat factuel, explications, suite.
+CREATE TABLE IF NOT EXISTS signalements_retard (
+  id SERIAL PRIMARY KEY,
+  personne_id INT NOT NULL REFERENCES personnes(id) ON DELETE CASCADE,
+  jour DATE NOT NULL,
+  horaire_prevu TIME NOT NULL DEFAULT '08:00',
+  heure_constatee TIME NOT NULL,
+  prevenu BOOLEAN NOT NULL DEFAULT false,  -- information donnée à l'avance ?
+  explication TEXT, observation TEXT, suite TEXT,
+  statut TEXT NOT NULL DEFAULT 'OUVERT' CHECK (statut IN ('OUVERT','CLOS')),
+  redige_par TEXT, clos_par TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (personne_id, jour)
+);
+-- Fiche journalière : transmise par le responsable du pointage, visée par la Direction RH.
+CREATE TABLE IF NOT EXISTS feuilles_jour (
+  jour DATE PRIMARY KEY,
+  observations TEXT,
+  transmis_par TEXT, transmis_le TIMESTAMPTZ,
+  vise_par TEXT, vise_le DATE
+);

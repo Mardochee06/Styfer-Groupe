@@ -6,7 +6,7 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form, sorties] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form, sorties, presSuivi] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -42,6 +42,15 @@ r.get('/', async (req, res) => {
               (SELECT count(*) FROM personnes p WHERE p.situation <> 'Sorti' AND p.date_fin BETWEEN $1 AND $1::date + 10
                  AND NOT EXISTS (SELECT 1 FROM sorties s WHERE s.personne_id = p.id)
                  AND NOT EXISTS (SELECT 1 FROM decisions d WHERE d.personne_id = p.id AND d.statut = 'VALIDEE' AND d.proposition <> 'Ne pas retenir'))::int a_preparer`, [t]),
+    // Fiches journalières : jours passés non transmis, transmis non visés ; retards répétés du mois sans fiche
+    q(`SELECT (SELECT count(DISTINCT pr.jour) FROM presences pr WHERE pr.jour < $1 AND NOT EXISTS (SELECT 1 FROM feuilles_jour f WHERE f.jour = pr.jour AND f.transmis_par IS NOT NULL))::int a_transmettre,
+              (SELECT min(pr.jour)::text FROM presences pr WHERE pr.jour < $1 AND NOT EXISTS (SELECT 1 FROM feuilles_jour f WHERE f.jour = pr.jour AND f.transmis_par IS NOT NULL)) premier_a_transmettre,
+              (SELECT count(*) FROM feuilles_jour WHERE transmis_par IS NOT NULL AND vise_par IS NULL)::int a_viser,
+              (SELECT min(jour)::text FROM feuilles_jour WHERE transmis_par IS NOT NULL AND vise_par IS NULL) premier_a_viser,
+              (SELECT count(*) FROM (SELECT pr.personne_id FROM presences pr WHERE pr.statut = 'RETARD' AND to_char(pr.jour, 'YYYY-MM') = to_char($1::date, 'YYYY-MM')
+                 AND NOT EXISTS (SELECT 1 FROM signalements_retard sr WHERE sr.personne_id = pr.personne_id AND to_char(sr.jour, 'YYYY-MM') = to_char($1::date, 'YYYY-MM'))
+                 GROUP BY 1 HAVING count(*) >= 3) x)::int retards_repetes,
+              (SELECT count(*) FROM signalements_retard WHERE statut = 'OUVERT')::int fiches_ouvertes`, [t]),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -71,6 +80,15 @@ r.get('/', async (req, res) => {
   if (ech7[0].n) aFaire.push({ cle: 'echeances', titre: 'Échéances sous 7 jours', detail: 'Fins de stage, évaluations, essais', n: ech7[0].n, lien: '/echeances', urgent: role !== 'DAF' });
   if (role !== 'DAF' && actifsCount(effStatut) - pointesJour > 0)
     aFaire.push({ cle: 'pointage', titre: 'Personnes non pointées', detail: 'Fiche de présence du jour', n: actifsCount(effStatut) - pointesJour, lien: '/pointage' });
+  const ps = presSuivi[0];
+  if (role !== 'DAF' && ps.a_transmettre)
+    aFaire.push({ cle: 'feuilles', titre: ps.a_transmettre > 1 ? 'Fiches journalières à transmettre' : 'Fiche journalière à transmettre', detail: 'Pointage des jours passés · à la Direction RH', n: ps.a_transmettre, lien: `/pointage?jour=${ps.premier_a_transmettre}`, urgent: role === 'SECRETARIAT' });
+  if (role === 'DRH' && ps.a_viser)
+    aFaire.push({ cle: 'feuilles', titre: ps.a_viser > 1 ? 'Fiches journalières à viser' : 'Fiche journalière à viser', detail: 'Transmises par le responsable du pointage', n: ps.a_viser, lien: `/pointage?jour=${ps.premier_a_viser}` });
+  if (role !== 'DAF' && ps.retards_repetes)
+    aFaire.push({ cle: 'retards', titre: 'Retards répétés', detail: '3 retards ou plus ce mois · fiche de signalement', n: ps.retards_repetes, lien: '/pointage?vue=retards' });
+  if (role === 'DRH' && ps.fiches_ouvertes)
+    aFaire.push({ cle: 'retards', titre: ps.fiches_ouvertes > 1 ? 'Fiches de retard à clore' : 'Fiche de retard à clore', detail: 'Explications et suite donnée', n: ps.fiches_ouvertes, lien: '/pointage?vue=retards' });
   if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
     aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
   const rc = recrut[0];
