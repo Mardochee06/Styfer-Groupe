@@ -4,8 +4,8 @@
  */
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { History, KeyRound, LogOut, Mail, Moon, Palette, ShieldCheck, Sun, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { Camera, History, KeyRound, LogOut, Mail, Moon, Palette, ShieldCheck, Sun, Trash2, UserRound } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, CardTitle, Empty, Loader } from '../components/ui';
 import { api } from '../lib/api';
@@ -26,15 +26,34 @@ const quand = (d: string) => {
 };
 
 export default function Profil() {
-  const { user, logout } = useAuth();
+  const { user, logout, setPhoto } = useAuth();
+  const fichier = useRef<HTMLInputElement>(null);
   const { theme, toggle } = useTheme();
   const toast = useToast();
   const nav = useNavigate();
   const { data } = useApi<{ activite: { domaine: string; message: string; created_at: string }[]; actions: number; demo: boolean }>('/auth/profil');
   const [mdp, setMdp] = useState({ actuel: '', nouveau: '', confirm: '' });
   if (!user) return null;
-  const initiales = user.role === 'DRH' ? 'RH' : user.role === 'DAF' ? 'FL' : 'SC';
   const sortir = () => { logout(); nav('/'); };
+
+  /** Photo : recadrée au carré et réduite à 256 px dans le navigateur avant l'envoi. */
+  const choisir = async (f?: File) => {
+    if (!f) return;
+    if (!f.type.startsWith('image/')) return toast('Choisissez une image (JPEG, PNG…)', false);
+    try {
+      const img = await createImageBitmap(f);
+      const c = Math.min(img.width, img.height);
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      cv.getContext('2d')!.drawImage(img, (img.width - c) / 2, (img.height - c) / 2, c, c, 0, 0, 256, 256);
+      const photo = cv.toDataURL('image/jpeg', 0.85);
+      await api('/auth/photo', { method: 'PUT', body: { photo } });
+      setPhoto(photo); toast('Photo de profil mise à jour');
+    } catch (e) { toast((e as Error).message || "Impossible de lire l'image", false); }
+    if (fichier.current) fichier.current.value = '';
+  };
+  const retirer = async () => {
+    try { await api('/auth/photo', { method: 'PUT', body: { photo: null } }); setPhoto(null); toast('Photo retirée'); } catch (e) { toast((e as Error).message, false); }
+  };
 
   const changer = async () => {
     if (mdp.nouveau !== mdp.confirm) return toast('Les deux mots de passe ne correspondent pas', false);
@@ -50,7 +69,14 @@ export default function Profil() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="hero-gradient relative overflow-hidden rounded-[28px] p-6 md:p-8">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-white/15" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-          <div className="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-white/15 font-display text-2xl font-bold ring-1 ring-white/30 backdrop-blur">{initiales}</div>
+          <div className="flex items-end gap-3">
+            <button onClick={() => fichier.current?.click()} title="Changer la photo de profil" className="group relative grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-full bg-white/15 ring-2 ring-white/40 backdrop-blur">
+              {user.photo ? <img src={user.photo} alt="Photo de profil" className="h-full w-full object-cover" /> : <UserRound className="-mt-3 h-12 w-12" strokeWidth={1.6} />}
+              <span className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-black/45 py-1 text-[10px] font-semibold"><Camera className="mr-1 h-3 w-3" />{user.photo ? 'Changer' : 'Ajouter'}</span>
+            </button>
+            {user.photo && <button onClick={retirer} title="Retirer la photo" className="hero-btn-ghost grid h-8 w-8 place-items-center rounded-full"><Trash2 className="h-3.5 w-3.5" /></button>}
+            <input ref={fichier} type="file" accept="image/*" className="hidden" onChange={(e) => choisir(e.target.files?.[0])} />
+          </div>
           <div className="min-w-0 flex-1">
             <div className="hero-muted text-xs font-semibold uppercase tracking-[0.25em]">Mon profil</div>
             <h1 className="mt-1 font-display text-3xl font-bold leading-tight md:text-4xl">{user.nom}</h1>

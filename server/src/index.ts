@@ -24,7 +24,7 @@ const app = express();
 const origins = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean);
 const allowed = origins.map((o) => new RegExp('^' + o.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]+') + '$'));
 app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowed.some((r) => r.test(origin))) }));
-app.use(express.json());
+app.use(express.json({ limit: '300kb' }));
 
 app.get('/api/health', async (_req, res) => {
   await pool.query('SELECT 1');

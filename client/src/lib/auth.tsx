@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from './api';
 
-export type User = { id: number; email: string; nom: string; role: 'DRH' | 'DAF' | 'SECRETARIAT'; titre: string };
-type Ctx = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void };
+export type User = { id: number; email: string; nom: string; role: 'DRH' | 'DAF' | 'SECRETARIAT'; titre: string; photo?: string | null };
+type Ctx = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void; setPhoto: (photo: string | null) => void };
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -21,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('styfer_token');
     setUser(null);
   };
-  return <AuthCtx.Provider value={{ user, loading, login, logout }}>{children}</AuthCtx.Provider>;
+  const setPhoto = (photo: string | null) => setUser((u) => (u ? { ...u, photo } : u));
+  return <AuthCtx.Provider value={{ user, loading, login, logout, setPhoto }}>{children}</AuthCtx.Provider>;
 }
 export const useAuth = () => useContext(AuthCtx);

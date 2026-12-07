@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { ThemeToggle } from './ui';
+import { ThemeToggle, UserAvatar } from './ui';
 import { ROLES, fmtLong } from '../lib/constants';
 import { isLight } from '../lib/theme';
 
@@ -43,7 +43,6 @@ export default function Layout() {
     api('/dashboard').then((d) => setMeta({ today: d.today, absences: d.kpis.absencesEnAttente, echeances: d.kpis.echeances30 })).catch(() => {});
   }, [loc.pathname]);
 
-  const initiales = user?.role === 'DRH' ? 'RH' : user?.role === 'DAF' ? 'FL' : 'SC';
 
   /** Menu latéral. `rail` : réduit aux icônes entre lg et xl (écrans moyens), complet à partir de xl. */
   const renderSidebar = (rail: boolean) => {
@@ -88,7 +87,7 @@ export default function Layout() {
         <div className={clsx('m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2.5 border-t border-white/5 pt-3', rail && 'lg:mx-2 lg:flex-col xl:mx-3 xl:flex-row')}>
           <NavLink to="/profil" title={user ? `Mon profil · ${user.nom}` : undefined}
             className={clsx('-m-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 transition hover:bg-white/5', rail && 'lg:flex-none xl:flex-1')}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-500/15 text-[11px] font-bold text-accent-300">{initiales}</span>
+            <UserAvatar photo={user?.photo} size={32} />
             <span className={clsx('min-w-0 flex-1 leading-tight', rail && 'lg:hidden xl:block')}>
               <span className="block truncate text-sm font-semibold text-white">{user?.nom}</span>
               <span className="block truncate text-[11px] text-slate-400">{user && ROLES[user.role]}</span>
@@ -150,12 +149,12 @@ export default function Layout() {
             </button>
             {/* Profil (téléphone et tablette) : l'avatar ouvre la page Mon profil, d'où l'on se déconnecte */}
             <button onClick={() => nav('/profil')} title={user ? `Mon profil · ${user.nom}` : 'Mon profil'}
-              className="ml-1 grid h-8 w-8 place-items-center rounded-full bg-accent-500/15 text-[11px] font-bold text-accent-300 ring-1 ring-accent-400/30 transition hover:ring-accent-400/60 lg:hidden">
-              {initiales}
+              className="ml-1 rounded-full transition hover:opacity-90 lg:hidden">
+              <UserAvatar photo={user?.photo} size={34} />
             </button>
           </div>
         </header>
-        <main className="relative mx-auto max-w-[1500px] px-4 pb-28 pt-5 md:px-8 md:py-8 lg:pb-8">
+        <main className="relative mx-auto max-w-[1500px] px-4 pb-32 pt-5 md:px-8 md:py-8 lg:pb-8">
           <AnimatePresence mode="wait">
             <motion.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
               <Outlet />
@@ -164,28 +163,28 @@ export default function Layout() {
         </main>
       </div>
 
-      {/* Barre d'onglets mobile */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-900/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-5">
+      {/* Barre d'onglets mobile : pilule flottante en verre dépoli */}
+      <nav className="tabbar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full border border-white/10 bg-ink-900/80 p-1.5 backdrop-blur-xl lg:hidden">
+        <div className="grid grid-cols-5">
           {TABS.map((t) => {
             const count = t.badge === 'absences' ? meta?.absences : 0;
             return (
               <NavLink key={t.to} to={t.to} end={t.to === '/'}
-                className={({ isActive }) => clsx('relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium transition', isActive ? 'text-white' : 'text-slate-400')}>
+                className={({ isActive }) => clsx('relative flex flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-medium transition', isActive ? 'text-white' : 'text-slate-400')}>
                 {({ isActive }) => (
                   <>
-                    {isActive && <motion.span layoutId="tab-active" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent-400" style={{ boxShadow: '0 0 12px rgba(var(--accent-rgb),.8)' }} />}
+                    {isActive && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-full bg-accent-400/15 ring-1 ring-accent-400/25" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
                     <span className="relative">
                       <t.icon className={clsx('h-[22px] w-[22px]', isActive && 'text-accent-400')} />
                       {!!count && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-on-accent">{count}</span>}
                     </span>
-                    {t.label}
+                    <span className="relative">{t.label}</span>
                   </>
                 )}
               </NavLink>
             );
           })}
-          <button onClick={() => setOpen(true)} className={clsx('flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium', open ? 'text-white' : 'text-slate-400')}>
+          <button onClick={() => setOpen(true)} className={clsx('flex flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-medium', open ? 'text-white' : 'text-slate-400')}>
             <MoreHorizontal className="h-[22px] w-[22px]" /> Plus
           </button>
         </div>

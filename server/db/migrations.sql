@@ -149,3 +149,6 @@ CREATE TABLE IF NOT EXISTS integrations (
   statut TEXT NOT NULL DEFAULT 'EN_COURS' CHECK (statut IN ('EN_COURS','TERMINE')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Photo de profil des comptes (image JPEG 256 px en data URL ; NULL = avatar par défaut).
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS photo TEXT;

@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { Moon, Sun, X } from 'lucide-react';
+import { Moon, Sun, UserRound, X } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { branche, initials } from '../lib/constants';
 import { C, isLight, useTheme } from '../lib/theme';
@@ -8,7 +8,7 @@ import { C, isLight, useTheme } from '../lib/theme';
 export function Card({ className, children, delay = 0 }: { className?: string; children: ReactNode; delay?: number }) {
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={clsx('glass p-5', className)}>
+      className={clsx('glass p-5 md:p-6', className)}>
       {children}
     </motion.div>
   );
@@ -170,5 +170,15 @@ export function ThemeToggle({ className, compact }: { className?: string; compac
         {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
       </motion.span>
     </button>
+  );
+}
+
+/** Avatar du compte connecté : sa photo si elle existe, sinon une silhouette sur fond d'accent. */
+export function UserAvatar({ photo, size = 32, className }: { photo?: string | null; size?: number; className?: string }) {
+  return (
+    <span className={clsx('grid shrink-0 place-items-center overflow-hidden rounded-full bg-accent-500/15 text-accent-300 ring-1 ring-accent-400/30', className)} style={{ width: size, height: size }}>
+      {photo ? <img src={photo} alt="Photo de profil" className="h-full w-full object-cover" />
+        : <UserRound style={{ width: size * 0.55, height: size * 0.55 }} strokeWidth={1.8} />}
+    </span>
   );
 }

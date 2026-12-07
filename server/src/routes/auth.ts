@@ -11,10 +11,20 @@ r.post('/login', async (req, res) => {
   const u = await one('SELECT * FROM utilisateurs WHERE email = $1', [String(email ?? '').toLowerCase().trim()]);
   if (!u || !(await bcrypt.compare(String(password ?? ''), u.mot_de_passe))) return res.status(401).json({ error: 'Identifiants incorrects' });
   const user = { id: u.id, email: u.email, nom: u.nom, role: u.role, titre: u.titre };
-  res.json({ token: sign(user), user });
+  res.json({ token: sign(user), user: { ...user, photo: u.photo ?? null } });
 });
 
-r.get('/me', requireAuth, (req, res) => res.json(req.user));
+r.get('/me', requireAuth, async (req, res) => {
+  const u = await one('SELECT photo FROM utilisateurs WHERE id = $1', [req.user.id]);
+  res.json({ ...req.user, photo: u?.photo ?? null });
+});
+
+/** Photo de profil : image JPEG/PNG/WebP en data URL (redimensionnée par le navigateur), ou null pour revenir à l'avatar. */
+r.put('/photo', requireAuth, async (req, res) => {
+  const photo = z.string().max(150_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Image invalide').nullable().parse(req.body?.photo);
+  await q('UPDATE utilisateurs SET photo = $2 WHERE id = $1', [req.user.id, photo]);
+  res.json({ photo });
+});
 
 /** Profil : compte connecté et ses dernières actions inscrites au journal. */
 r.get('/profil', requireAuth, async (req, res) => {
