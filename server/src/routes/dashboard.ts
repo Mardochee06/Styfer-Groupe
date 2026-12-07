@@ -6,7 +6,7 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -30,6 +30,10 @@ r.get('/', async (req, res) => {
     q(`SELECT count(*)::int n FROM personnes p
        WHERE p.statut = 'Stagiaire' AND p.situation <> 'Sorti' AND $1::date BETWEEN '2027-07-12' AND '2027-10-03'
          AND NOT EXISTS (SELECT 1 FROM suivis_hebdo s WHERE s.personne_id = p.id AND s.semaine = date_trunc('week', $1::date)::date - 7)`, [t]),
+    q(`SELECT (SELECT count(*) FROM postes WHERE avis_budget = 'EN_ATTENTE' AND NOT cloture)::int postes_budget,
+              count(*) FILTER (WHERE c.etape = 'RECUE' AND NOT c.pieces_verifiees)::int pieces,
+              count(*) FILTER (WHERE c.etape = 'RECUE' AND c.pieces_verifiees)::int a_examiner
+       FROM candidatures c JOIN postes p ON p.id = c.poste_id WHERE NOT p.cloture`),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -61,6 +65,13 @@ r.get('/', async (req, res) => {
     aFaire.push({ cle: 'pointage', titre: 'Personnes non pointées', detail: 'Fiche de présence du jour', n: actifsCount(effStatut) - pointesJour, lien: '/pointage' });
   if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
     aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
+  const rc = recrut[0];
+  if (role === 'DAF' && rc.postes_budget)
+    aFaire.push({ cle: 'postes', titre: rc.postes_budget > 1 ? 'Postes à budgéter' : 'Poste à budgéter', detail: 'Avant ouverture des candidatures', n: rc.postes_budget, lien: '/recrutement', urgent: true });
+  if (role === 'DRH' && rc.a_examiner)
+    aFaire.push({ cle: 'candidatures', titre: 'Candidatures à examiner', detail: 'Pièces vérifiées · présélection', n: rc.a_examiner, lien: '/recrutement' });
+  if (rc.pieces && role !== 'DAF')
+    aFaire.push({ cle: 'pieces-cand', titre: 'Pièces de candidature à vérifier', detail: 'Registre des candidatures', n: rc.pieces, lien: '/recrutement' });
   if (role !== 'DAF' && suivisManquants[0].n)
     aFaire.push({ cle: 'suivis', titre: suivisManquants[0].n > 1 ? 'Fiches de suivi à saisir' : 'Fiche de suivi à saisir', detail: 'Semaine écoulée · tuteurs de stage', n: suivisManquants[0].n, lien: '/stage?suivi=manquants' });
   if (role !== 'DAF' && incomplets.length) aFaire.push({ cle: 'dossiers', titre: 'Dossiers incomplets', detail: 'Pièces à réclamer', n: incomplets.length, lien: '/personnel' });

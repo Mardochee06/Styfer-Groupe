@@ -12,6 +12,7 @@ import dashboard from './routes/dashboard.js';
 import misc from './routes/misc.js';
 import personnes from './routes/personnes.js';
 import presences from './routes/presences.js';
+import recrutement from './routes/recrutement.js';
 import stage from './routes/stage.js';
 
 const app = express();
@@ -32,6 +33,7 @@ app.use('/api/personnes', personnes);
 app.use('/api/presences', presences);
 app.use('/api/absences', absences);
 app.use('/api/stage', stage);
+app.use('/api/recrutement', recrutement);
 app.use('/api', misc);
 
 // Déploiement en un seul service : si le front a été compilé (client/dist), l'API le sert aussi.
