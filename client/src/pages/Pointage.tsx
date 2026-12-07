@@ -50,24 +50,26 @@ export default function Pointage() {
       {tab === 'mois' ? <Mensuel mois={d.slice(0, 7)} /> : (
         <>
           <div className="mb-6 grid gap-4 lg:grid-cols-[auto_1fr]">
-            <Card className="flex items-center gap-4">
+            <Card className="flex items-center justify-between gap-2 md:gap-4">
               <button onClick={() => setJour(addDays(d, -1))} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><ChevronLeft /></button>
-              <div className="text-center">
+              <div className="min-w-0 flex-1 text-center">
                 <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-wider text-slate-400"><CalendarDays className="h-4 w-4 text-gold-400" />{d === data.today ? "Aujourd'hui" : 'Archive'}</div>
                 <div className="font-display text-lg font-semibold capitalize text-white">{fmtLong(d)}</div>
               </div>
               <button onClick={() => setJour(addDays(d, 1))} disabled={d >= data.today} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-30"><ChevronRight /></button>
             </Card>
-            <Card className="flex flex-wrap items-center gap-6">
+            <Card className="flex flex-wrap items-center gap-4 md:gap-6">
               <Ring value={done / data.lignes.length} size={64} stroke={6} color={C.cyan}><span className="text-xs font-bold text-white">{done}/{data.lignes.length}</span></Ring>
-              {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => (
-                <div key={s}>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-400"><span className="h-2 w-2 rounded-full" style={{ background: PRESENCE[s].color, boxShadow: `0 0 8px ${PRESENCE[s].color}` }} />{PRESENCE[s].label}</div>
-                  <div className="font-display text-2xl font-bold text-white">{counts[s]}</div>
-                </div>
-              ))}
-              <div className="flex-1" />
-              {canEdit && done < data.lignes.length && <Button variant="cyan" onClick={toutPresent}><CheckCheck className="h-4 w-4" /> Marquer les {data.lignes.length - done} restants présents</Button>}
+              <div className="grid flex-1 grid-cols-4 gap-2 md:flex md:flex-none md:gap-6">
+                {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => (
+                  <div key={s} className="min-w-0">
+                    <div className="flex items-center gap-1.5 truncate text-[11px] text-slate-400 md:text-xs"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PRESENCE[s].color, boxShadow: `0 0 8px ${PRESENCE[s].color}` }} />{PRESENCE[s].label}</div>
+                    <div className="font-display text-2xl font-bold text-white">{counts[s]}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden flex-1 md:block" />
+              {canEdit && done < data.lignes.length && <Button variant="cyan" className="w-full justify-center md:w-auto" onClick={toutPresent}><CheckCheck className="h-4 w-4" /> Marquer les {data.lignes.length - done} restants présents</Button>}
             </Card>
           </div>
 
@@ -93,19 +95,19 @@ export default function Pointage() {
                             <div className="truncate text-xs text-slate-500">{l.fonction}</div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-ink-800/60 px-2 py-1 text-xs text-slate-300">
-                            <Clock className="h-3.5 w-3.5 text-slate-500" />
-                            <input type="time" disabled={!canEdit} className="w-[92px] bg-transparent outline-none [color-scheme:dark]" value={l.heure_arrivee ?? ''}
+                        <div className="grid grid-cols-[auto_1fr] items-center gap-2 md:flex">
+                          <div className="flex h-full items-center gap-1.5 rounded-lg border border-white/10 bg-ink-800/60 px-2 py-1 text-xs text-slate-300">
+                            <Clock className="hidden h-3.5 w-3.5 text-slate-500 sm:block" />
+                            <input type="time" disabled={!canEdit} className="w-[88px] bg-transparent sm:w-[92px] outline-none [color-scheme:dark]" value={l.heure_arrivee ?? ''}
                               onChange={(e) => setData({ ...data, lignes: data.lignes.map((x) => (x.id === l.id ? { ...x, heure_arrivee: e.target.value } : x)) })}
                               onBlur={(e) => e.target.value && pointer(l, 'PRESENT', e.target.value)} />
                           </div>
-                          <div className="flex rounded-xl border border-white/10 bg-ink-800/60 p-0.5">
+                          <div className="flex min-w-0 rounded-xl border border-white/10 bg-ink-800/60 p-0.5">
                             {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => {
                               const active = l.statut === s;
                               return (
                                 <button key={s} disabled={!canEdit} onClick={() => pointer(l, s)}
-                                  className={clsx('rounded-lg px-2.5 py-1 text-xs font-medium transition', active ? 'text-ink-900' : 'text-slate-400 hover:text-white')}
+                                  className={clsx('flex-1 rounded-lg px-1 py-1.5 text-[11px] font-medium transition sm:px-2.5 sm:py-1 sm:text-xs', active ? 'text-ink-900' : 'text-slate-400 hover:text-white')}
                                   style={active ? { background: PRESENCE[s].color, boxShadow: `0 0 14px -2px ${PRESENCE[s].color}` } : undefined}>
                                   {PRESENCE[s].label}
                                 </button>

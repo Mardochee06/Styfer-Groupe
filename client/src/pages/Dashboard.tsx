@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Activity, AlertTriangle, ArrowRight, CalendarClock, ClipboardCheck, FileSpreadsheet, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Users, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Users, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, chartTooltip } from '../components/ui';
@@ -18,7 +18,60 @@ type Dash = {
   dossiersIncomplets: any[];
   moyennesStage: { branche: string; moyenne: number; n: number }[];
   journal: any[];
+  aFaire: { cle: string; titre: string; detail: string; n: number; lien: string; urgent?: boolean }[];
 };
+
+const A_FAIRE_ICON: Record<string, { icon: any; color: () => string }> = {
+  absences: { icon: UserRoundX, color: () => C.pink },
+  decisions: { icon: GraduationCap, color: () => C.violet },
+  echeances: { icon: CalendarClock, color: () => C.cyan },
+  pointage: { icon: ClipboardCheck, color: () => C.gold },
+  evaluations: { icon: FileSpreadsheet, color: () => C.green },
+  dossiers: { icon: FolderOpen, color: () => C.amber },
+};
+
+// Bandeau « À traiter aujourd'hui » : ce qui attend une action, du plus urgent au moins urgent
+function AFaire({ items }: { items: Dash['aFaire'] }) {
+  const tries = [...items].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent));
+  return (
+    <Card delay={0.05} className="relative overflow-hidden p-4 md:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold text-white md:text-lg">
+          <ListChecks className="h-5 w-5 text-gold-400" /> À traiter aujourd'hui
+        </h2>
+        {tries.length > 0 && <Badge color={C.gold}>{tries.length} point{tries.length > 1 ? 's' : ''}</Badge>}
+      </div>
+      {tries.length === 0 ? (
+        <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-4 text-sm text-slate-300">
+          <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: C.green }} /> Rien d'urgent : tout est à jour.
+        </div>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {tries.map((it, i) => {
+            const { icon: Icon, color } = A_FAIRE_ICON[it.cle] ?? { icon: Zap, color: () => C.gold };
+            const col = color();
+            return (
+              <motion.div key={it.cle} className="min-w-0" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.05 }}>
+                <Link to={it.lien} className="group flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-3 transition hover:border-white/15 hover:bg-white/[0.06] active:scale-[0.99]">
+                  <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `${col}1f`, color: col }}>
+                    <Icon className="h-5 w-5" />
+                    {it.urgent && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full" style={{ background: col, boxShadow: `0 0 10px ${col}` }} />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold text-white">{it.titre}</div>
+                    <div className="truncate text-xs text-slate-400">{it.detail}</div>
+                  </div>
+                  <div className="font-display text-2xl font-bold text-white">{it.n}</div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-slate-300" />
+                </Link>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}
 
 function Kpi({ icon: Icon, label, value, decimals, suffix, color, hint, to, delay }: any) {
   return (
@@ -57,7 +110,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       {/* Bandeau d'accueil */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl border border-gold-400/20 bg-gradient-to-br from-ink-700/80 via-ink-800/70 to-ink-900/60 p-6 md:p-8">
+        className="relative overflow-hidden rounded-3xl border border-gold-400/20 bg-gradient-to-br from-ink-700/80 via-ink-800/70 to-ink-900/60 p-5 md:p-8">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gold-400/25 blur-[90px]" />
         <div className="pointer-events-none absolute -bottom-24 right-40 h-60 w-60 rounded-full bg-neon-cyan/20 blur-[90px]" />
         <div className="pointer-events-none absolute right-6 top-1/2 hidden h-44 w-44 -translate-y-1/2 animate-spin-slow rounded-full border border-dashed border-gold-400/25 md:block">
@@ -65,21 +118,23 @@ export default function Dashboard() {
         </div>
         <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="pointer-events-none absolute right-16 top-1/2 hidden h-24 -translate-y-1/2 opacity-90 md:block" />
         <div className="relative max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-gold-400" /> Tableau de bord RH · calcul automatique</div>
-          <h1 className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">Bonjour, {user?.nom}</h1>
-          <p className="mt-2 text-slate-300">
+          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 sm:text-xs sm:tracking-[0.25em]"><Sparkles className="h-4 w-4 text-gold-400" /> Tableau de bord RH<span className="hidden sm:inline"> · calcul automatique</span></div>
+          <h1 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl md:text-4xl">Bonjour, {user?.nom}</h1>
+          <p className="mt-2 hidden text-slate-300 sm:block">
             Nous sommes le <span className="capitalize">{fmtLong(data.today)}</span>. <b className="text-white">{k.effectif} personnes</b> suivies dans les 4 branches,{' '}
             <b className="text-white">{k.absencesEnAttente} demandes</b> d'absence à traiter et <b className="text-white">{k.echeances30} échéances</b> dans les 30 jours.
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 hidden flex-wrap gap-2 sm:flex">
             <Link to="/pointage" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 px-4 py-2 text-sm font-semibold text-ink-900 shadow-[0_0_24px_-4px_rgba(236,195,95,.7)]"><ClipboardCheck className="h-4 w-4" /> Pointage du jour</Link>
             <Link to="/stage" className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-200"><GraduationCap className="h-4 w-4" /> Suivi du stage 2027</Link>
           </div>
         </div>
       </motion.div>
 
+      <AFaire items={data.aFaire ?? []} />
+
       {/* Indicateurs clés */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
         <Kpi icon={Users} label="Effectif total" value={k.effectif} color={C.gold} hint={`${k.salaries} salariés · ${k.stagiaires} stagiaires`} to="/personnel" delay={0.05} />
         <Kpi icon={TrendingUp} label="Taux de présence (30 j)" value={k.tauxPresence} decimals={1} suffix=" %" color={C.green} hint={`${k.retards30} retards constatés`} to="/pointage" delay={0.1} />
         <Kpi icon={UserRoundX} label="Absences à valider" value={k.absencesEnAttente} color={C.pink} hint="Circuit RH → Finances" to="/absences" delay={0.15} />

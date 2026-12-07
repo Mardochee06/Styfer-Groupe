@@ -56,6 +56,31 @@ export default function Stage() {
     }
   };
 
+  const decisionInfo = (s: any) => (
+    s.decision ? (
+                      <div className="space-y-1">
+                        <Badge color={DECISION_COLOR[s.decision.proposition]}>{s.decision.proposition}{s.decision.statut === 'VALIDEE' && ' ✓'}</Badge>
+                        {s.decision.proposition === 'Recruter' && (
+                          <div className="text-[11px] text-slate-500">Budget : <span className={s.decision.avis_budget === 'FAVORABLE' ? 'text-emerald-300' : s.decision.avis_budget === 'DEFAVORABLE' ? 'text-red-300' : 'text-amber-300'}>{s.decision.avis_budget === 'EN_ATTENTE' ? 'en attente' : s.decision.avis_budget.toLowerCase()}</span></div>
+                        )}
+                        {s.decision.statut !== 'PROPOSEE' && <div className="text-[11px] text-slate-500">{s.decision.statut === 'VALIDEE' ? 'Décision validée' : 'Rejetée'}</div>}
+                      </div>
+                    ) : <span className="text-xs text-slate-600">—</span>
+  );
+  const actions = (s: any) => (
+    <>
+                      {user?.role === 'DRH' && <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setEvalFor(s)}><ClipboardPen className="h-3.5 w-3.5" /> Évaluer</Button>}
+                      {user?.role === 'DRH' && s.finale && <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setDecFor(s)}><GraduationCap className="h-3.5 w-3.5" /> Décider</Button>}
+                      {user?.role === 'DAF' && s.decision?.proposition === 'Recruter' && s.decision.avis_budget === 'EN_ATTENTE' && (
+                        <>
+                          <Button variant="cyan" className="px-2.5 py-1 text-xs" onClick={() => avis(s, 'FAVORABLE')}><ThumbsUp className="h-3.5 w-3.5" /> Budget OK</Button>
+                          <Button variant="danger" className="px-2.5 py-1 text-xs" onClick={() => avis(s, 'DEFAVORABLE')}><ThumbsDown className="h-3.5 w-3.5" /></Button>
+                        </>
+                      )}
+                      {user?.role === 'DRH' && s.decision?.statut === 'PROPOSEE' && <Button className="px-2.5 py-1 text-xs" onClick={() => statuer(s, 'VALIDEE')}><CheckCircle2 className="h-3.5 w-3.5" /> Valider</Button>}
+    </>
+  );
+
   return (
     <>
       <PageHeader title="Stage vacances 2027" subtitle="Juillet → septembre · grille d'évaluation pondérée (section 8.3) · décisions de recrutement d'octobre" />
@@ -63,23 +88,23 @@ export default function Stage() {
       {/* Frise chronologique */}
       <Card className="mb-6 overflow-hidden">
         <div className="relative">
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-6">
             {data.calendrier.map((c: any, i: number) => {
               const passe = new Date(c.fin).getTime() < t;
               const encours = new Date(c.debut).getTime() <= t && new Date(c.fin).getTime() >= t;
               return (
                 <motion.div key={c.phase} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
-                  className={clsx('rounded-xl border p-3', encours ? 'border-gold-400/50 bg-gold-400/10 shadow-[0_0_30px_-10px_rgba(236,195,95,.8)]' : passe ? 'border-emerald-400/20 bg-emerald-400/5' : 'border-white/10 bg-white/[0.02]')}>
-                  <div className={clsx('text-[10px] font-semibold uppercase tracking-wider', encours ? 'text-gold-300' : passe ? 'text-emerald-300' : 'text-slate-500')}>
+                  className={clsx('flex items-center gap-3 rounded-xl border px-3 py-2.5 sm:block sm:p-3', encours ? 'border-gold-400/50 bg-gold-400/10 shadow-[0_0_30px_-10px_rgba(236,195,95,.8)]' : passe ? 'border-emerald-400/20 bg-emerald-400/5' : 'border-white/10 bg-white/[0.02]')}>
+                  <div className={clsx('w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wider sm:w-auto', encours ? 'text-gold-300' : passe ? 'text-emerald-300' : 'text-slate-500')}>
                     {encours ? '● En cours' : passe ? '✓ Terminé' : 'À venir'}
                   </div>
-                  <div className="mt-1 text-xs font-medium leading-snug text-white md:text-sm">{c.phase}</div>
-                  <div className="mt-1 text-[11px] text-slate-500">{fmtShort(c.debut)} → {fmtShort(c.fin)}</div>
+                  <div className="min-w-0 flex-1 text-xs font-medium leading-snug text-white sm:mt-1 md:text-sm">{c.phase}</div>
+                  <div className="shrink-0 text-[11px] text-slate-500 sm:mt-1">{fmtShort(c.debut)} → {fmtShort(c.fin)}</div>
                 </motion.div>
               );
             })}
           </div>
-          <div className="relative mt-4 h-1.5 rounded-full bg-white/10">
+          <div className="relative mt-4 hidden h-1.5 rounded-full bg-white/10 sm:block">
             <motion.div initial={{ width: 0 }} animate={{ width: `${progress * 100}%` }} transition={{ duration: 1.5, ease: 'easeOut' }}
               className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-gold-400 to-neon-cyan shadow-[0_0_14px_rgba(236,195,95,.8)]" />
             <motion.div initial={{ left: 0 }} animate={{ left: `${progress * 100}%` }} transition={{ duration: 1.5, ease: 'easeOut' }}
@@ -88,16 +113,16 @@ export default function Stage() {
         </div>
       </Card>
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {[
           { icon: Users, label: 'Stagiaires', v: st.length, get c() { return C.cyan; } },
           { icon: ClipboardPen, label: 'Évaluations finales', v: finales.length, s: ` / ${st.length}`, get c() { return C.gold; } },
           { icon: Award, label: 'Moyenne finale', v: moy, d: 1, s: ' /20', get c() { return C.green; } },
           { icon: Medal, label: 'Propositions de recrutement', v: recrues, get c() { return C.violet; } },
         ].map((k, i) => (
-          <Card key={k.label} delay={i * 0.05} className="flex items-center gap-4 p-4">
-            <div className="grid h-11 w-11 place-items-center rounded-xl" style={{ background: `${k.c}1f`, color: k.c, boxShadow: `0 0 18px -6px ${k.c}` }}><k.icon className="h-5 w-5" /></div>
-            <div><div className="font-display text-2xl font-bold text-white"><Counter value={k.v} decimals={k.d ?? 0} suffix={k.s ?? ''} /></div><div className="text-xs text-slate-400">{k.label}</div></div>
+          <Card key={k.label} delay={i * 0.05} className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `${k.c}1f`, color: k.c, boxShadow: `0 0 18px -6px ${k.c}` }}><k.icon className="h-5 w-5" /></div>
+            <div><div className="whitespace-nowrap font-display text-2xl font-bold text-white"><Counter value={k.v} decimals={k.d ?? 0} suffix={k.s ?? ''} /></div><div className="text-xs text-slate-400">{k.label}</div></div>
           </Card>
         ))}
       </div>
@@ -110,8 +135,37 @@ export default function Stage() {
         ))}
       </div>
 
-      {/* Classement */}
-      <div className="glass overflow-x-auto">
+      {/* Classement : cartes sur téléphone */}
+      <div className="space-y-2 lg:hidden">
+        {list.map((s: any, i: number) => (
+          <motion.div key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03 }} className="glass p-3">
+            <div className="flex items-center gap-3">
+              <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', i === 0 && !br ? 'bg-gold-400 text-ink-900 shadow-[0_0_14px_#ecc35f]' : i < 3 && !br ? 'bg-gold-400/20 text-gold-300' : 'bg-white/5 text-slate-400')}>{i + 1}</span>
+              <Link to={`/personnel/${s.id}`} className="flex min-w-0 flex-1 items-center gap-2">
+                <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={36} />
+                <div className="min-w-0"><div className="truncate text-sm font-medium text-white">{s.prenom} {s.nom}</div><div className="truncate text-xs text-slate-500">{s.formation}</div></div>
+              </Link>
+              <div className="text-right">
+                {s.finale ? <div className="font-display text-xl font-bold text-white">{s.finale.score.toFixed(1).replace('.', ',')}<span className="text-xs font-medium text-slate-500">/20</span></div> : <Badge color={C.amber}>À évaluer</Badge>}
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 pl-10 text-xs text-slate-400">
+              <BrancheBadge value={s.branche} />
+              <span>Assiduité {s.assiduite != null ? String(s.assiduite).replace('.', ',') : '—'} %</span>
+              {s.intermediaire && <span>Interm. {s.intermediaire.score.toFixed(1).replace('.', ',')}</span>}
+            </div>
+            {(s.decision || user?.role === 'DRH' || user?.role === 'DAF') && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pl-10 pt-3">
+                <div>{decisionInfo(s)}</div>
+                <div className="flex flex-wrap justify-end gap-1.5">{actions(s)}</div>
+              </div>
+            )}
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Classement : tableau sur grand écran */}
+      <div className="glass hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[1050px] text-sm">
           <thead><tr className="border-b border-white/10 text-left text-xs uppercase tracking-wider text-slate-500">
             {['#', 'Stagiaire', 'Branche · tuteur', 'Assiduité', 'Interméd.', 'Finale', 'Évolution', 'Décision', ''].map((h) => <th key={h} className="px-3 py-3 font-medium">{h}</th>)}
@@ -142,28 +196,10 @@ export default function Stage() {
                     )}
                   </td>
                   <td className="px-3 py-3">
-                    {s.decision ? (
-                      <div className="space-y-1">
-                        <Badge color={DECISION_COLOR[s.decision.proposition]}>{s.decision.proposition}{s.decision.statut === 'VALIDEE' && ' ✓'}</Badge>
-                        {s.decision.proposition === 'Recruter' && (
-                          <div className="text-[11px] text-slate-500">Budget : <span className={s.decision.avis_budget === 'FAVORABLE' ? 'text-emerald-300' : s.decision.avis_budget === 'DEFAVORABLE' ? 'text-red-300' : 'text-amber-300'}>{s.decision.avis_budget === 'EN_ATTENTE' ? 'en attente' : s.decision.avis_budget.toLowerCase()}</span></div>
-                        )}
-                        {s.decision.statut !== 'PROPOSEE' && <div className="text-[11px] text-slate-500">{s.decision.statut === 'VALIDEE' ? 'Décision validée' : 'Rejetée'}</div>}
-                      </div>
-                    ) : <span className="text-xs text-slate-600">—</span>}
+                    {decisionInfo(s)}
                   </td>
                   <td className="px-3 py-3">
-                    <div className="flex justify-end gap-1.5">
-                      {user?.role === 'DRH' && <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setEvalFor(s)}><ClipboardPen className="h-3.5 w-3.5" /> Évaluer</Button>}
-                      {user?.role === 'DRH' && s.finale && <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setDecFor(s)}><GraduationCap className="h-3.5 w-3.5" /> Décider</Button>}
-                      {user?.role === 'DAF' && s.decision?.proposition === 'Recruter' && s.decision.avis_budget === 'EN_ATTENTE' && (
-                        <>
-                          <Button variant="cyan" className="px-2.5 py-1 text-xs" onClick={() => avis(s, 'FAVORABLE')}><ThumbsUp className="h-3.5 w-3.5" /> Budget OK</Button>
-                          <Button variant="danger" className="px-2.5 py-1 text-xs" onClick={() => avis(s, 'DEFAVORABLE')}><ThumbsDown className="h-3.5 w-3.5" /></Button>
-                        </>
-                      )}
-                      {user?.role === 'DRH' && s.decision?.statut === 'PROPOSEE' && <Button className="px-2.5 py-1 text-xs" onClick={() => statuer(s, 'VALIDEE')}><CheckCircle2 className="h-3.5 w-3.5" /> Valider</Button>}
-                    </div>
+                    <div className="flex justify-end gap-1.5">{actions(s)}</div>
                   </td>
                 </motion.tr>
               );
@@ -190,7 +226,7 @@ function ScoreBar({ v }: { v: number | null }) {
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
         <motion.div initial={{ width: 0 }} animate={{ width: `${(v / 20) * 100}%` }} transition={{ duration: 0.9 }} className="h-full rounded-full" style={{ background: c, boxShadow: `0 0 8px ${c}` }} />
       </div>
-      <span className="font-display text-sm font-semibold text-white">{v.toFixed(1)}</span>
+      <span className="font-display text-sm font-semibold text-white">{v.toFixed(1).replace('.', ',')}</span>
     </div>
   );
 }

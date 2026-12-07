@@ -28,9 +28,9 @@ export function CardTitle({ icon, children, action }: { icon?: ReactNode; childr
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between md:gap-4">
       <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }}>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">{title}</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
       </motion.div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -108,12 +108,12 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
-          <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }}
+        <motion.div className="fixed inset-0 z-50 grid place-items-end overflow-y-auto bg-ink-950/70 backdrop-blur-sm sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
+          <motion.div initial={{ opacity: 0, scale: 0.97, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, y: 30 }}
             onMouseDown={(e) => e.stopPropagation()}
-            className={clsx('glass relative w-full border-gold-400/20 bg-ink-800/90 p-6', wide ? 'max-w-3xl' : 'max-w-lg')}>
+            className={clsx('glass relative max-h-[92dvh] w-full overflow-y-auto rounded-b-none border-gold-400/20 bg-ink-800/95 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-h-none sm:overflow-visible sm:rounded-2xl sm:p-6', wide ? 'max-w-3xl' : 'max-w-lg')}>
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="font-display text-xl font-semibold text-white">{title}</h2>
+              <h2 className="font-display text-lg font-semibold text-white sm:text-xl">{title}</h2>
               <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X className="h-5 w-5" /></button>
             </div>
             {children}

@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, CalendarClock, CalendarDays, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, UserRoundX, Users, X } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -8,6 +8,14 @@ import { useAuth } from '../lib/auth';
 import { ThemeToggle } from './ui';
 import { ROLES, fmtLong } from '../lib/constants';
 import { isLight } from '../lib/theme';
+
+// Barre d'onglets du téléphone : les 4 écrans les plus utilisés + « Plus » (menu complet)
+const TABS = [
+  { to: '/', label: 'Accueil', icon: LayoutDashboard },
+  { to: '/personnel', label: 'Personnel', icon: Users },
+  { to: '/pointage', label: 'Pointage', icon: ClipboardCheck },
+  { to: '/absences', label: 'Absences', icon: UserRoundX, badge: 'absences' },
+];
 
 const NAV = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -90,9 +98,12 @@ export default function Layout() {
       </AnimatePresence>
 
       <div className="relative lg:pl-64">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/5 bg-ink-900/60 px-4 py-3 backdrop-blur-xl md:px-8">
-          <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-300 hover:bg-white/10 lg:hidden"><Menu className="h-5 w-5" /></button>
-          <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="h-8 lg:hidden" />
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/5 bg-ink-900/60 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl md:px-8">
+          <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} alt="STYFER" className="h-8 lg:hidden" />
+          <div className="min-w-0 leading-tight lg:hidden">
+            <div className="truncate font-display text-sm font-bold text-white">{TITRES[loc.pathname.split('/')[1] ?? ''] ?? 'STYFER RH'}</div>
+            {meta && <div className="truncate text-[11px] capitalize text-slate-400">{fmtLong(meta.today)}</div>}
+          </div>
           <div className="flex-1" />
           {meta && (
             <div className="hidden items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1.5 text-xs text-slate-300 sm:flex">
@@ -117,7 +128,7 @@ export default function Layout() {
             </div>
           </div>
         </header>
-        <main className="relative mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8">
+        <main className="relative mx-auto max-w-[1500px] px-4 pb-28 pt-5 md:px-8 md:py-8 lg:pb-8">
           <AnimatePresence mode="wait">
             <motion.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
               <Outlet />
@@ -125,6 +136,38 @@ export default function Layout() {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Barre d'onglets mobile */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-900/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          {TABS.map((t) => {
+            const count = t.badge === 'absences' ? meta?.absences : 0;
+            return (
+              <NavLink key={t.to} to={t.to} end={t.to === '/'}
+                className={({ isActive }) => clsx('relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium transition', isActive ? 'text-white' : 'text-slate-400')}>
+                {({ isActive }) => (
+                  <>
+                    {isActive && <motion.span layoutId="tab-active" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-gold-400" style={{ boxShadow: '0 0 12px rgba(236,195,95,.8)' }} />}
+                    <span className="relative">
+                      <t.icon className={clsx('h-[22px] w-[22px]', isActive && 'text-gold-400')} />
+                      {!!count && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold-400 px-1 text-[9px] font-bold text-ink-900">{count}</span>}
+                    </span>
+                    {t.label}
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+          <button onClick={() => setOpen(true)} className={clsx('flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium', open ? 'text-white' : 'text-slate-400')}>
+            <MoreHorizontal className="h-[22px] w-[22px]" /> Plus
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
+
+const TITRES: Record<string, string> = {
+  '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
+  stage: 'Stage 2027', echeances: 'Échéances', documents: 'Documents RH',
+};

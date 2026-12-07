@@ -32,6 +32,9 @@ Démo d'application RH pour STYFER GROUPE (holding à Brazzaville, 4 branches : 
 - Couleurs de branche (validées pour le daltonisme), fixes par branche, jamais selon le rang : sombre Direction #e2e8f0, Immobilier #ecc35f, Auto #22d3ee, Énergie #f472b6, Service #a78bfa ; clair #1e293b, #b7791f, #0891b2, #db2777, #7c3aed.
 - L'aperçu A4 des documents garde des couleurs fixes (papier blanc) dans les deux thèmes.
 - Composants réutilisables dans `client/src/components/ui.tsx` : `Card`, `CardTitle`, `PageHeader`, `Button` (primary/ghost/cyan/danger), `Badge`, `BrancheBadge`, `Avatar`, `Ring`, `Counter`, `Modal`, `chartTooltip`.
+- **Mobile d'abord** (le directeur utilise surtout son téléphone) : sous `lg`, barre d'onglets en bas (`Layout.tsx`, `TABS` + « Plus » qui ouvre le menu complet), en-tête avec titre de page et date, `Modal` en feuille du bas. Les tableaux larges ont une version en cartes sur téléphone (`Stage.tsx`), les rangées de filtres défilent horizontalement. Vérifier chaque écran en 390 px de large (iPhone 13) sans débordement horizontal.
+- Le tableau de bord commence par « À traiter aujourd'hui » (`aFaire` renvoyé par `/api/dashboard`, différent selon le rôle).
+- PWA légère : `client/public/manifest.webmanifest` + icônes `app-icon-*.png` (ajout à l'écran d'accueil).
 - Animations avec `motion/react` ; graphiques avec Recharts.
 - Tailwind v4 : thème dans `client/src/index.css` (`@theme`), classes maison dans `@layer components`.
 

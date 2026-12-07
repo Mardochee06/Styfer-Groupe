@@ -35,14 +35,13 @@ export default function Personnel() {
 
       <div className="glass mb-6 flex flex-col gap-3 p-3 lg:flex-row lg:items-center">
         <div className="relative flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" placeholder="Rechercher un nom, une référence, un poste…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0">
           <Chip active={!br} onClick={() => setBr(null)}>Toutes</Chip>
           {BRANCH_KEYS.map((b) => <Chip key={b} active={br === b} color={BRANCHES[b].color} onClick={() => setBr(br === b ? null : b)}>{BRANCHES[b].short}</Chip>)}
-        </div>
-        <div className="flex gap-1.5">
+          <span className="mx-1 w-px shrink-0 bg-white/10" />
           {['Salarié', 'Stagiaire'].map((s) => <Chip key={s} active={statut === s} onClick={() => setStatut(statut === s ? null : s)}>{s}s</Chip>)}
         </div>
-        <div className="flex rounded-xl border border-white/10 p-0.5">
+        <div className="hidden rounded-xl border border-white/10 p-0.5 lg:flex">
           <button onClick={() => setView('grid')} className={clsx('rounded-lg p-1.5', view === 'grid' ? 'bg-white/10 text-white' : 'text-slate-500')}><LayoutGrid className="h-4 w-4" /></button>
           <button onClick={() => setView('list')} className={clsx('rounded-lg p-1.5', view === 'list' ? 'bg-white/10 text-white' : 'text-slate-500')}><List className="h-4 w-4" /></button>
         </div>
@@ -110,7 +109,7 @@ export default function Personnel() {
 function Chip({ active, color, children, onClick }: { active: boolean; color?: string; children: React.ReactNode; onClick: () => void }) {
   return (
     <button onClick={onClick}
-      className={clsx('rounded-full border px-3 py-1 text-xs font-medium transition', active ? 'border-gold-400/50 bg-gold-400/15 text-gold-200' : 'border-white/10 text-slate-400 hover:border-white/25 hover:text-slate-200')}
+      className={clsx('shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition lg:py-1', active ? 'border-gold-400/50 bg-gold-400/15 text-gold-200' : 'border-white/10 text-slate-400 hover:border-white/25 hover:text-slate-200')}
       style={active && color ? { borderColor: `${color}80`, background: `${color}22`, color } : undefined}>
       {children}
     </button>

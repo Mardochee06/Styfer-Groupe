@@ -4,7 +4,7 @@ import { scorePondere } from '../scoring.js';
 
 const r = Router();
 
-r.get('/', async (_req, res) => {
+r.get('/', async (req, res) => {
   const t = today();
   const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
@@ -27,6 +27,35 @@ r.get('/', async (_req, res) => {
     q(`SELECT count(*)::int n FROM personnes WHERE statut = 'Stagiaire'`),
     q(`SELECT count(*)::int n FROM documents`),
   ]);
+
+  // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
+  const role = req.user.role;
+  const [absParStatut, decisions, ech7] = await Promise.all([
+    q(`SELECT statut, count(*)::int n FROM absences GROUP BY 1`),
+    q(`SELECT d.statut, d.avis_budget, d.proposition FROM decisions d`),
+    q(`SELECT count(*)::int n FROM echeances WHERE NOT fait AND date_prevue <= $1::date + 7`, [t]),
+  ]);
+  const nAbs = (...st: string[]) => absParStatut.filter((x) => st.includes(x.statut)).reduce((s, x) => s + x.n, 0);
+  const pointesJour = presJour.reduce((s, x) => s + x.n, 0);
+  const aFaire: { cle: string; titre: string; detail: string; n: number; lien: string; urgent?: boolean }[] = [];
+  if (role === 'DRH') {
+    const absRH = nAbs('SOUMISE', 'ANALYSE_RH', 'AVIS_FAVORABLE', 'AVIS_DEFAVORABLE');
+    if (absRH) aFaire.push({ cle: 'absences', titre: absRH > 1 ? 'Absences à traiter' : 'Absence à traiter', detail: 'Analyse RH ou décision finale', n: absRH, lien: '/absences', urgent: true });
+    const aValider = decisions.filter((d) => d.statut === 'PROPOSEE' && d.avis_budget === 'FAVORABLE').length;
+    if (aValider) aFaire.push({ cle: 'decisions', titre: 'Recrutements à valider', detail: 'Avis budgétaire favorable reçu', n: aValider, lien: '/stage', urgent: true });
+  }
+  if (role === 'DAF') {
+    const absDaf = nAbs('AVIS_DAF');
+    if (absDaf) aFaire.push({ cle: 'absences', titre: 'Avis financiers attendus', detail: 'Absences transmises par la RH', n: absDaf, lien: '/absences', urgent: true });
+    const budget = decisions.filter((d) => d.statut === 'PROPOSEE' && d.proposition === 'Recruter' && d.avis_budget === 'EN_ATTENTE').length;
+    if (budget) aFaire.push({ cle: 'decisions', titre: 'Avis budgétaires à rendre', detail: 'Propositions de recrutement', n: budget, lien: '/stage', urgent: true });
+  }
+  if (ech7[0].n) aFaire.push({ cle: 'echeances', titre: 'Échéances sous 7 jours', detail: 'Fins de stage, évaluations, essais', n: ech7[0].n, lien: '/echeances', urgent: role !== 'DAF' });
+  if (role !== 'DAF' && actifsCount(effStatut) - pointesJour > 0)
+    aFaire.push({ cle: 'pointage', titre: 'Personnes non pointées', detail: 'Fiche de présence du jour', n: actifsCount(effStatut) - pointesJour, lien: '/pointage' });
+  if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
+    aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
+  if (role !== 'DAF' && incomplets.length) aFaire.push({ cle: 'dossiers', titre: 'Dossiers incomplets', detail: 'Pièces à réclamer', n: incomplets.length, lien: '/personnel' });
 
   const actifs = effStatut.reduce((s, x) => s + x.n, 0);
   const totalPres = pres30.reduce((s, x) => s + x.total, 0);
@@ -62,7 +91,12 @@ r.get('/', async (_req, res) => {
     dossiersIncomplets: incomplets.slice(0, 6),
     moyennesStage: Object.entries(moyBranche).map(([branche, v]) => ({ branche, moyenne: Math.round((v.somme / v.n) * 10) / 10, n: v.n })),
     journal,
+    aFaire,
   });
 });
+
+function actifsCount(rows: { n: number }[]) {
+  return rows.reduce((s, x) => s + x.n, 0);
+}
 
 export default r;
