@@ -118,3 +118,20 @@ CREATE TABLE IF NOT EXISTS feuilles_jour (
   transmis_par TEXT, transmis_le TIMESTAMPTZ,
   vise_par TEXT, vise_le DATE
 );
+
+-- Entretiens périodiques d'évaluation des salariés (guide missions RH 3.9).
+CREATE TABLE IF NOT EXISTS entretiens (
+  id SERIAL PRIMARY KEY,
+  personne_id INT NOT NULL REFERENCES personnes(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('PERIODIQUE','FIN_ESSAI','AVANT_RENOUVELLEMENT')),
+  periode TEXT NOT NULL,                 -- période évaluée
+  date_entretien DATE NOT NULL,
+  evaluateur TEXT NOT NULL,              -- responsable évaluateur
+  criteres JSONB NOT NULL DEFAULT '{}',  -- { cle: { niveau, faits } }
+  reussites TEXT, difficultes TEXT, besoins_formation TEXT, objectifs TEXT,
+  prochain_point DATE,
+  statut TEXT NOT NULL DEFAULT 'PLANIFIE' CHECK (statut IN ('PLANIFIE','REALISE','SIGNE','VISE')),
+  connaissance_le DATE, commentaire_collab TEXT,   -- prise de connaissance du collaborateur
+  vise_par TEXT, vise_le DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -14,6 +14,7 @@ import personnes from './routes/personnes.js';
 import presences from './routes/presences.js';
 import bilan from './routes/bilan.js';
 import formations from './routes/formations.js';
+import entretiens from './routes/entretiens.js';
 import recrutement from './routes/recrutement.js';
 import stage from './routes/stage.js';
 
@@ -38,6 +39,7 @@ app.use('/api/stage', stage);
 app.use('/api/recrutement', recrutement);
 app.use('/api/bilan', bilan);
 app.use('/api/formations', formations);
+app.use('/api/entretiens', entretiens);
 app.use('/api', misc);
 
 // Déploiement en un seul service : si le front a été compilé (client/dist), l'API le sert aussi.

@@ -6,7 +6,7 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form, sorties, presSuivi] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants, recrut, bilans, form, sorties, presSuivi, entr] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -51,6 +51,11 @@ r.get('/', async (req, res) => {
                  AND NOT EXISTS (SELECT 1 FROM signalements_retard sr WHERE sr.personne_id = pr.personne_id AND to_char(sr.jour, 'YYYY-MM') = to_char($1::date, 'YYYY-MM'))
                  GROUP BY 1 HAVING count(*) >= 3) x)::int retards_repetes,
               (SELECT count(*) FROM signalements_retard WHERE statut = 'OUVERT')::int fiches_ouvertes`, [t]),
+    // Entretiens d'évaluation : compte rendu à saisir (date passée), prise de connaissance, visa
+    q(`SELECT count(*) FILTER (WHERE statut = 'PLANIFIE' AND date_entretien <= $1)::int a_saisir,
+              count(*) FILTER (WHERE statut = 'REALISE')::int connaissance,
+              count(*) FILTER (WHERE statut = 'SIGNE')::int a_viser
+       FROM entretiens`, [t]),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -89,6 +94,13 @@ r.get('/', async (req, res) => {
     aFaire.push({ cle: 'retards', titre: 'Retards répétés', detail: '3 retards ou plus ce mois · fiche de signalement', n: ps.retards_repetes, lien: '/pointage?vue=retards' });
   if (role === 'DRH' && ps.fiches_ouvertes)
     aFaire.push({ cle: 'retards', titre: ps.fiches_ouvertes > 1 ? 'Fiches de retard à clore' : 'Fiche de retard à clore', detail: 'Explications et suite donnée', n: ps.fiches_ouvertes, lien: '/pointage?vue=retards' });
+  const en = entr[0];
+  if (role !== 'DAF' && en.a_saisir)
+    aFaire.push({ cle: 'entretiens', titre: en.a_saisir > 1 ? "Comptes rendus d'entretien à saisir" : "Compte rendu d'entretien à saisir", detail: 'Entretiens passés · grille 3.9', n: en.a_saisir, lien: '/entretiens', urgent: true });
+  if (role !== 'DAF' && en.connaissance)
+    aFaire.push({ cle: 'entretiens', titre: 'Prises de connaissance à recueillir', detail: "Comptes rendus d'entretien à faire lire", n: en.connaissance, lien: '/entretiens' });
+  if (role === 'DRH' && en.a_viser)
+    aFaire.push({ cle: 'entretiens', titre: en.a_viser > 1 ? "Comptes rendus d'entretien à viser" : "Compte rendu d'entretien à viser", detail: 'Lus par le collaborateur', n: en.a_viser, lien: '/entretiens' });
   if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
     aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
   const rc = recrut[0];
