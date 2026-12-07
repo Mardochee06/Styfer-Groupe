@@ -19,9 +19,12 @@ r.patch('/echeances/:id', requireRole('DRH', 'SECRETARIAT'), async (req, res) =>
 export const MODELES = {
   CT: 'Contrat de travail',
   CS: 'Convention de stage',
+  FP: 'Fiche de poste',
   DA: "Décision d'affectation",
   AT: 'Attestation de travail',
   AS: 'Attestation de stage',
+  NS: 'Note de service',
+  CR: 'Courrier administratif',
 } as const;
 
 r.get('/documents', async (_req, res) => {

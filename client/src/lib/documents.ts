@@ -8,23 +8,106 @@ import { branche, fmtDate, fmtFCFA } from './constants';
 export type Bloc = { t: 'h'; text: string } | { t: 'p'; text: string } | { t: 'kv'; rows: [string, string][] };
 export type Doc = { titre: string; sousTitre?: string; ref: string; date: string; blocs: Bloc[]; signatures: [string, string] };
 
-export const MODELES = [
+/** Champ libre à saisir avant l'émission (note de service, courrier). */
+export type Champ = { k: string; label: string; long?: boolean; placeholder?: string };
+export type Modele = { code: string; label: string; desc: string; pour: 'Salarié' | 'Stagiaire' | 'Tous'; champs?: Champ[] };
+
+export const MODELES: Modele[] = [
   { code: 'CT', label: 'Contrat de travail', desc: 'Trame CDI / CDD · modèle 01', pour: 'Salarié' },
   { code: 'CS', label: 'Convention de stage', desc: 'Stage encadré · modèle 02', pour: 'Stagiaire' },
+  { code: 'FP', label: 'Fiche de poste', desc: 'Missions et compétences · modèle 03', pour: 'Tous' },
   { code: 'DA', label: "Décision d'affectation", desc: 'Affectation en branche · modèle 04', pour: 'Tous' },
+  {
+    code: 'NS', label: 'Note de service', desc: 'Consignes internes · modèle 05', pour: 'Tous',
+    champs: [
+      { k: 'destinataires', label: 'Destinataires', placeholder: 'Par défaut : personnel de la branche' },
+      { k: 'objet', label: 'Objet', placeholder: 'Ex. : horaires de la formation générale' },
+      { k: 'contexte', label: 'Contexte et objectif', long: true },
+      { k: 'consignes', label: 'Dispositions / consignes', long: true },
+      { k: 'application', label: "Date d'application et modalités", placeholder: 'Ex. : à compter du 01/07/2027' },
+    ],
+  },
   { code: 'AT', label: 'Attestation de travail', desc: 'Délivrée à la demande · modèle 06', pour: 'Salarié' },
   { code: 'AS', label: 'Attestation de stage', desc: 'Fin de stage · modèle 07', pour: 'Stagiaire' },
-] as const;
+  {
+    code: 'CR', label: 'Courrier administratif', desc: 'Courrier RH nominatif · modèle 08', pour: 'Tous',
+    champs: [
+      { k: 'objet', label: 'Objet', placeholder: 'Ex. : convocation à un entretien' },
+      { k: 'corps', label: 'Texte du courrier', long: true, placeholder: 'Exposé des faits, puis demande ou décision' },
+    ],
+  },
+];
+
+/** Missions types par branche, à ajuster sur la fiche de poste. */
+const MISSIONS: Record<string, [string, string][]> = {
+  DIRECTION: [['Coordonner les dossiers et les circuits de validation', 'Décisions préparées, datées et classées'], ['Préparer les rapports et tableaux de bord', 'Rapport mensuel remis à la direction'], ['Assurer le suivi administratif et le classement', 'Dossiers complets et à jour']],
+  IMMOBILIER: [['Accueillir et orienter les clients et prospects', 'Demandes enregistrées et traitées'], ['Suivre les biens, visites et dossiers locatifs', 'Planning et dossiers à jour'], ['Rendre compte de l’activité au responsable', 'Point hebdomadaire réalisé']],
+  AUTO: [['Accueillir les clients et enregistrer les demandes', 'Fiches de demande complètes'], ['Suivre les véhicules, entretiens et documents', 'État du parc tenu à jour'], ['Appliquer les consignes de sécurité', 'Aucun incident non signalé']],
+  ENERGIE: [['Suivre les approvisionnements et les stocks', 'Écarts de stock signalés'], ['Appliquer strictement les règles de sécurité', 'Consignes respectées et contrôlées'], ['Rendre compte des opérations au responsable', 'Point hebdomadaire réalisé']],
+  SERVICE: [['Exécuter les prestations confiées aux clients', 'Prestations réalisées dans les délais'], ['Assurer la relation et le suivi client', 'Réclamations traitées'], ['Rendre compte de l’activité au responsable', 'Point hebdomadaire réalisé']],
+};
 
 const EMPLOYEUR = 'STYFER GROUPE';
 const SIGNATAIRE = 'Le Directeur général chargé des ressources humaines et de la communication';
 
-export function buildDoc(code: string, p: any, ref: string, today: string): Doc {
+export function buildDoc(code: string, p: any, ref: string, today: string, x: Record<string, string> = {}): Doc {
   const nom = `${p.sexe === 'F' ? 'Madame' : 'Monsieur'} ${p.prenom} ${p.nom}`;
   const br = branche(p.branche).label;
   const tuteur = p.encadreur_nom ? `${p.encadreur_prenom} ${p.encadreur_nom}` : '—';
   const base = { ref, date: fmtDate(today) };
+  const v = (k: string, defaut = '—') => x[k]?.trim() || defaut;
   switch (code) {
+    case 'FP':
+      return {
+        ...base, titre: 'FICHE DE POSTE', sousTitre: p.fonction,
+        blocs: [
+          { t: 'kv', rows: [['Intitulé du poste', p.fonction], ['Branche / service', br], ['Titulaire', `${p.prenom} ${p.nom}`], ['Supérieur direct', tuteur], ['Lieu de travail', 'Brazzaville'], ["Date d'effet", fmtDate(p.date_entree)]] },
+          { t: 'h', text: '1. Finalité du poste' },
+          { t: 'p', text: `Contribuer au bon fonctionnement de la branche ${br} de ${EMPLOYEUR} en exécutant les missions ci-dessous dans le respect des procédures, de la sécurité et de la confidentialité.` },
+          { t: 'h', text: '2. Missions principales et résultats attendus' },
+          { t: 'kv', rows: MISSIONS[p.branche] ?? MISSIONS.DIRECTION },
+          { t: 'h', text: '3. Responsabilités et limites' },
+          { t: 'p', text: p.statut === 'Stagiaire'
+            ? "Activités d'observation et d'apprentissage encadrées par le tuteur. Le stagiaire ne se voit confier seul ni caisse, ni stock sensible, ni véhicule, ni mission à risque."
+            : 'Le titulaire agit dans la limite des consignes reçues ; toute décision engageant l’entreprise est soumise à l’autorité habilitée.' },
+          { t: 'h', text: '4. Relations de travail' },
+          { t: 'kv', rows: [['Relations internes', `Responsable direct, équipe ${br}, Direction RH`], ['Relations externes', 'Clients, partenaires et fournisseurs de la branche, selon les consignes']] },
+          { t: 'h', text: '5. Compétences requises' },
+          { t: 'p', text: `${p.formation ? `Formation : ${p.formation}. ` : ''}Sens de l'organisation, communication professionnelle, ponctualité, respect des procédures et de la confidentialité.` },
+          { t: 'h', text: '6. Conditions et moyens de travail' },
+          { t: 'p', text: 'Horaires et moyens définis par le responsable de branche conformément au règlement intérieur. Le matériel remis reste la propriété de l’entreprise.' },
+        ],
+        signatures: ['Le responsable / la Direction RH', 'Le titulaire (prise de connaissance)'],
+      };
+    case 'NS':
+      return {
+        ...base, titre: 'NOTE DE SERVICE', sousTitre: `N° ${ref.split('-').pop()} / STYFER / ${today.slice(0, 4)}`,
+        blocs: [
+          { t: 'kv', rows: [['Émetteur', 'Direction des ressources humaines et de la communication'], ['Destinataires', v('destinataires', `Personnel de la branche ${br}`)], ['Objet', v('objet')]] },
+          { t: 'h', text: '1. Contexte et objectif' },
+          { t: 'p', text: v('contexte') },
+          { t: 'h', text: '2. Dispositions / consignes' },
+          { t: 'p', text: v('consignes') },
+          { t: 'h', text: "3. Date d'application et modalités" },
+          { t: 'p', text: v('application', `À compter du ${fmtDate(today)}.`) },
+          { t: 'h', text: '4. Contact pour toute question' },
+          { t: 'p', text: `Direction RH · ${p.prenom} ${p.nom} est désigné(e) comme personne relais (${p.telephone ?? '—'}).` },
+          { t: 'p', text: 'La présente note ne peut déroger aux textes, contrats ou règles supérieures applicables.' },
+        ],
+        signatures: ["L'émetteur", 'Accusé de réception / diffusion'],
+      };
+    case 'CR':
+      return {
+        ...base, titre: 'COURRIER ADMINISTRATIF',
+        blocs: [
+          { t: 'p', text: `Brazzaville, le ${fmtDate(today)}` },
+          { t: 'kv', rows: [["À l'attention de", nom], ['Fonction / service', `${p.fonction} · ${br}`], ['Adresse', p.adresse ?? '—'], ['Objet', v('objet')]] },
+          { t: 'p', text: `${p.sexe === 'F' ? 'Madame' : 'Monsieur'},` },
+          ...v('corps').split(/\n+/).map((text): Bloc => ({ t: 'p', text })),
+          { t: 'p', text: `Nous vous prions d'agréer, ${p.sexe === 'F' ? 'Madame' : 'Monsieur'}, l'expression de nos salutations distinguées.` },
+        ],
+        signatures: ['', `${SIGNATAIRE}`],
+      };
     case 'CT':
       return {
         ...base, titre: 'CONTRAT DE TRAVAIL', sousTitre: p.type_contrat === 'CDI' ? 'À durée indéterminée' : 'À durée déterminée',

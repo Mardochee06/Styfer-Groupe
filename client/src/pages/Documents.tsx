@@ -21,6 +21,7 @@ export default function Documents() {
   const [search, setSearch] = useState('');
   const [emis, setEmis] = useState<string | null>(null);
   const [toutRegistre, setToutRegistre] = useState(false);
+  const [champs, setChamps] = useState<Record<string, string>>({});
   const apercuRef = useRef<HTMLDivElement>(null);
   // Sur téléphone et tablette, amener l'aperçu à l'écran après le choix d'une personne
   const choisir = (id: number) => {
@@ -33,7 +34,15 @@ export default function Documents() {
   const { data: meta } = useApi<any>('/presences');
   const modele = MODELES.find((m) => m.code === code)!;
 
-  useEffect(() => setEmis(null), [code, pid]);
+  useEffect(() => setEmis(null), [code, pid, champs]);
+  useEffect(() => setChamps({}), [code]);
+  // Sur téléphone, faire défiler la rangée de modèles jusqu'à la tuile choisie (sans bouger la page)
+  const tuilesRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tuilesRef.current;
+    const t = row?.querySelector<HTMLElement>(`[data-code="${code}"]`);
+    if (row && t && row.scrollWidth > row.clientWidth) row.scrollTo({ left: t.offsetLeft - row.offsetLeft - 16, behavior: 'smooth' });
+  }, [code, personnes]);
 
   const eligibles = useMemo(() => (personnes ?? []).filter((p) => (modele.pour === 'Tous' || p.statut === modele.pour) && `${p.nom} ${p.prenom}`.toLowerCase().includes(search.toLowerCase())), [personnes, modele, search]);
   useEffect(() => {
@@ -42,7 +51,7 @@ export default function Documents() {
 
   const nextNum = (historique?.length ?? 0) + 1;
   const ref = emis ?? `STYFER-RH-${code}-${String(nextNum).padStart(4, '0')}`;
-  const doc: Doc | null = dossier && meta && dossier.id === pid ? buildDoc(code, dossier, ref, meta.today) : null;
+  const doc: Doc | null = dossier && meta && dossier.id === pid ? buildDoc(code, dossier, ref, meta.today, champs) : null;
 
   const emettre = async () => {
     if (!pid) return null;
@@ -74,9 +83,9 @@ export default function Documents() {
       <PageHeader title="Documents RH" subtitle="Vos modèles de la bibliothèque RH, remplis en un clic à partir du dossier · référence unique et archivage automatique" />
 
       <div className="mb-3 font-display text-xs font-semibold uppercase tracking-wider text-slate-400">1 · Choisir le modèle</div>
-      <div className="-mx-4 mb-6 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
+      <div ref={tuilesRef} className="relative -mx-4 mb-6 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:pb-0">
         {MODELES.map((m, i) => (
-          <motion.button key={m.code} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => setCode(m.code)}
+          <motion.button key={m.code} data-code={m.code} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => setCode(m.code)}
             className={clsx('glass glass-hover w-[160px] shrink-0 snap-start p-4 text-left md:w-auto', code === m.code && clsx('!border-accent-400/60 !bg-accent-400/10 ring-1 ring-accent-400/50', !isLight() && 'shadow-[0_0_30px_-10px_rgba(var(--accent-rgb),.8)]'))}>
             <div className="flex items-start justify-between"><FileSignature className={clsx('h-6 w-6', code === m.code ? 'text-accent-400' : 'text-slate-500')} />{code === m.code && <CheckCircle2 className="h-4 w-4 text-accent-400" />}</div>
             <div className="mt-3 text-sm font-semibold text-white">{m.label}</div>
@@ -88,7 +97,7 @@ export default function Documents() {
       {/* Ordre du DOM = ordre sur téléphone : personne, aperçu, registre. Sur grand écran, personne et registre à gauche. */}
       <div className="grid items-start gap-6 xl:grid-cols-[340px_1fr]">
           <Card className="xl:col-start-1 xl:row-start-1">
-            <CardTitle>2 · Choisir la personne</CardTitle>
+            <CardTitle>2 · {modele.code === 'NS' ? 'Personne relais' : modele.code === 'CR' ? 'Destinataire' : 'Choisir la personne'}</CardTitle>
             <div className="relative mb-3"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
             <div className="max-h-[380px] space-y-1 overflow-y-auto pr-1">
               {eligibles.map((p) => (
@@ -99,6 +108,18 @@ export default function Documents() {
                 </button>
               ))}
             </div>
+            {modele.champs && (
+              <div className="mt-4 space-y-3 border-t border-white/5 pt-4">
+                {modele.champs.map((c) => (
+                  <label key={c.k} className="block">
+                    <span className="mb-1 block text-xs text-slate-400">{c.label}</span>
+                    {c.long
+                      ? <textarea rows={3} className="input min-h-[76px] resize-y" placeholder={c.placeholder} value={champs[c.k] ?? ''} onChange={(e) => setChamps({ ...champs, [c.k]: e.target.value })} />
+                      : <input className="input" placeholder={c.placeholder} value={champs[c.k] ?? ''} onChange={(e) => setChamps({ ...champs, [c.k]: e.target.value })} />}
+                  </label>
+                ))}
+              </div>
+            )}
           </Card>
         <div ref={apercuRef} className="scroll-mt-20 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
