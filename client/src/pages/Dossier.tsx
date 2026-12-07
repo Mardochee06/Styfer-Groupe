@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { motion } from 'motion/react';
 import { ArrowLeft, BadgeCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -9,7 +10,7 @@ import { PRESENCE, branche, fmtDate, fmtFCFA } from '../lib/constants';
 import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
 import { ABS_STATUT } from './Absences';
-import { C } from '../lib/theme';
+import { C, isLight } from '../lib/theme';
 
 const CRIT = [['discipline', 'Discipline'], ['comportement', 'Comportement'], ['technique', 'Technique'], ['apprentissage', 'Apprentissage'], ['equipe', 'Équipe'], ['initiative', 'Initiative'], ['qualite', 'Qualité']];
 
@@ -41,13 +42,13 @@ export default function Dossier() {
       <Link to="/personnel" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-accent-300"><ArrowLeft className="h-4 w-4" /> Registre du personnel</Link>
 
       {/* En-tête du dossier */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-ink-700/70 to-ink-900/50 p-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full blur-[90px]" style={{ background: `${color}40` }} />
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-ink-700/70 to-ink-900/50 p-5 md:p-6">
+        {!isLight() && <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full blur-[90px]" style={{ background: `${color}40` }} />}
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
           <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={88} />
           <div className="flex-1">
             <div className="font-mono text-xs tracking-wider text-slate-400">{p.ref}</div>
-            <h1 className="font-display text-3xl font-bold text-white">{p.prenom} {p.nom}</h1>
+            <h1 className="font-display text-2xl font-bold text-white md:text-3xl">{p.prenom} {p.nom}</h1>
             <div className="mt-1 text-slate-300">{p.fonction}</div>
             <div className="mt-3 flex flex-wrap gap-2">
               <BrancheBadge value={p.branche} />
@@ -62,7 +63,7 @@ export default function Dossier() {
         </div>
       </motion.div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Fiche 1 & 2 */}
         <Card delay={0.05}>
           <CardTitle icon={<Briefcase className="h-4 w-4" />}>Identification & affectation</CardTitle>
@@ -86,9 +87,9 @@ export default function Dossier() {
           <div className="space-y-1">
             {p.pieces.map((x: any) => (
               <button key={x.id} onClick={() => toggle(x)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm transition hover:bg-white/5">
-                {x.recu ? <CheckCircle2 className="h-5 w-5 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,.7)]" /> : <Circle className="h-5 w-5 text-slate-600" />}
+                {x.recu ? <CheckCircle2 className={clsx('h-5 w-5 shrink-0', !isLight() && 'drop-shadow-[0_0_6px_rgba(52,211,153,.7)]')} style={{ color: C.green }} /> : <Circle className="h-5 w-5 shrink-0 text-slate-600" />}
                 <span className={x.recu ? 'flex-1 text-slate-200' : 'flex-1 text-slate-400'}>{x.libelle}</span>
-                {x.recu ? <span className="text-xs text-slate-500">{fmtDate(x.date_verif)}</span> : <Badge color={C.amber}>manquant</Badge>}
+                {x.recu ? <span className="shrink-0 text-xs text-slate-500">{fmtDate(x.date_verif)}</span> : <Badge color={C.amber}>Manquant</Badge>}
               </button>
             ))}
           </div>
@@ -115,7 +116,7 @@ export default function Dossier() {
         {/* Évaluations */}
         {stagiaire && (
           <Card delay={0.2} className="xl:col-span-2">
-            <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<div className="flex gap-2">{p.evaluations.map((e: any) => <Badge key={e.id} color={e.type === 'FINALE' ? C.accent : C.cyan}>{e.type === 'FINALE' ? 'Finale' : 'Intermédiaire'} : {e.score}/20</Badge>)}</div>}>
+            <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<div className="flex flex-wrap justify-end gap-1.5">{p.evaluations.map((e: any) => <Badge key={e.id} color={e.type === 'FINALE' ? C.accent : C.cyan}>{e.type === 'FINALE' ? 'Finale' : 'Interm.'} {String(e.score).replace('.', ',')}/20</Badge>)}</div>}>
               Évaluations de stage
             </CardTitle>
             {p.evaluations.length ? (
