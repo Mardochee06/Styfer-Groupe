@@ -57,7 +57,7 @@ r.put('/evaluations', requireRole('DRH'), async (req, res) => {
     [d.personne_id, d.type, today(), req.user.nom, d.discipline, d.comportement, d.technique, d.apprentissage, d.equipe, d.initiative, d.qualite, d.commentaire ?? null]);
   if (d.type === 'FINALE') await q(`UPDATE echeances SET fait = true WHERE personne_id = $1 AND nature = 'Évaluation finale'`, [d.personne_id]);
   const p = await one('SELECT nom, prenom FROM personnes WHERE id = $1', [d.personne_id]);
-  await journal('Stage', `Évaluation ${d.type === 'FINALE' ? 'finale' : 'intermédiaire'} enregistrée : ${p.prenom} ${p.nom} (${scorePondere(row)}/20)`, req.user.nom);
+  await journal('Stage', `Évaluation ${d.type === 'FINALE' ? 'finale' : 'intermédiaire'} enregistrée : ${p.prenom} ${p.nom} (${String(scorePondere(row)).replace('.', ',')}/20)`, req.user.nom);
   res.json({ ...row, score: scorePondere(row) });
 });
 
