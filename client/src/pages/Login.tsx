@@ -5,6 +5,11 @@ import { Button, ThemeToggle } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { C, isLight } from '../lib/theme';
 
+const BRANCHES_PHOTO: [string, string, string][] = [
+  ['Immobilier', '/branches/immobilier.jpg', 'IMMOBILIER'], ['Auto', '/branches/auto.jpg', 'AUTO'],
+  ['Énergie', '/branches/energie.jpg', 'ENERGIE'], ['Service', '/branches/service.jpg', 'SERVICE'],
+];
+
 const COMPTES = [
   { email: 'rh@styfer.cg', label: 'DG RH & Communication', desc: 'Pilote le personnel, valide les absences', icon: Briefcase, get color() { return C.accent; } },
   { email: 'finances@styfer.cg', label: 'DG Finances & Logistique', desc: 'Donne les avis budgétaires', icon: Wallet, get color() { return C.accent; } },
@@ -33,37 +38,37 @@ export default function Login() {
 
   return (
     <div className="relative grid min-h-full overflow-hidden lg:grid-cols-[1.15fr_1fr]">
-      <div className="grid-bg pointer-events-none absolute inset-0" />
-      {/* Orbes lumineux */}
-      <div className="pointer-events-none absolute -left-40 top-10 h-[520px] w-[520px] rounded-full bg-accent-500/20 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-0 h-[520px] w-[520px] rounded-full bg-accent-500/15 blur-[120px]" />
+      <div className="grid-bg pointer-events-none absolute inset-0 lg:hidden" />
 
-      {/* Panneau vitrine */}
-      <div className="relative hidden flex-col justify-between p-12 lg:flex">
-        <motion.img initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} src={isLight() ? '/logo-styfer-light.png' : '/logo-styfer.png'} className="h-16 w-fit" />
-        <div className="relative">
-          <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1 }}
-            className="absolute -left-10 -top-32 h-80 w-80 animate-spin-slow rounded-full border border-dashed border-accent-400/20">
-            <span className="absolute left-1/2 top-0 h-3 w-3 -translate-x-1/2 rounded-full bg-accent-400 shadow-[0_0_20px_rgb(var(--accent-rgb))]" />
-          </motion.div>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-            className="relative font-display text-6xl font-bold leading-[1.05] tracking-tight text-white">
-            Construire aujourd'hui,<br />réussir demain<span className="text-accent-400">.</span>
-          </motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-6 max-w-lg text-lg text-slate-400">
-            Une seule plateforme pour piloter le personnel des quatre branches : registre, dossiers, présences, stage 2027 et documents RH.
-          </motion.p>
-          <div className="mt-10 grid max-w-xl grid-cols-4 gap-3">
-            {[['Immobilier', C.branche('IMMOBILIER')], ['Auto', C.branche('AUTO')], ['Énergie', C.branche('ENERGIE')], ['Service', C.branche('SERVICE')]].map(([b, c], i) => (
-              <motion.div key={b} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.1 }}
-                className="glass animate-float px-3 py-4 text-center" style={{ /* flottement synchronisé : les tuiles restent alignées */ boxShadow: isLight() ? undefined : `0 0 30px -12px ${c}` }}>
-                <div className="mx-auto mb-2 h-2 w-8 rounded-full" style={{ background: c, boxShadow: isLight() ? undefined : `0 0 12px ${c}` }} />
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">{b}</div>
-              </motion.div>
-            ))}
+      {/* Panneau vitrine : photo plein cadre, accroche en deux tons, les quatre branches en vignettes */}
+      <div className="relative hidden p-4 lg:block">
+        <div className="login-photo relative flex h-full flex-col justify-between overflow-hidden rounded-[32px] p-12">
+          <img src="/branches/direction.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <motion.img initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} src="/logo-styfer.png" className="relative z-10 h-14 w-fit" />
+          <div className="relative z-10">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-4 text-xs font-semibold uppercase tracking-[0.3em] opacity-80">Plateforme RH · STYFER GROUPE</motion.div>
+            <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+              className="font-display text-6xl font-bold leading-[1.05] tracking-tight">
+              Construire aujourd'hui,<br /><span className="hero-accent">réussir demain.</span>
+            </motion.h1>
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-5 max-w-lg text-lg opacity-85">
+              Une seule plateforme pour piloter le personnel des quatre branches : registre, dossiers, présences, stage 2027 et documents RH.
+            </motion.p>
+            <div className="mt-10 grid max-w-xl grid-cols-4 gap-3">
+              {BRANCHES_PHOTO.map(([b, src, k], i) => (
+                <motion.div key={b} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 + i * 0.08 }}
+                  className="photo-tile relative h-28 overflow-hidden rounded-2xl ring-1 ring-white/20">
+                  <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <div className="absolute inset-x-0 bottom-0 z-10 p-2.5">
+                    <div className="mb-1 h-[3px] w-5 rounded-full" style={{ background: C.branche(k) }} />
+                    <div className="text-[11px] font-bold uppercase tracking-wider">{b}</div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
+          <div className="relative z-10 flex items-center gap-2 text-xs opacity-75"><ShieldCheck className="h-4 w-4" /> Brazzaville · République du Congo · Données de démonstration fictives</div>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4" /> Brazzaville · République du Congo · Données de démonstration fictives</div>
       </div>
 
       <div className="absolute right-3 top-3 z-10 md:right-6 md:top-6"><ThemeToggle compact /></div>
@@ -71,7 +76,11 @@ export default function Login() {
       <div className="relative flex items-center justify-center px-4 pb-6 pt-14 md:p-6">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
           className={`glass w-full max-w-md border-accent-400/20 p-6 md:p-8 ${isLight() ? '' : 'shadow-[0_0_80px_-20px_rgba(var(--accent-rgb),.35)]'}`}>
-          <img src={isLight() ? '/logo-styfer-light.png' : '/logo-styfer.png'} className="mx-auto mb-6 h-14 lg:hidden" />
+          <div className="login-photo relative -mx-6 -mt-6 mb-6 overflow-hidden rounded-t-2xl p-5 pt-6 md:-mx-8 md:-mt-8 lg:hidden">
+            <img src="/branches/direction.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img src="/logo-styfer.png" alt="STYFER GROUPE" className="relative z-10 h-11" />
+            <div className="relative z-10 mt-8 font-display text-2xl font-bold leading-tight">Construire aujourd'hui,<br /><span className="hero-accent">réussir demain.</span></div>
+          </div>
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-accent-400" /> Espace direction</div>
           <h2 className="font-display text-3xl font-bold text-white">Connexion</h2>
           <p className="mt-1 text-sm text-slate-400">Choisissez un profil de démonstration ou saisissez vos identifiants.</p>

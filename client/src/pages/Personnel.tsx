@@ -17,8 +17,8 @@ export default function Personnel() {
   const nav = useNavigate();
   const { data } = useApi<any[]>('/personnes');
   const [search, setSearch] = useState('');
-  const [br, setBr] = useState<string | null>(null);
   const [params] = useSearchParams();
+  const [br, setBr] = useState<string | null>(params.get('branche'));
   const [statut, setStatut] = useState<string | null>(params.get('situation') === 'sortie' ? 'SORTIES' : null);
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [open, setOpen] = useState(false);

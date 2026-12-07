@@ -6,7 +6,7 @@ import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, ch
 import { useAuth } from '../lib/auth';
 import { BRANCHES, BRANCH_KEYS, PRESENCE, branche, fmtLong, fmtShort } from '../lib/constants';
 import { useApi } from '../lib/useApi';
-import { C, isLight } from '../lib/theme';
+import { C } from '../lib/theme';
 
 type Dash = {
   today: string;
@@ -111,28 +111,28 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Bandeau d'accueil */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl border border-accent-400/20 bg-gradient-to-br from-ink-700/80 via-ink-800/70 to-ink-900/60 p-5 md:p-8">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-accent-400/25 blur-[90px]" />
-        <div className="pointer-events-none absolute -bottom-24 right-40 h-60 w-60 rounded-full bg-accent-600/20 blur-[90px]" />
-        <div className="pointer-events-none absolute right-6 top-1/2 hidden h-44 w-44 -translate-y-1/2 animate-spin-slow rounded-full border border-dashed border-accent-400/25 md:block">
-          <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-accent-400 shadow-[0_0_16px_rgb(var(--accent-rgb))]" />
-        </div>
-        <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="pointer-events-none absolute right-16 top-1/2 hidden h-24 -translate-y-1/2 opacity-90 md:block" />
+      {/* Bandeau d'accueil : pièce vedette en dégradé (mêmes couleurs dans les deux thèmes) */}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="hero-gradient relative overflow-hidden rounded-[28px] p-6 md:p-9">
+        <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full border border-white/15" />
+        <div className="pointer-events-none absolute -right-8 -top-12 h-48 w-48 rounded-full border border-white/10" />
+        <img src="/icon-styfer.png" alt="" className="pointer-events-none absolute right-10 top-1/2 hidden h-28 -translate-y-1/2 opacity-95 drop-shadow-xl md:block" />
         <div className="relative max-w-2xl">
-          <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 sm:text-xs sm:tracking-[0.25em]"><Sparkles className="h-4 w-4 text-accent-400" /> Tableau de bord RH<span className="hidden sm:inline"> · calcul automatique</span></div>
-          <h1 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl md:text-4xl">Bonjour, {user?.nom}</h1>
-          <p className="mt-2 hidden text-slate-300 sm:block">
-            Nous sommes le <span className="capitalize">{fmtLong(data.today)}</span>. <b className="text-white">{k.effectif} personnes</b> suivies dans les 4 branches,{' '}
-            <b className="text-white">{k.absencesEnAttente} demandes</b> d'absence en cours et <b className="text-white">{k.echeances30} échéances</b> dans les 30 jours.
+          <div className="hero-muted flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] sm:text-xs">
+            <Sparkles className="h-4 w-4" /> Tableau de bord RH<span className="hidden sm:inline"> · STYFER GROUPE</span>
+          </div>
+          <h1 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">Bonjour, {user?.nom}</h1>
+          <p className="hero-muted mt-3 text-sm sm:text-base">
+            <span className="capitalize">{fmtLong(data.today)}</span><span className="hidden sm:inline"> · <span className="hero-strong">{k.effectif} personnes</span> dans les 4 branches, <span className="hero-strong">{k.absencesEnAttente} demandes</span> d'absence en cours et <span className="hero-strong">{k.echeances30} échéances</span> dans les 30 jours.</span>
           </p>
-          <div className="mt-5 hidden flex-wrap gap-2 sm:flex">
-            <Link to="/pointage" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-accent-500 to-accent-600 px-4 py-2 text-sm font-semibold text-on-accent shadow-[0_0_24px_-4px_rgba(var(--accent-rgb),.7)]"><ClipboardCheck className="h-4 w-4" /> Pointage du jour</Link>
-            <Link to="/stage" className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white"><GraduationCap className="h-4 w-4" /> Suivi du stage 2027</Link>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link to="/pointage" className="hero-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition"><ClipboardCheck className="h-4 w-4" /> Pointage du jour</Link>
+            <Link to="/stage" className="hero-btn-ghost hidden items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition sm:inline-flex"><GraduationCap className="h-4 w-4" /> Suivi du stage 2027</Link>
           </div>
         </div>
       </motion.div>
+
+      {/* Les quatre branches, en images */}
+      <Branches parBranche={parBranche} />
 
       <AFaire items={data.aFaire ?? []} />
 
@@ -311,6 +311,39 @@ export default function Dashboard() {
           </div>
         </Card>
       </div>
+    </div>
+  );
+}
+
+const PHOTOS: Record<string, { src: string; pos?: string }> = {
+  IMMOBILIER: { src: '/branches/immobilier.jpg', pos: 'center 35%' },
+  AUTO: { src: '/branches/auto.jpg', pos: 'center 78%' },
+  ENERGIE: { src: '/branches/energie.jpg', pos: '80% center' },
+  SERVICE: { src: '/branches/service.jpg', pos: '50% center' },
+};
+
+/** Bandeau photo des branches : numéro, nom en capitales, effectif ; un clic ouvre le registre filtré. */
+function Branches({ parBranche }: { parBranche: { key: string; name: string; color: string; total: number; salaries: number; stagiaires: number }[] }) {
+  const liste = parBranche.filter((b) => PHOTOS[b.key]);
+  return (
+    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0">
+      {liste.map((b, i) => (
+        <motion.div key={b.key} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.07 }} className="w-[72%] shrink-0 snap-start sm:w-[44%] md:w-auto">
+          <Link to={`/personnel?branche=${b.key}`} className="photo-tile group relative block h-36 overflow-hidden rounded-[24px] md:h-48">
+            <img src={PHOTOS[b.key].src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" style={{ objectPosition: PHOTOS[b.key].pos }} />
+            <div className="absolute inset-x-0 bottom-0 z-10 p-4">
+              <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] opacity-75">
+                <span>0{i + 1}</span><span className="h-[3px] w-6 rounded-full" style={{ background: b.color }} />
+              </div>
+              <div className="font-display text-lg font-bold uppercase leading-tight tracking-wide">STYFER<br />{b.name}</div>
+              <div className="mt-1.5 flex items-center justify-between text-xs">
+                <span className="opacity-80">{b.salaries} sal. · {b.stagiaires} stag.</span>
+                <span className="font-display text-xl font-bold">{b.total}</span>
+              </div>
+            </div>
+          </Link>
+        </motion.div>
+      ))}
     </div>
   );
 }

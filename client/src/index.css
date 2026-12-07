@@ -135,3 +135,36 @@ html.light .glass {
 }
 html.light .neon-accent, html.light .neon-cyan { text-shadow: none; }
 html.light input, html.light select, html.light textarea { color-scheme: light; }
+
+/* ---------- Pièces vedettes (mêmes couleurs dans les deux thèmes) ---------- */
+@layer components {
+/* Carte d'accueil : dégradé bleu → indigo → violet, texte blanc fixe */
+.hero-gradient {
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.18) 0%, transparent 45%),
+    linear-gradient(125deg, #1d4ed8 0%, #4338ca 52%, #7c3aed 100%);
+  box-shadow: 0 30px 60px -30px rgba(67,56,202,.55);
+}
+.hero-muted { color: rgba(255,255,255,.78); }
+.hero-strong { color: #fff; font-weight: 700; }
+.hero-btn { background: #fff; color: #1e3a8a; }
+.hero-btn:hover { background: #eef2ff; }
+.hero-btn-ghost { border: 1px solid rgba(255,255,255,.35); color: #fff; background: rgba(255,255,255,.08); }
+.hero-btn-ghost:hover { background: rgba(255,255,255,.16); }
+/* Tuile photo d'une branche : voile sombre en bas pour la lisibilité du titre */
+.photo-tile { color: #fff; }
+.photo-tile::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8,12,28,.05) 25%, rgba(8,12,28,.55) 62%, rgba(8,12,28,.88) 100%);
+}
+}
+@layer components {
+/* Page de connexion : panneau photo (texte blanc fixe, seconde moitié de l'accroche teintée) */
+.login-photo { color: #fff; }
+.login-photo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(160deg, rgba(29,78,216,.55) 0%, rgba(67,56,202,.45) 45%, rgba(10,14,35,.92) 100%);
+}
+.hero-accent { color: #c7d2fe; }
+}
