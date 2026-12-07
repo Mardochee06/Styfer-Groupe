@@ -30,10 +30,12 @@ r.get('/', async (req, res) => {
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
   const role = req.user.role;
-  const [absParStatut, decisions, ech7] = await Promise.all([
+  const [absParStatut, decisions, ech7, ech30] = await Promise.all([
     q(`SELECT statut, count(*)::int n FROM absences GROUP BY 1`),
     q(`SELECT d.statut, d.avis_budget, d.proposition FROM decisions d`),
     q(`SELECT count(*)::int n FROM echeances WHERE NOT fait AND date_prevue <= $1::date + 7`, [t]),
+    // Total réel (la liste `echeances` est limitée à 12 lignes pour l'affichage)
+    q(`SELECT count(*)::int n FROM echeances WHERE NOT fait AND date_prevue <= $1::date + 30`, [t]),
   ]);
   const nAbs = (...st: string[]) => absParStatut.filter((x) => st.includes(x.statut)).reduce((s, x) => s + x.n, 0);
   const pointesJour = presJour.reduce((s, x) => s + x.n, 0);
@@ -79,7 +81,7 @@ r.get('/', async (req, res) => {
       tauxPresence: totalPres ? Math.round((presents / totalPres) * 1000) / 10 : 0,
       retards30: retards,
       absencesEnAttente: absAttente[0].n,
-      echeances30: echeances.length,
+      echeances30: ech30[0].n,
       dossiersIncomplets: incomplets.length,
       evaluationsFinales: evals.length,
       documents: docsMois[0].n,

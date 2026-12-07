@@ -101,7 +101,7 @@ export default function Layout() {
     <div className="relative min-h-full">
       <div className="grid-bg pointer-events-none fixed inset-0" />
       {/* Sidebar desktop */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] border-r border-white/5 bg-ink-900/60 backdrop-blur-xl lg:block xl:w-60">{renderSidebar(true)}</aside>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] border-r border-white/5 bg-ink-900/60 backdrop-blur-xl lg:block xl:w-64">{renderSidebar(true)}</aside>
       {/* Sidebar mobile */}
       <AnimatePresence>
         {open && (
@@ -115,7 +115,7 @@ export default function Layout() {
         )}
       </AnimatePresence>
 
-      <div className="relative lg:pl-[72px] xl:pl-60">
+      <div className="relative lg:pl-[72px] xl:pl-64">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/5 bg-ink-900/60 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl md:px-8">
           <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} alt="STYFER" className="h-8 lg:hidden" />
           <div className="min-w-0 leading-tight lg:hidden">

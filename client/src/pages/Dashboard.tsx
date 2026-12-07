@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
-import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Users, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Users, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, chartTooltip } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { BRANCHES, BRANCH_KEYS, PRESENCE, branche, fmtLong, fmtShort } from '../lib/constants';
@@ -122,7 +122,7 @@ export default function Dashboard() {
           <h1 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl md:text-4xl">Bonjour, {user?.nom}</h1>
           <p className="mt-2 hidden text-slate-300 sm:block">
             Nous sommes le <span className="capitalize">{fmtLong(data.today)}</span>. <b className="text-white">{k.effectif} personnes</b> suivies dans les 4 branches,{' '}
-            <b className="text-white">{k.absencesEnAttente} demandes</b> d'absence à traiter et <b className="text-white">{k.echeances30} échéances</b> dans les 30 jours.
+            <b className="text-white">{k.absencesEnAttente} demandes</b> d'absence en cours et <b className="text-white">{k.echeances30} échéances</b> dans les 30 jours.
           </p>
           <div className="mt-5 hidden flex-wrap gap-2 sm:flex">
             <Link to="/pointage" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-accent-500 to-accent-600 px-4 py-2 text-sm font-semibold text-on-accent shadow-[0_0_24px_-4px_rgba(var(--accent-rgb),.7)]"><ClipboardCheck className="h-4 w-4" /> Pointage du jour</Link>
@@ -134,35 +134,32 @@ export default function Dashboard() {
       <AFaire items={data.aFaire ?? []} />
 
       {/* Indicateurs clés */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
+      {/* Indicateurs de fond : ce qui n'est pas déjà dans « À traiter aujourd'hui » */}
+      <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Kpi icon={Users} label="Effectif total" value={k.effectif} color={C.accent} hint={`${k.salaries} salariés · ${k.stagiaires} stagiaires`} to="/personnel" delay={0.05} />
-        <Kpi icon={TrendingUp} label="Taux de présence (30 j)" value={k.tauxPresence} decimals={1} suffix=" %" color={C.accent} hint={`${k.retards30} retards constatés`} to="/pointage" delay={0.1} />
-        <Kpi icon={UserRoundX} label="Absences à valider" value={k.absencesEnAttente} color={C.accent} hint="Circuit RH → Finances" to="/absences" delay={0.15} />
-        <Kpi icon={CalendarClock} label="Échéances ≤ 30 jours" value={k.echeances30} color={C.accent} hint="Fins de stage, CDD, essais" to="/echeances" delay={0.2} />
-        <Kpi icon={FolderOpen} label="Dossiers incomplets" value={k.dossiersIncomplets} color={C.amber} hint="Pièces manquantes" to="/personnel" delay={0.25} />
-        <Kpi icon={GraduationCap} label="Évaluations finales" value={k.evaluationsFinales} suffix={` / ${k.stagiaires}`} color={C.accent} hint="Grille pondérée 8.3" to="/stage" delay={0.3} />
+        <Kpi icon={TrendingUp} label="Présence sur 30 jours" value={k.tauxPresence} decimals={1} suffix=" %" color={C.accent} hint={`${k.retards30} retards constatés`} to="/pointage" delay={0.1} />
+        <Kpi icon={GraduationCap} label="Stagiaires évalués" value={k.evaluationsFinales} suffix={` / ${k.stagiaires}`} color={C.accent} hint="Évaluation finale, grille 8.3" to="/stage" delay={0.15} />
+        <Kpi icon={FileText} label="Documents générés" value={k.documents} color={C.accent} hint="Modèles officiels archivés" to="/documents" delay={0.2} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
         {/* Courbe de présence */}
         <Card delay={0.2} className="xl:col-span-2">
           <CardTitle icon={<Activity className="h-4 w-4" />} action={<Badge color={C.green}>Moyenne {k.tauxPresence} %</Badge>}>Taux de présence quotidien</CardTitle>
-          <div className="h-64">
+          <div className="h-56 md:h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.presenceSerie} margin={{ left: -20, right: 8, top: 8 }}>
-                <defs>
-                  <linearGradient id="gPres" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={C.accent} stopOpacity={0.5} />
-                    <stop offset="100%" stopColor={C.accent} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
+              {/* Barres par jour, axe à partir de 0 : les écarts de quelques points ne sont pas exagérés */}
+              <BarChart data={data.presenceSerie} margin={{ left: -20, right: 8, top: 8 }}>
                 <CartesianGrid stroke={C.grid} vertical={false} />
                 <XAxis dataKey="jour" tickFormatter={fmtShort} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
-                <YAxis domain={[80, 100]} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
-                <Tooltip {...chartTooltip} labelFormatter={(l) => fmtShort(String(l))} formatter={(v: any, n: any) => [n === 'taux' ? `${v} %` : v, n === 'taux' ? 'Présence' : n]} cursor={{ get stroke() { return C.accent; }, strokeOpacity: 0.4 }} />
-                <Area type="monotone" dataKey="taux" stroke={C.accent} strokeWidth={2} fill="url(#gPres)" activeDot={{ r: 5, get fill() { return C.accent; }, get stroke() { return C.surface; }, strokeWidth: 2 }}
-                  style={{ filter: 'drop-shadow(0 0 6px rgba(var(--accent-rgb),.6))' }} />
-              </AreaChart>
+                <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ get fill() { return C.tick; }, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
+                <Tooltip {...chartTooltip} labelFormatter={(l) => fmtShort(String(l))} formatter={(v: any, n: any) => [n === 'taux' ? `${v} %` : v, n === 'taux' ? 'Présence' : n]} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
+                <ReferenceLine y={k.tauxPresence} stroke={C.green} strokeDasharray="4 4" strokeOpacity={0.7} />
+                {/* Jours sous 90 % en orange */}
+                <Bar dataKey="taux" radius={[3, 3, 0, 0]} maxBarSize={16}>
+                  {data.presenceSerie.map((d) => <Cell key={d.jour} fill={d.taux < 90 ? C.amber : C.accent} />)}
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
@@ -199,7 +196,7 @@ export default function Dashboard() {
       <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
         {/* Pointage du jour */}
         <Card delay={0.3}>
-          <CardTitle icon={<ClipboardCheck className="h-4 w-4" />} action={<Link to="/pointage" className="text-xs text-accent-300 hover:underline">Pointer →</Link>}>Pointage du jour</CardTitle>
+          <CardTitle icon={<ClipboardCheck className="h-4 w-4" />} action={<Link to="/pointage" className="whitespace-nowrap text-xs text-accent-300 hover:underline">Pointer →</Link>}>Pointage du jour</CardTitle>
           <div className="flex items-center gap-6">
             <Ring value={pointes / k.effectif} size={120} stroke={9} color={C.accent}>
               <div className="text-center"><div className="font-display text-2xl font-bold text-white">{Math.round((pointes / k.effectif) * 100)}%</div><div className="text-[10px] text-slate-400">pointés</div></div>
@@ -222,14 +219,15 @@ export default function Dashboard() {
 
         {/* Échéances */}
         <Card delay={0.35}>
-          <CardTitle icon={<CalendarClock className="h-4 w-4" />} action={<Link to="/echeances" className="text-xs text-accent-300 hover:underline">Tout voir →</Link>}>Prochaines échéances</CardTitle>
+          <CardTitle icon={<CalendarClock className="h-4 w-4" />} action={<Link to="/echeances" className="whitespace-nowrap text-xs text-accent-300 hover:underline">Tout voir →</Link>}>Prochaines échéances</CardTitle>
           <div className="space-y-2">
-            {data.echeances.slice(0, 6).map((e) => {
-              const urgent = e.jours <= 7;
+            {data.echeances.slice(0, 4).map((e) => {
+              // Rouge seulement si dépassée ou sous 2 jours, orange sous 7 jours, sinon neutre
+              const col = e.jours <= 2 ? C.red : e.jours <= 7 ? C.amber : C.accent;
               return (
                 <Link to={`/personnel/${e.personne_id}`} key={e.id} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/5">
-                  <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-center leading-none ${urgent ? 'bg-red-500/15 text-red-300 ring-1 ring-red-400/30' : 'bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/20'}`}>
-                    <div><div className="font-display text-base font-bold">{e.jours}</div><div className="text-[9px]">jours</div></div>
+                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-center leading-none" style={{ background: `${col}1a`, color: col, boxShadow: `inset 0 0 0 1px ${col}40` }}>
+                    <div><div className="font-display text-base font-bold">{e.jours < 0 ? '!' : e.jours}</div><div className="text-[9px]">{e.jours < 0 ? 'dépassée' : e.jours > 1 ? 'jours' : 'jour'}</div></div>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium leading-tight text-white">{e.prenom} {e.nom}</div>
@@ -240,11 +238,13 @@ export default function Dashboard() {
               );
             })}
           </div>
+          {k.echeances30 > 4 && <Link to="/echeances" className="mt-2 block px-2 text-xs text-slate-500 hover:text-slate-300">+ {k.echeances30 - 4} autres dans les 30 jours</Link>}
         </Card>
 
         {/* Stage : moyenne par branche */}
         <Card delay={0.4} className="lg:col-span-2 xl:col-span-1">
-          <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<Link to="/stage" className="text-xs text-accent-300 hover:underline">Détail →</Link>}>Stage 2027 · moyenne finale /20</CardTitle>
+          <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<Link to="/stage" className="whitespace-nowrap text-xs text-accent-300 hover:underline">Détail →</Link>}>Moyennes du stage</CardTitle>
+          <p className="-mt-2 mb-2 text-xs text-slate-500">Évaluation finale sur 20, par branche</p>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.moyennesStage.map((m) => ({ ...m, name: branche(m.branche).short, color: branche(m.branche).color }))} layout="vertical" margin={{ left: 10, right: 30 }}>
@@ -266,7 +266,7 @@ export default function Dashboard() {
         <Card delay={0.45}>
           <CardTitle icon={<AlertTriangle className="h-4 w-4" />}>Dossiers à compléter</CardTitle>
           <div className="space-y-2">
-            {data.dossiersIncomplets.map((d) => (
+            {data.dossiersIncomplets.slice(0, 4).map((d) => (
               <Link key={d.id} to={`/personnel/${d.id}`} className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/5">
                 <Avatar prenom={d.prenom} nom={d.nom} brancheKey={d.branche} size={34} />
                 <div className="flex-1 text-sm text-white">{d.prenom} {d.nom}</div>
@@ -274,13 +274,14 @@ export default function Dashboard() {
               </Link>
             ))}
           </div>
+          {k.dossiersIncomplets > 4 && <Link to="/personnel" className="mt-2 block px-2 text-xs text-slate-500 hover:text-slate-300">+ {k.dossiersIncomplets - 4} autres dossiers</Link>}
         </Card>
 
         {/* Journal */}
         <Card delay={0.5}>
           <CardTitle icon={<Zap className="h-4 w-4" />}>Activité récente</CardTitle>
           <div className="relative space-y-4 pl-5 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-gradient-to-b before:from-accent-400/60 before:to-transparent">
-            {data.journal.map((j) => (
+            {data.journal.slice(0, 4).map((j) => (
               <div key={j.id} className="relative">
                 <span className="absolute -left-5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-ink-900 bg-accent-400 shadow-[0_0_10px_rgb(var(--accent-rgb))]" />
                 <div className="text-sm text-slate-200">{j.message}</div>
