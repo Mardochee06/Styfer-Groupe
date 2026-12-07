@@ -36,7 +36,7 @@ Démo d'application RH pour STYFER GROUPE (holding à Brazzaville, 4 branches : 
 - Tailwind v4 : thème dans `client/src/index.css` (`@theme`), classes maison dans `@layer components`.
 
 ## Déploiement
-Neon (Postgres) + Render (API, `render.yaml`) + Vercel (client, root `client`, env `VITE_API_URL`). Voir README.
+Neon (Postgres) + un seul service Render (`render.yaml`) : l'API Express sert aussi `client/dist` (fallback SPA hors `/api`). Vercel reste possible pour le client (`VITE_API_URL`) ; `CORS_ORIGIN` accepte les jokers (`https://*.vercel.app`). Voir README.
 
 ## Idées de suite
 - Upload des pièces justificatives (stockage objet), signature électronique.

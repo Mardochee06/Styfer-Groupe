@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ZodError } from 'zod';
 import { requireAuth } from './auth.js';
 import { pool, today } from './db.js';
@@ -13,8 +15,10 @@ import presences from './routes/presences.js';
 import stage from './routes/stage.js';
 
 const app = express();
-const origins = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
-app.use(cors({ origin: origins }));
+// Origines autorisées (séparées par des virgules). Le joker est accepté : https://*.vercel.app
+const origins = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean);
+const allowed = origins.map((o) => new RegExp('^' + o.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]+') + '$'));
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowed.some((r) => r.test(origin))) }));
 app.use(express.json());
 
 app.get('/api/health', async (_req, res) => {
@@ -29,6 +33,13 @@ app.use('/api/presences', presences);
 app.use('/api/absences', absences);
 app.use('/api/stage', stage);
 app.use('/api', misc);
+
+// Déploiement en un seul service : si le front a été compilé (client/dist), l'API le sert aussi.
+const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
+if (existsSync(clientDist)) {
+  app.use(express.static(clientDist, { maxAge: '1h', index: false }));
+  app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile('index.html', { root: clientDist }));
+}
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof ZodError) return res.status(400).json({ error: 'Données invalides', details: err.issues });

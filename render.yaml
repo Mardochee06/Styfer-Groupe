@@ -1,20 +1,28 @@
-# Blueprint Render : déploie l'API Express (offre gratuite).
-# La base de données est sur Neon : renseigner DATABASE_URL dans le tableau de bord Render.
+# Blueprint Render : un seul service web gratuit qui sert l'API ET l'application (même URL).
+# Seule variable à fournir : DATABASE_URL (chaîne de connexion Neon).
 services:
   - type: web
-    name: styfer-rh-api
+    name: styfer-rh
     runtime: node
     plan: free
-    rootDir: server
-    buildCommand: npm install && npm run build && npm run db:setup && npm run db:seed
-    startCommand: npm start
+    region: frankfurt
+    buildCommand: >-
+      npm install --prefix server --include=dev &&
+      npm install --prefix client --include=dev &&
+      npm run build --prefix server &&
+      npm run build --prefix client &&
+      npm run db:setup --prefix server &&
+      npm run db:seed --prefix server
+    startCommand: npm start --prefix server
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: CORS_ORIGIN
-        sync: false
       - key: DEMO_TODAY
         value: "2027-09-20"
+      - key: NODE_VERSION
+        value: "22"
+      - key: CORS_ORIGIN
+        value: "https://*.vercel.app,https://*.onrender.com,http://localhost:5173"

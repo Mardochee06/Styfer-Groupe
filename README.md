@@ -61,33 +61,29 @@ npm run dev
 
 Ouvrir http://localhost:5173. En local, Vite redirige `/api` vers `localhost:4000`.
 
-## Déployer en ligne (gratuit)
+## Déployer en ligne (gratuit) · 2 étapes, ~10 minutes
+
+L'application est déployée comme **un seul service Render** qui sert l'API et l'interface à la même adresse, avec une base **Neon**.
 
 ### 1. Base de données · Neon
-1. Créer un projet sur https://neon.tech (région Europe, la plus proche du Congo).
-2. Copier la **connection string** (elle se termine par `?sslmode=require`).
+1. Créer un compte sur https://neon.tech (connexion possible avec GitHub).
+2. Créer un projet : nom `styfer-rh`, Postgres 16 ou plus, région **AWS Europe (Frankfurt)**.
+3. Sur le tableau de bord du projet, cliquer **Connect** et copier la chaîne de connexion. Elle ressemble à :
+   `postgresql://neondb_owner:xxxx@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`
 
-### 2. API · Render
-1. Pousser ce dépôt sur GitHub.
-2. Sur https://render.com : **New → Blueprint**, choisir le dépôt (le fichier `render.yaml` est détecté).
-   Ou **New → Web Service** avec : Root Directory `server`, Build `npm install && npm run build && npm run db:setup && npm run db:seed`, Start `npm start`.
-3. Variables d'environnement :
-   - `DATABASE_URL` = chaîne Neon
-   - `JWT_SECRET` = une longue valeur aléatoire (générée automatiquement par le blueprint)
-   - `CORS_ORIGIN` = l'URL Vercel (étape 3), ex. `https://styfer-rh.vercel.app`
-   - `DEMO_TODAY` = `2027-09-20` (laisser vide pour utiliser la vraie date)
-4. Vérifier `https://<votre-api>.onrender.com/api/health`.
+### 2. Application · Render
+1. Créer un compte sur https://render.com avec **GitHub** et autoriser l'accès au dépôt `Styfer-Groupe`.
+2. **New + → Blueprint**, choisir le dépôt `Styfer-Groupe` (branche `main`). Render lit `render.yaml`.
+3. Render demande `DATABASE_URL` : coller la chaîne Neon, puis **Deploy Blueprint**.
+4. Attendre la fin du premier déploiement (5 à 8 min) : le build compile l'API et l'interface, crée les tables et charge les données de démo.
+5. Ouvrir l'URL affichée (ex. `https://styfer-rh.onrender.com`). Connexion avec `rh@styfer.cg` / `styfer2027`.
 
-`db:setup` et `db:seed` ne touchent pas une base déjà remplie : les redéploiements ne perdent pas les données. Pour repartir de zéro : `npm run db:reset` en local avec la `DATABASE_URL` de Neon.
+Les redéploiements ne réinitialisent pas la base. Pour repartir de zéro : `npm run db:reset` en local avec la `DATABASE_URL` de Neon dans `server/.env`.
 
-> ⚠️ Sur l'offre gratuite, Render met l'API en veille après 15 min d'inactivité (premier appel ≈ 50 s). **Avant une présentation, ouvrez l'URL `/api/health` une minute avant.**
+> ⚠️ Offre gratuite Render : le service s'endort après 15 min sans visite (réveil ≈ 50 s). **Avant une présentation, ouvrez l'URL une minute avant.**
 
-### 3. Front · Vercel
-1. Sur https://vercel.com : **Add New → Project**, choisir le dépôt.
-2. **Root Directory** : `client` (framework Vite détecté).
-3. Variable d'environnement : `VITE_API_URL` = `https://<votre-api>.onrender.com`
-4. Déployer. Le fichier `client/vercel.json` gère les routes de la SPA.
-5. Revenir sur Render et mettre l'URL Vercel dans `CORS_ORIGIN`.
+### Option : interface sur Vercel
+Si vous préférez servir l'interface depuis Vercel : **Add New → Project**, dépôt `Styfer-Groupe`, Root Directory `client`, variable `VITE_API_URL` = URL Render. Les domaines `*.vercel.app` sont déjà autorisés par l'API (`CORS_ORIGIN`).
 
 ## Structure
 
@@ -102,7 +98,7 @@ styfer-rh/
 ├── server/                 # API Express (Render)
 │   ├── db/                 # schema.sql, setup.ts, seed.ts (données fictives)
 │   └── src/                # index.ts, auth.ts, scoring.ts, routes/*
-├── render.yaml             # Blueprint Render
+├── render.yaml             # Blueprint Render (API + interface en un service)
 └── CLAUDE.md               # Contexte pour continuer avec Claude Code
 ```
 
