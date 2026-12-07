@@ -1,13 +1,14 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { AlertOctagon, CalendarCheck, CalendarClock, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { AlertOctagon, CalendarCheck, CalendarClock, CheckCircle2, ChevronDown, Circle, Clock } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Badge, BrancheBadge, Loader, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
-import { fmtDate } from '../lib/constants';
+import { fmtLong } from '../lib/constants';
 import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
-import { C } from '../lib/theme';
+import { C, isLight } from '../lib/theme';
 
 const GROUPES = [
   { titre: 'En retard', test: (e: any) => !e.fait && e.jours < 0, get color() { return C.red; }, icon: AlertOctagon },
@@ -20,6 +21,8 @@ const GROUPES = [
 export default function Echeances() {
   const { data, setData } = useApi<any[]>('/echeances');
   const toast = useToast();
+  // Sections repliées : les échéances traitées le sont par défaut
+  const [replie, setReplie] = useState<Record<string, boolean>>({ 'Traitées': true });
   if (!data) return <Loader />;
 
   const toggle = async (e: any) => {
@@ -33,11 +36,11 @@ export default function Echeances() {
       <PageHeader title="Échéances RH" subtitle="Fins de contrat, fins de stage, périodes d'essai et évaluations · alertes à 30 et 7 jours" />
       <div className="-mx-4 mb-6 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
         {GROUPES.map((g, i) => (
-          <motion.div key={g.titre} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass min-w-[118px] shrink-0 snap-start p-4 md:min-w-0" style={{ boxShadow: `inset 0 2px 0 ${g.color}` }}>
+          <motion.a key={g.titre} href={`#${g.titre}`} onClick={() => setReplie({ ...replie, [g.titre]: false })} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass glass-hover block min-w-[118px] shrink-0 snap-start p-4 md:min-w-0" style={{ boxShadow: `inset 0 2px 0 ${g.color}` }}>
             <g.icon className="h-5 w-5" style={{ color: g.color }} />
             <div className="mt-2 font-display text-3xl font-bold text-white">{data.filter(g.test).length}</div>
             <div className="text-xs text-slate-400">{g.titre}</div>
-          </motion.div>
+          </motion.a>
         ))}
       </div>
       <div className="space-y-8">
@@ -45,40 +48,59 @@ export default function Echeances() {
           const items = data.filter(g.test);
           if (!items.length) return null;
           return (
-            <section key={g.titre}>
-              <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-wider" style={{ color: g.color }}>
-                <span className="h-2 w-2 rounded-full" style={{ background: g.color, boxShadow: `0 0 10px ${g.color}` }} />{g.titre}
-              </h3>
-              <div className="glass divide-y divide-white/5">
-                {items.map((e) => (
-                  <div key={e.id} className="flex items-center gap-3 p-3">
-                    <button onClick={() => toggle(e)} className="shrink-0 self-start pt-1.5 md:self-center md:pt-0" aria-label={e.fait ? 'Rouvrir' : 'Marquer comme traitée'}>
-                      {e.fait ? <CheckCircle2 className="h-6 w-6 text-emerald-400" /> : <Circle className="h-6 w-6 text-slate-600 hover:text-accent-400" />}
-                    </button>
-                    <div className="min-w-0 flex-1 md:flex md:items-center md:gap-3">
-                      <Link to={`/personnel/${e.personne_id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                        <Avatar prenom={e.prenom} nom={e.nom} brancheKey={e.branche} size={34} />
-                        <div className="min-w-0">
-                          <div className={clsx('text-sm font-medium', e.fait ? 'text-slate-500 line-through' : 'text-white')}>{e.nature} · {e.prenom} {e.nom}</div>
-                          <div className="mt-0.5 line-clamp-2 text-xs text-slate-500">{e.action}</div>
-                        </div>
-                      </Link>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 pl-[46px] md:mt-0 md:pl-0">
-                        <BrancheBadge value={e.branche} />
-                        <span className="text-xs text-slate-400">{e.responsable}</span>
+            <section key={g.titre} id={g.titre} className="scroll-mt-24">
+              <button onClick={() => setReplie({ ...replie, [g.titre]: !replie[g.titre] })}
+                className="mb-3 flex w-full items-center gap-2 font-display text-sm font-semibold uppercase tracking-wider" style={{ color: g.color }}>
+                <span className="h-2 w-2 rounded-full" style={{ background: g.color, boxShadow: isLight() ? undefined : `0 0 10px ${g.color}` }} />{g.titre}
+                <span className="font-sans text-xs font-medium normal-case tracking-normal text-slate-500">{items.length}</span>
+                <ChevronDown className={clsx('ml-auto h-4 w-4 text-slate-500 transition', replie[g.titre] && '-rotate-90')} />
+              </button>
+              {!replie[g.titre] && (
+                <div className="glass overflow-hidden">
+                  {/* Regroupement par date : la date et le compte à rebours ne sont écrits qu'une fois */}
+                  {parDate(items).map(([date, lignes]) => (
+                    <div key={date}>
+                      <div className="flex items-center gap-2 border-b border-white/5 bg-white/[0.03] px-3 py-2 text-xs">
+                        <span className="font-semibold capitalize text-white">{fmtLong(date)}</span>
+                        {!lignes[0].fait && <Badge color={g.color}>{lignes[0].jours < 0 ? `${-lignes[0].jours} j de retard` : `J-${lignes[0].jours}`}</Badge>}
+                        {lignes.length > 1 && <span className="ml-auto text-slate-500">{lignes.length} échéances</span>}
+                      </div>
+                      <div className="divide-y divide-white/5">
+                        {lignes.map((e) => (
+                          <div key={e.id} className="flex items-center gap-3 px-3 py-2.5">
+                            <button onClick={() => toggle(e)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/5" aria-label={e.fait ? 'Rouvrir' : 'Marquer comme traitée'} title={e.fait ? 'Rouvrir' : 'Marquer comme traitée'}>
+                              {e.fait ? <CheckCircle2 className="h-6 w-6" style={{ color: C.green }} /> : <Circle className="h-6 w-6 text-slate-600 hover:text-accent-400" />}
+                            </button>
+                            <Link to={`/personnel/${e.personne_id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                              <Avatar prenom={e.prenom} nom={e.nom} brancheKey={e.branche} size={34} />
+                              <div className="min-w-0 flex-1">
+                                {/* Le nom en premier, la nature de l'échéance ensuite */}
+                                <div className={clsx('text-sm font-medium leading-tight', e.fait ? 'text-slate-500 line-through' : 'text-white')}>{e.prenom} {e.nom}</div>
+                                <div className="mt-0.5 text-xs leading-snug text-slate-400"><span className="font-medium text-slate-300">{e.nature}</span> · {e.action}</div>
+                              </div>
+                            </Link>
+                            <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                              <BrancheBadge value={e.branche} />
+                              <span className="w-24 text-right text-xs text-slate-500">{e.responsable}</span>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                    <div className="shrink-0 self-start text-right md:w-32 md:self-center">
-                      <div className="text-xs text-white md:text-sm">{fmtDate(e.date_prevue)}</div>
-                      {!e.fait && <Badge color={g.color}>{e.jours < 0 ? `${-e.jours} j de retard` : `J-${e.jours}`}</Badge>}
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
           );
         })}
       </div>
     </>
   );
+}
+
+/** Regroupe des échéances par date prévue, dans l'ordre d'arrivée. */
+function parDate(items: any[]): [string, any[]][] {
+  const m = new Map<string, any[]>();
+  for (const e of items) m.set(e.date_prevue, [...(m.get(e.date_prevue) ?? []), e]);
+  return [...m.entries()];
 }
