@@ -152,9 +152,16 @@ export const chartTooltip = {
 };
 
 /** Bascule thème clair / sombre (mémorisée dans le navigateur). */
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ className, compact }: { className?: string; compact?: boolean }) {
   const { theme, toggle } = useTheme();
   const dark = theme === 'dark';
+  // Variante compacte (en-tête) : simple bouton icône montrant le thème de destination
+  if (compact) return (
+    <button onClick={toggle} title={dark ? 'Passer au thème clair' : 'Passer au thème sombre'}
+      className={clsx('grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white', className)}>
+      {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </button>
+  );
   return (
     <button onClick={toggle} title={dark ? 'Passer au thème clair' : 'Passer au thème sombre'}
       className={clsx('relative flex h-9 w-16 items-center rounded-full border border-white/10 bg-white/5 p-1 transition hover:border-accent-400/40', className)}>

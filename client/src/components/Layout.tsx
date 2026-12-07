@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, CalendarClock, CalendarDays, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { Bell, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -106,25 +106,28 @@ export default function Layout() {
           </div>
           <div className="flex-1" />
           {meta && (
-            <div className="hidden items-center gap-2 rounded-full border border-accent-400/20 bg-accent-400/5 px-3 py-1.5 text-xs text-slate-300 sm:flex">
-              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-accent-400" /></span>
-              <CalendarDays className="h-3.5 w-3.5 text-accent-400" /> Simulation au <b className="font-semibold capitalize text-white">{fmtLong(meta.today)}</b>
+            <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
+              <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-400 opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent-400" /></span>
+              Simulation au <span className="font-semibold capitalize text-white">{fmtLong(meta.today)}</span>
             </div>
           )}
-          <ThemeToggle />
-          <button onClick={() => nav('/echeances')} className="relative rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:text-accent-300">
-            <Bell className="h-5 w-5" />
-            {!!meta && meta.absences + meta.echeances > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-on-accent shadow-[0_0_12px_rgba(var(--accent-rgb),.8)]">
-                {meta.absences + meta.echeances}
-              </span>
-            )}
-          </button>
-          <div className="hidden items-center gap-3 rounded-xl border border-white/10 bg-white/5 py-1 pl-1 pr-3 md:flex">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 text-xs font-bold text-on-accent">{user?.role === 'DRH' ? 'RH' : user?.role === 'DAF' ? 'FL' : 'SC'}</div>
-            <div className="leading-tight">
-              <div className="text-xs font-semibold text-white">{user?.nom}</div>
-              <div className="text-[10px] text-slate-400">{user && ROLES[user.role]}</div>
+          <span className="mx-1 hidden h-5 w-px bg-white/10 sm:block" />
+          {/* Actions : simples boutons icônes, sans cadre */}
+          <div className="flex items-center gap-0.5">
+            <ThemeToggle compact />
+            <button onClick={() => nav('/echeances')} title="Échéances et demandes à traiter"
+              className="relative grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white">
+              <Bell className="h-5 w-5" />
+              {!!meta && meta.absences + meta.echeances > 0 && (
+                <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-on-accent">
+                  {meta.absences + meta.echeances}
+                </span>
+              )}
+            </button>
+            {/* Profil : déjà dans le menu latéral sur grand écran, initiales seules sur tablette */}
+            <div title={user ? `${user.nom} · ${ROLES[user.role]}` : undefined}
+              className="ml-1 hidden h-8 w-8 place-items-center rounded-full bg-accent-500/15 text-[11px] font-bold text-accent-300 md:grid lg:hidden">
+              {user?.role === 'DRH' ? 'RH' : user?.role === 'DAF' ? 'FL' : 'SC'}
             </div>
           </div>
         </header>
