@@ -79,25 +79,32 @@ export default function Absences() {
         {COLONNES.map((c, ci) => {
           const items = data.filter((a) => c.statuts.includes(a.statut));
           return (
-            <motion.div key={c.titre} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.07 }} className="min-w-[260px] lg:min-w-0">
-              <div className="mb-3 px-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-sm font-semibold text-white">{c.titre}</h3>
-                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white/10 px-1.5 text-xs text-slate-300">{items.length}</span>
+            <motion.div key={c.titre} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.07 }} className="flex min-w-[260px] flex-col lg:min-w-0">
+              <div className="mb-3 px-1 lg:min-h-[5.5rem]">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-display text-sm font-semibold leading-snug text-white">{c.titre}</h3>
+                  <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-white/10 px-1.5 text-xs text-slate-300">{items.length}</span>
                 </div>
-                <p className="text-[11px] text-slate-500">{c.desc}</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{c.desc}</p>
               </div>
-              <div className="glass min-h-[200px] space-y-3 bg-white/[0.02] p-2">
+              <div className="glass min-h-[200px] flex-1 space-y-3 bg-white/[0.02] p-2">
+                {items.length === 0 && (
+                  <div className="grid h-full min-h-[180px] place-items-center rounded-xl border border-dashed border-white/10 text-xs text-slate-500">Aucune demande</div>
+                )}
                 <AnimatePresence>
                   {items.map((a) => (
                     <motion.button layout key={a.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
                       onClick={() => setDetail(a)}
                       className="block w-full rounded-xl border border-white/10 bg-ink-800/80 p-3 text-left transition hover:border-accent-400/40 hover:shadow-[0_0_24px_-8px_rgba(var(--accent-rgb),.5)]">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-start gap-2">
                         <Avatar prenom={a.prenom} nom={a.nom} brancheKey={a.branche} size={30} />
-                        <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-white">{a.prenom} {a.nom}</div><div className="text-[11px] text-slate-500">{a.type} · {a.jours} j</div></div>
+                        <div className="min-w-0 flex-1"><div className="text-sm font-medium leading-tight text-white">{a.prenom} {a.nom}</div><div className="text-[11px] text-slate-500">{a.type} · {a.jours} j</div></div>
                       </div>
-                      <div className="mt-2 text-xs text-slate-400">{fmtDate(a.date_debut)} → {fmtDate(a.date_fin)}</div>
+                      <div className="mt-2 text-xs text-slate-400">
+                        {a.date_debut === a.date_fin
+                          ? <span className="whitespace-nowrap">Le {fmtDate(a.date_debut)}</span>
+                          : <><span className="whitespace-nowrap">{fmtDate(a.date_debut)} →</span> <span className="whitespace-nowrap">{fmtDate(a.date_fin)}</span></>}
+                      </div>
                       <div className="mt-2 flex flex-wrap gap-1">
                         <Badge color={ABS_STATUT[a.statut].color}>{ABS_STATUT[a.statut].label}</Badge>
                         {a.justificatif && <Badge color={C.slate}><Paperclip className="h-3 w-3" /> Justifiée</Badge>}

@@ -70,7 +70,13 @@ export function Avatar({ prenom, nom, brancheKey, size = 40 }: { prenom: string;
   const c = branche(brancheKey).color;
   return (
     <div className="relative grid shrink-0 place-items-center rounded-full font-display font-semibold text-white"
-      style={{ width: size, height: size, fontSize: size * 0.36, background: `radial-gradient(circle at 30% 30%, ${c}66, ${c}22 70%)`, boxShadow: `0 0 0 1.5px ${c}88, 0 0 18px -4px ${c}` }}>
+      style={{
+        width: size, height: size, fontSize: size * 0.36,
+        // Thème clair : aplat léger + liseré fin, sans halo (le halo fait une tache grise sur le blanc)
+        ...(isLight()
+          ? { background: `${c}14`, boxShadow: `inset 0 0 0 1.5px ${c}59` }
+          : { background: `radial-gradient(circle at 30% 30%, ${c}66, ${c}22 70%)`, boxShadow: `0 0 0 1.5px ${c}88, 0 0 18px -4px ${c}` }),
+      }}>
       {initials(prenom, nom)}
     </div>
   );
@@ -94,10 +100,10 @@ export function Ring({ value, size = 56, stroke = 5, color = C.accent, children 
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,.08)" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={isLight() ? 'rgba(15,23,42,.07)' : 'rgba(255,255,255,.08)'} strokeWidth={stroke} fill="none" />
         <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.min(1, Math.max(0, value))) }}
-          transition={{ duration: 1.2, ease: 'easeOut' }} style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
+          transition={{ duration: 1.2, ease: 'easeOut' }} style={{ filter: isLight() ? undefined : `drop-shadow(0 0 6px ${color})` }} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-xs font-semibold">{children}</div>
     </div>
