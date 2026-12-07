@@ -44,7 +44,7 @@ export default function Layout() {
       <div className="px-5 pb-6 pt-6">
         <img src={isLight() ? '/logo-styfer-light.png' : '/logo-styfer.png'} alt="STYFER GROUPE" className="h-12 w-auto" />
         <div className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-400">
-          <span className="h-px flex-1 bg-gradient-to-r from-gold-400/60 to-transparent" /> Plateforme RH
+          <span className="h-px flex-1 bg-gradient-to-r from-accent-400/60 to-transparent" /> Plateforme RH
         </div>
       </div>
       <nav className="flex-1 space-y-1 px-3">
@@ -57,12 +57,12 @@ export default function Layout() {
               {({ isActive }) => (
                 <>
                   {isActive && (
-                    <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl border border-gold-400/30 bg-gradient-to-r from-gold-400/15 to-neon-cyan/5"
-                      style={{ boxShadow: '0 0 24px -8px rgba(236,195,95,.6)' }} transition={{ type: 'spring', stiffness: 400, damping: 32 }} />
+                    <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl border border-accent-400/30 bg-gradient-to-r from-accent-400/15 to-neon-cyan/5"
+                      style={{ boxShadow: '0 0 24px -8px rgba(var(--accent-rgb),.6)' }} transition={{ type: 'spring', stiffness: 400, damping: 32 }} />
                   )}
-                  <n.icon className={clsx('relative h-[18px] w-[18px]', isActive && 'text-gold-400')} />
+                  <n.icon className={clsx('relative h-[18px] w-[18px]', isActive && 'text-accent-400')} />
                   <span className="relative flex-1">{n.label}</span>
-                  {!!count && <span className="relative rounded-full bg-gold-400/20 px-2 text-xs font-semibold text-gold-300">{count}</span>}
+                  {!!count && <span className="relative rounded-full bg-accent-400/20 px-2 text-xs font-semibold text-accent-300">{count}</span>}
                 </>
               )}
             </NavLink>
@@ -72,7 +72,7 @@ export default function Layout() {
       <div className="m-3 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-transparent p-4">
         <div className="text-sm font-semibold text-white">{user?.nom}</div>
         <div className="text-xs text-slate-400">{user && ROLES[user.role]}</div>
-        <button onClick={() => { logout(); nav('/'); }} className="mt-3 flex items-center gap-2 text-xs text-slate-400 transition hover:text-gold-300">
+        <button onClick={() => { logout(); nav('/'); }} className="mt-3 flex items-center gap-2 text-xs text-slate-400 transition hover:text-accent-300">
           <LogOut className="h-3.5 w-3.5" /> Changer de compte
         </button>
       </div>
@@ -106,22 +106,22 @@ export default function Layout() {
           </div>
           <div className="flex-1" />
           {meta && (
-            <div className="hidden items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1.5 text-xs text-slate-300 sm:flex">
-              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400" /></span>
-              <CalendarDays className="h-3.5 w-3.5 text-cyan-400" /> Simulation au <b className="font-semibold capitalize text-white">{fmtLong(meta.today)}</b>
+            <div className="hidden items-center gap-2 rounded-full border border-accent-400/20 bg-accent-400/5 px-3 py-1.5 text-xs text-slate-300 sm:flex">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-accent-400" /></span>
+              <CalendarDays className="h-3.5 w-3.5 text-accent-400" /> Simulation au <b className="font-semibold capitalize text-white">{fmtLong(meta.today)}</b>
             </div>
           )}
           <ThemeToggle />
-          <button onClick={() => nav('/echeances')} className="relative rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:text-gold-300">
+          <button onClick={() => nav('/echeances')} className="relative rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:text-accent-300">
             <Bell className="h-5 w-5" />
             {!!meta && meta.absences + meta.echeances > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-bold text-ink-900 shadow-[0_0_12px_rgba(236,195,95,.8)]">
+              <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-on-accent shadow-[0_0_12px_rgba(var(--accent-rgb),.8)]">
                 {meta.absences + meta.echeances}
               </span>
             )}
           </button>
           <div className="hidden items-center gap-3 rounded-xl border border-white/10 bg-white/5 py-1 pl-1 pr-3 md:flex">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-gold-400 to-gold-600 text-xs font-bold text-ink-900">{user?.role === 'DRH' ? 'RH' : user?.role === 'DAF' ? 'FL' : 'SC'}</div>
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 text-xs font-bold text-on-accent">{user?.role === 'DRH' ? 'RH' : user?.role === 'DAF' ? 'FL' : 'SC'}</div>
             <div className="leading-tight">
               <div className="text-xs font-semibold text-white">{user?.nom}</div>
               <div className="text-[10px] text-slate-400">{user && ROLES[user.role]}</div>
@@ -147,10 +147,10 @@ export default function Layout() {
                 className={({ isActive }) => clsx('relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium transition', isActive ? 'text-white' : 'text-slate-400')}>
                 {({ isActive }) => (
                   <>
-                    {isActive && <motion.span layoutId="tab-active" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-gold-400" style={{ boxShadow: '0 0 12px rgba(236,195,95,.8)' }} />}
+                    {isActive && <motion.span layoutId="tab-active" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent-400" style={{ boxShadow: '0 0 12px rgba(var(--accent-rgb),.8)' }} />}
                     <span className="relative">
-                      <t.icon className={clsx('h-[22px] w-[22px]', isActive && 'text-gold-400')} />
-                      {!!count && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold-400 px-1 text-[9px] font-bold text-ink-900">{count}</span>}
+                      <t.icon className={clsx('h-[22px] w-[22px]', isActive && 'text-accent-400')} />
+                      {!!count && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-on-accent">{count}</span>}
                     </span>
                     {t.label}
                   </>

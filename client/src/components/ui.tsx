@@ -18,7 +18,7 @@ export function CardTitle({ icon, children, action }: { icon?: ReactNode; childr
   return (
     <div className="mb-4 flex items-center justify-between gap-2">
       <h3 className="flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-wider text-slate-300">
-        {icon && <span className="text-gold-400">{icon}</span>}
+        {icon && <span className="text-accent-400">{icon}</span>}
         {children}
       </h3>
       {action}
@@ -38,14 +38,14 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   );
 }
 
-export function Button({ children, variant = 'primary', className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'cyan' }) {
+export function Button({ children, variant = 'primary', className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'secondary' }) {
   return (
     <button {...props}
       className={clsx('inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-40', {
-        'bg-gradient-to-r from-gold-400 to-gold-500 text-ink-900 shadow-[0_0_24px_-4px_rgba(236,195,95,.6)] hover:shadow-[0_0_32px_-2px_rgba(236,195,95,.8)]': variant === 'primary',
+        'bg-gradient-to-r from-accent-500 to-accent-600 text-on-accent shadow-[0_0_24px_-4px_rgba(var(--accent-rgb),.6)] hover:shadow-[0_0_32px_-2px_rgba(var(--accent-rgb),.8)]': variant === 'primary',
         'border border-white/10 bg-white/5 text-slate-200 hover:border-white/25 hover:bg-white/10': variant === 'ghost',
         'border border-red-400/30 bg-red-500/10 text-red-300 hover:bg-red-500/20': variant === 'danger',
-        'border border-cyan-400/30 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20': variant === 'cyan',
+        'border border-accent-400/40 bg-accent-400/10 text-white hover:bg-accent-400/20': variant === 'secondary',
       }, className)}>
       {children}
     </button>
@@ -88,7 +88,7 @@ export function Counter({ value, decimals = 0, suffix = '' }: { value: number; d
 }
 
 /** Anneau de progression lumineux. */
-export function Ring({ value, size = 56, stroke = 5, color = C.gold, children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
+export function Ring({ value, size = 56, stroke = 5, color = C.accent, children }: { value: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
@@ -111,7 +111,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         <motion.div className="fixed inset-0 z-50 grid place-items-end overflow-y-auto bg-ink-950/70 backdrop-blur-sm sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
           <motion.div initial={{ opacity: 0, scale: 0.97, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, y: 30 }}
             onMouseDown={(e) => e.stopPropagation()}
-            className={clsx('glass relative max-h-[92dvh] w-full overflow-y-auto rounded-b-none border-gold-400/20 bg-ink-800/95 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-h-none sm:overflow-visible sm:rounded-2xl sm:p-6', wide ? 'max-w-3xl' : 'max-w-lg')}>
+            className={clsx('glass relative max-h-[92dvh] w-full overflow-y-auto rounded-b-none border-accent-400/20 bg-ink-800/95 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-h-none sm:overflow-visible sm:rounded-2xl sm:p-6', wide ? 'max-w-3xl' : 'max-w-lg')}>
             <div className="mb-5 flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-white sm:text-xl">{title}</h2>
               <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"><X className="h-5 w-5" /></button>
@@ -128,7 +128,7 @@ export function Loader() {
   return (
     <div className="grid h-64 place-items-center">
       <div className="relative h-14 w-14">
-        <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-gold-400 border-r-neon-cyan" />
+        <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-accent-400 border-r-accent-600" />
         <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="absolute inset-2 object-contain opacity-80" />
       </div>
     </div>
@@ -151,9 +151,9 @@ export function ThemeToggle({ className }: { className?: string }) {
   const dark = theme === 'dark';
   return (
     <button onClick={toggle} title={dark ? 'Passer au thème clair' : 'Passer au thème sombre'}
-      className={clsx('relative flex h-9 w-16 items-center rounded-full border border-white/10 bg-white/5 p-1 transition hover:border-gold-400/40', className)}>
+      className={clsx('relative flex h-9 w-16 items-center rounded-full border border-white/10 bg-white/5 p-1 transition hover:border-accent-400/40', className)}>
       <motion.span layout transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-        className={clsx('grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-gold-300 to-gold-500 text-ink-900 shadow-[0_0_14px_rgba(236,195,95,.6)]', dark ? 'ml-0' : 'ml-auto')}>
+        className={clsx('grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-accent-400 to-accent-600 text-on-accent shadow-[0_0_14px_rgba(var(--accent-rgb),.6)]', dark ? 'ml-0' : 'ml-auto')}>
         {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
       </motion.span>
     </button>

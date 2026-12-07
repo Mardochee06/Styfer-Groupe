@@ -38,7 +38,7 @@ export default function Dossier() {
 
   return (
     <div className="space-y-6">
-      <Link to="/personnel" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-gold-300"><ArrowLeft className="h-4 w-4" /> Registre du personnel</Link>
+      <Link to="/personnel" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-accent-300"><ArrowLeft className="h-4 w-4" /> Registre du personnel</Link>
 
       {/* En-tête du dossier */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-ink-700/70 to-ink-900/50 p-6">
@@ -51,7 +51,7 @@ export default function Dossier() {
             <div className="mt-1 text-slate-300">{p.fonction}</div>
             <div className="mt-3 flex flex-wrap gap-2">
               <BrancheBadge value={p.branche} />
-              <Badge color={stagiaire ? C.cyan : C.soft}>{p.statut} · {p.type_contrat}</Badge>
+              <Badge color={stagiaire ? C.accent : C.soft}>{p.statut} · {p.type_contrat}</Badge>
               <Badge color={p.situation === 'En activité' ? C.green : C.amber}>{p.situation}</Badge>
             </div>
           </div>
@@ -115,7 +115,7 @@ export default function Dossier() {
         {/* Évaluations */}
         {stagiaire && (
           <Card delay={0.2} className="xl:col-span-2">
-            <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<div className="flex gap-2">{p.evaluations.map((e: any) => <Badge key={e.id} color={e.type === 'FINALE' ? C.gold : C.cyan}>{e.type === 'FINALE' ? 'Finale' : 'Intermédiaire'} : {e.score}/20</Badge>)}</div>}>
+            <CardTitle icon={<GraduationCap className="h-4 w-4" />} action={<div className="flex gap-2">{p.evaluations.map((e: any) => <Badge key={e.id} color={e.type === 'FINALE' ? C.accent : C.cyan}>{e.type === 'FINALE' ? 'Finale' : 'Intermédiaire'} : {e.score}/20</Badge>)}</div>}>
               Évaluations de stage
             </CardTitle>
             {p.evaluations.length ? (
@@ -126,20 +126,20 @@ export default function Dossier() {
                       <PolarGrid stroke={C.grid} />
                       <PolarAngleAxis dataKey="critere" tick={{ get fill() { return C.slate; }, fontSize: 11 }} />
                       <Radar name="Intermédiaire (août)" dataKey="inter" stroke={C.cyan} fill={C.cyan} fillOpacity={0.15} strokeWidth={2} />
-                      <Radar name="Finale (sept.)" dataKey="finale" stroke={C.gold} fill={C.gold} fillOpacity={0.25} strokeWidth={2} />
+                      <Radar name="Finale (sept.)" dataKey="finale" stroke={C.accent} fill={C.accent} fillOpacity={0.25} strokeWidth={2} />
                       <Tooltip {...chartTooltip} />
                     </RadarChart>
                   </ResponsiveContainer>
                 </div>
                 <div className="space-y-3">
-                  <div className="flex gap-4 text-xs"><span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded bg-neon-cyan" /> Intermédiaire</span><span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded bg-gold-400" /> Finale</span></div>
+                  <div className="flex gap-4 text-xs"><span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded bg-neon-cyan" /> Intermédiaire</span><span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded bg-accent-400" /> Finale</span></div>
                   {p.evaluations.map((e: any) => (
                     <div key={e.id} className="rounded-xl border border-white/5 bg-white/[0.03] p-3 text-sm">
                       <div className="text-xs text-slate-500">{e.type === 'FINALE' ? 'Évaluation finale' : 'Évaluation intermédiaire'} · {fmtDate(e.date_eval)}</div>
                       <div className="mt-1 text-slate-200">« {e.commentaire} »</div>
                     </div>
                   ))}
-                  {p.decision && <div className="rounded-xl border border-gold-400/30 bg-white/[0.03] p-3 text-sm text-slate-200">Proposition : <b className="text-white">{p.decision.proposition}</b>{p.decision.poste_propose && ` · ${p.decision.poste_propose}`}</div>}
+                  {p.decision && <div className="rounded-xl border border-accent-400/30 bg-white/[0.03] p-3 text-sm text-slate-200">Proposition : <b className="text-white">{p.decision.proposition}</b>{p.decision.poste_propose && ` · ${p.decision.poste_propose}`}</div>}
                 </div>
               </div>
             ) : <Empty>Aucune évaluation enregistrée.</Empty>}
@@ -182,7 +182,7 @@ export default function Dossier() {
           <CardTitle icon={<FileText className="h-4 w-4" />}>Documents</CardTitle>
           <div className="mb-4 grid gap-2">
             {modeles.map(([code, label]) => (
-              <Link key={code} to={`/documents?modele=${code}&personne=${p.id}`} className="flex items-center justify-between rounded-xl border border-gold-400/20 bg-gold-400/5 px-3 py-2 text-sm text-gold-200 transition hover:bg-gold-400/15">
+              <Link key={code} to={`/documents?modele=${code}&personne=${p.id}`} className="flex items-center justify-between rounded-xl border border-accent-400/20 bg-accent-400/5 px-3 py-2 text-sm text-accent-200 transition hover:bg-accent-400/15">
                 <span className="flex items-center gap-2"><FileText className="h-4 w-4" /> Générer : {label}</span><span>→</span>
               </Link>
             ))}

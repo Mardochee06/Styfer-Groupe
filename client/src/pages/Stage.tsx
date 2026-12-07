@@ -13,9 +13,9 @@ import { useApi } from '../lib/useApi';
 import { C } from '../lib/theme';
 
 type Critere = { key: string; label: string; poids: number };
-const scoreColor = (s: number | null) => (s == null ? '#475569' : s >= 15 ? C.green : s >= 12 ? C.gold : C.red);
+const scoreColor = (s: number | null) => (s == null ? '#475569' : s >= 15 ? C.green : s >= 12 ? C.accent : C.red);
 const COURT: Record<string, string> = { discipline: 'Discipline', comportement: 'Comportement', technique: 'Technique', apprentissage: 'Apprentissage', equipe: 'Équipe', initiative: 'Initiative', qualite: 'Qualité' };
-const DECISION_COLOR: Record<string, string> = { get Recruter() { return C.green; }, get Prolonger() { return C.cyan; }, get 'Ne pas retenir'() { return C.red; } };
+const DECISION_COLOR: Record<string, string> = { get Recruter() { return C.green; }, get Prolonger() { return C.accent; }, get 'Ne pas retenir'() { return C.red; } };
 
 export default function Stage() {
   const { user } = useAuth();
@@ -73,7 +73,7 @@ export default function Stage() {
                       {user?.role === 'DRH' && s.finale && <Button variant="ghost" className="px-2.5 py-1 text-xs" onClick={() => setDecFor(s)}><GraduationCap className="h-3.5 w-3.5" /> Décider</Button>}
                       {user?.role === 'DAF' && s.decision?.proposition === 'Recruter' && s.decision.avis_budget === 'EN_ATTENTE' && (
                         <>
-                          <Button variant="cyan" className="px-2.5 py-1 text-xs" onClick={() => avis(s, 'FAVORABLE')}><ThumbsUp className="h-3.5 w-3.5" /> Budget OK</Button>
+                          <Button variant="secondary" className="px-2.5 py-1 text-xs" onClick={() => avis(s, 'FAVORABLE')}><ThumbsUp className="h-3.5 w-3.5" /> Budget OK</Button>
                           <Button variant="danger" className="px-2.5 py-1 text-xs" onClick={() => avis(s, 'DEFAVORABLE')}><ThumbsDown className="h-3.5 w-3.5" /></Button>
                         </>
                       )}
@@ -94,8 +94,8 @@ export default function Stage() {
               const encours = new Date(c.debut).getTime() <= t && new Date(c.fin).getTime() >= t;
               return (
                 <motion.div key={c.phase} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
-                  className={clsx('flex items-center gap-3 rounded-xl border px-3 py-2.5 sm:block sm:p-3', encours ? 'border-gold-400/50 bg-gold-400/10 shadow-[0_0_30px_-10px_rgba(236,195,95,.8)]' : passe ? 'border-emerald-400/20 bg-emerald-400/5' : 'border-white/10 bg-white/[0.02]')}>
-                  <div className={clsx('w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wider sm:w-auto', encours ? 'text-gold-300' : passe ? 'text-emerald-300' : 'text-slate-500')}>
+                  className={clsx('flex items-center gap-3 rounded-xl border px-3 py-2.5 sm:block sm:p-3', encours ? 'border-accent-400/50 bg-accent-400/10 shadow-[0_0_30px_-10px_rgba(var(--accent-rgb),.8)]' : passe ? 'border-emerald-400/20 bg-emerald-400/5' : 'border-white/10 bg-white/[0.02]')}>
+                  <div className={clsx('w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wider sm:w-auto', encours ? 'text-accent-300' : passe ? 'text-emerald-300' : 'text-slate-500')}>
                     {encours ? '● En cours' : passe ? '✓ Terminé' : 'À venir'}
                   </div>
                   <div className="min-w-0 flex-1 text-xs font-medium leading-snug text-white sm:mt-1 md:text-sm">{c.phase}</div>
@@ -106,19 +106,19 @@ export default function Stage() {
           </div>
           <div className="relative mt-4 hidden h-1.5 rounded-full bg-white/10 sm:block">
             <motion.div initial={{ width: 0 }} animate={{ width: `${progress * 100}%` }} transition={{ duration: 1.5, ease: 'easeOut' }}
-              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-gold-400 to-neon-cyan shadow-[0_0_14px_rgba(236,195,95,.8)]" />
+              className="h-full rounded-full bg-gradient-to-r from-accent-600 via-accent-500 to-accent-300 shadow-[0_0_14px_rgba(var(--accent-rgb),.8)]" />
             <motion.div initial={{ left: 0 }} animate={{ left: `${progress * 100}%` }} transition={{ duration: 1.5, ease: 'easeOut' }}
-              className="absolute -top-1.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-gold-400 shadow-[0_0_16px_#ecc35f]" />
+              className="absolute -top-1.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-accent-400 shadow-[0_0_16px_rgb(var(--accent-rgb))]" />
           </div>
         </div>
       </Card>
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {[
-          { icon: Users, label: 'Stagiaires', v: st.length, get c() { return C.cyan; } },
-          { icon: ClipboardPen, label: 'Évaluations finales', v: finales.length, s: ` / ${st.length}`, get c() { return C.gold; } },
-          { icon: Award, label: 'Moyenne finale', v: moy, d: 1, s: ' /20', get c() { return C.green; } },
-          { icon: Medal, label: 'Propositions de recrutement', v: recrues, get c() { return C.violet; } },
+          { icon: Users, label: 'Stagiaires', v: st.length, get c() { return C.accent; } },
+          { icon: ClipboardPen, label: 'Évaluations finales', v: finales.length, s: ` / ${st.length}`, get c() { return C.accent; } },
+          { icon: Award, label: 'Moyenne finale', v: moy, d: 1, s: ' /20', get c() { return C.accent; } },
+          { icon: Medal, label: 'Propositions de recrutement', v: recrues, get c() { return C.accent; } },
         ].map((k, i) => (
           <Card key={k.label} delay={i * 0.05} className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `${k.c}1f`, color: k.c, boxShadow: `0 0 18px -6px ${k.c}` }}><k.icon className="h-5 w-5" /></div>
@@ -128,7 +128,7 @@ export default function Stage() {
       </div>
 
       <div className="mb-4 flex flex-wrap gap-1.5">
-        <button onClick={() => setBr(null)} className={clsx('rounded-full border px-3 py-1 text-xs', !br ? 'border-gold-400/50 bg-gold-400/15 text-gold-200' : 'border-white/10 text-slate-400')}>Toutes les branches</button>
+        <button onClick={() => setBr(null)} className={clsx('rounded-full border px-3 py-1 text-xs', !br ? 'border-accent-400/50 bg-accent-400/15 text-accent-200' : 'border-white/10 text-slate-400')}>Toutes les branches</button>
         {BRANCH_KEYS.filter((b) => b !== 'DIRECTION').map((b) => (
           <button key={b} onClick={() => setBr(br === b ? null : b)} className="rounded-full border px-3 py-1 text-xs transition"
             style={br === b ? { borderColor: `${BRANCHES[b].color}80`, background: `${BRANCHES[b].color}22`, color: BRANCHES[b].color } : { borderColor: 'rgba(255,255,255,.1)', get color() { return C.slate; } }}>{BRANCHES[b].short}</button>
@@ -140,7 +140,7 @@ export default function Stage() {
         {list.map((s: any, i: number) => (
           <motion.div key={s.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03 }} className="glass p-3">
             <div className="flex items-center gap-3">
-              <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', i === 0 && !br ? 'bg-gold-400 text-ink-900 shadow-[0_0_14px_#ecc35f]' : i < 3 && !br ? 'bg-gold-400/20 text-gold-300' : 'bg-white/5 text-slate-400')}>{i + 1}</span>
+              <span className={clsx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', i === 0 && !br ? 'bg-accent-500 text-on-accent shadow-[0_0_14px_rgb(var(--accent-rgb))]' : i < 3 && !br ? 'bg-accent-400/20 text-accent-300' : 'bg-white/5 text-slate-400')}>{i + 1}</span>
               <Link to={`/personnel/${s.id}`} className="flex min-w-0 flex-1 items-center gap-2">
                 <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={36} />
                 <div className="min-w-0"><div className="truncate text-sm font-medium text-white">{s.prenom} {s.nom}</div><div className="truncate text-xs text-slate-500">{s.formation}</div></div>
@@ -176,10 +176,10 @@ export default function Stage() {
               return (
                 <motion.tr key={s.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className="border-b border-white/5 hover:bg-white/[0.03]">
                   <td className="px-3 py-3">
-                    <span className={clsx('grid h-7 w-7 place-items-center rounded-full text-xs font-bold', i === 0 && !br ? 'bg-gold-400 text-ink-900 shadow-[0_0_14px_#ecc35f]' : i < 3 && !br ? 'bg-gold-400/20 text-gold-300' : 'bg-white/5 text-slate-400')}>{i + 1}</span>
+                    <span className={clsx('grid h-7 w-7 place-items-center rounded-full text-xs font-bold', i === 0 && !br ? 'bg-accent-500 text-on-accent shadow-[0_0_14px_rgb(var(--accent-rgb))]' : i < 3 && !br ? 'bg-accent-400/20 text-accent-300' : 'bg-white/5 text-slate-400')}>{i + 1}</span>
                   </td>
                   <td className="px-3 py-3">
-                    <Link to={`/personnel/${s.id}`} className="flex items-center gap-2 hover:text-gold-300">
+                    <Link to={`/personnel/${s.id}`} className="flex items-center gap-2 hover:text-accent-300">
                       <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={34} />
                       <div><div className="font-medium text-white">{s.prenom} {s.nom}</div><div className="text-xs text-slate-500">{s.formation}</div></div>
                     </Link>

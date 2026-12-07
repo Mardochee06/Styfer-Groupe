@@ -53,13 +53,13 @@ export default function Pointage() {
             <Card className="flex items-center justify-between gap-2 md:gap-4">
               <button onClick={() => setJour(addDays(d, -1))} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><ChevronLeft /></button>
               <div className="min-w-0 flex-1 text-center">
-                <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-wider text-slate-400"><CalendarDays className="h-4 w-4 text-gold-400" />{d === data.today ? "Aujourd'hui" : 'Archive'}</div>
+                <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-wider text-slate-400"><CalendarDays className="h-4 w-4 text-accent-400" />{d === data.today ? "Aujourd'hui" : 'Archive'}</div>
                 <div className="font-display text-lg font-semibold capitalize text-white">{fmtLong(d)}</div>
               </div>
               <button onClick={() => setJour(addDays(d, 1))} disabled={d >= data.today} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-30"><ChevronRight /></button>
             </Card>
             <Card className="flex flex-wrap items-center gap-4 md:gap-6">
-              <Ring value={done / data.lignes.length} size={64} stroke={6} color={C.cyan}><span className="text-xs font-bold text-white">{done}/{data.lignes.length}</span></Ring>
+              <Ring value={done / data.lignes.length} size={64} stroke={6} color={C.accent}><span className="text-xs font-bold text-white">{done}/{data.lignes.length}</span></Ring>
               <div className="grid flex-1 grid-cols-4 gap-2 md:flex md:flex-none md:gap-6">
                 {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((s) => (
                   <div key={s} className="min-w-0">
@@ -69,7 +69,7 @@ export default function Pointage() {
                 ))}
               </div>
               <div className="hidden flex-1 md:block" />
-              {canEdit && done < data.lignes.length && <Button variant="cyan" className="w-full justify-center md:w-auto" onClick={toutPresent}><CheckCheck className="h-4 w-4" /> Marquer les {data.lignes.length - done} restants présents</Button>}
+              {canEdit && done < data.lignes.length && <Button variant="secondary" className="w-full justify-center md:w-auto" onClick={toutPresent}><CheckCheck className="h-4 w-4" /> Marquer les {data.lignes.length - done} restants présents</Button>}
             </Card>
           </div>
 
@@ -87,7 +87,7 @@ export default function Pointage() {
                   <div className="glass divide-y divide-white/5">
                     {lignes.map((l, i) => (
                       <motion.div key={l.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }}
-                        className={clsx('flex flex-col gap-3 p-3 md:flex-row md:items-center', !l.statut && 'bg-gold-400/[0.03]')}>
+                        className={clsx('flex flex-col gap-3 p-3 md:flex-row md:items-center', !l.statut && 'bg-accent-400/[0.03]')}>
                         <div className="flex flex-1 items-center gap-3">
                           <Avatar prenom={l.prenom} nom={l.nom} brancheKey={l.branche} size={36} />
                           <div className="min-w-0">

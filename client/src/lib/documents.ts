@@ -109,14 +109,14 @@ export function buildDoc(code: string, p: any, ref: string, today: string): Doc 
 /** Génère un fichier Word (.docx) à partir du document rempli. */
 export async function toDocx(doc: Doc): Promise<Blob> {
   const logo = await fetch('/logo-styfer-light.png').then((r) => r.arrayBuffer());
-  const gold = 'B08532';
+  const accent = '1E3A8A'; // bleu nuit de la marque
   const navy = '0B1E3F';
   const children: (Paragraph | Table)[] = [
     new Paragraph({ children: [new ImageRun({ data: logo, type: 'png', transformation: { width: 190, height: 54 } })] }),
-    new Paragraph({ children: [new TextRun({ text: `Référence : ${doc.ref}     Date : ${doc.date}`, size: 18, color: '666666' })], spacing: { after: 300 }, border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: gold } } }),
+    new Paragraph({ children: [new TextRun({ text: `Référence : ${doc.ref}     Date : ${doc.date}`, size: 18, color: '666666' })], spacing: { after: 300 }, border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: accent } } }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 200 }, children: [new TextRun({ text: doc.titre, bold: true, size: 32, color: navy })] }),
   ];
-  if (doc.sousTitre) children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: doc.sousTitre, italics: true, color: gold })] }));
+  if (doc.sousTitre) children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: doc.sousTitre, italics: true, color: accent })] }));
   children.push(new Paragraph({ text: '' }));
   for (const b of doc.blocs) {
     if (b.t === 'h') children.push(new Paragraph({ spacing: { before: 200, after: 80 }, children: [new TextRun({ text: b.text, bold: true, color: navy })] }));

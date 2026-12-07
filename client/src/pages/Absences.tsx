@@ -11,8 +11,8 @@ import { C } from '../lib/theme';
 
 export const ABS_STATUT: Record<string, { label: string; color: string }> = {
   SOUMISE: { label: 'Soumise', get color() { return C.slate; } },
-  ANALYSE_RH: { label: 'Analyse RH', get color() { return C.gold; } },
-  AVIS_DAF: { label: 'Avis Finances', get color() { return C.cyan; } },
+  ANALYSE_RH: { label: 'Analyse RH', get color() { return C.accent; } },
+  AVIS_DAF: { label: 'Avis Finances', get color() { return C.accent; } },
   AVIS_FAVORABLE: { label: 'Avis favorable', get color() { return C.green; } },
   AVIS_DEFAVORABLE: { label: 'Avis défavorable', get color() { return C.orange; } },
   VALIDEE: { label: 'Validée', get color() { return C.green; } },
@@ -51,9 +51,9 @@ export default function Absences() {
     const r = user?.role;
     const btns: React.ReactNode[] = [];
     if (r === 'DRH' && a.statut === 'SOUMISE') btns.push(<Button key="an" variant="ghost" onClick={() => act(a, 'analyser', 'Demande prise en charge')}><ArrowRight className="h-4 w-4" /> Analyser</Button>);
-    if (r === 'DRH' && a.statut === 'ANALYSE_RH') btns.push(<Button key="tr" variant="cyan" onClick={() => act(a, 'transmettre_daf', 'Transmise à la Direction Finances')}><Send className="h-4 w-4" /> Avis Finances</Button>);
+    if (r === 'DRH' && a.statut === 'ANALYSE_RH') btns.push(<Button key="tr" variant="secondary" onClick={() => act(a, 'transmettre_daf', 'Transmise à la Direction Finances')}><Send className="h-4 w-4" /> Avis Finances</Button>);
     if (r === 'DAF' && a.statut === 'AVIS_DAF') {
-      btns.push(<Button key="af" variant="cyan" onClick={() => act(a, 'avis_favorable', 'Avis favorable transmis')}><ThumbsUp className="h-4 w-4" /> Favorable</Button>);
+      btns.push(<Button key="af" variant="secondary" onClick={() => act(a, 'avis_favorable', 'Avis favorable transmis')}><ThumbsUp className="h-4 w-4" /> Favorable</Button>);
       btns.push(<Button key="ad" variant="danger" onClick={() => act(a, 'avis_defavorable', 'Avis défavorable transmis')}><ThumbsDown className="h-4 w-4" /> Défavorable</Button>);
     }
     if (r === 'DRH' && ['SOUMISE', 'ANALYSE_RH', 'AVIS_FAVORABLE', 'AVIS_DEFAVORABLE'].includes(a.statut)) {
@@ -70,8 +70,8 @@ export default function Absences() {
       </PageHeader>
 
       {user?.role === 'DAF' && (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-cyan-400/30 bg-cyan-400/10 p-4 text-sm text-slate-200">
-          <Wallet className="h-5 w-5 text-cyan-400" /> Connecté en tant que <b className="text-white">DG Finances & Logistique</b> : vous donnez votre avis sur les demandes à l'étape 3.
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-accent-400/30 bg-accent-400/10 p-4 text-sm text-slate-200">
+          <Wallet className="h-5 w-5 text-accent-400" /> Connecté en tant que <b className="text-white">DG Finances & Logistique</b> : vous donnez votre avis sur les demandes à l'étape 3.
         </div>
       )}
 
@@ -92,7 +92,7 @@ export default function Absences() {
                   {items.map((a) => (
                     <motion.button layout key={a.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
                       onClick={() => setDetail(a)}
-                      className="block w-full rounded-xl border border-white/10 bg-ink-800/80 p-3 text-left transition hover:border-gold-400/40 hover:shadow-[0_0_24px_-8px_rgba(236,195,95,.5)]">
+                      className="block w-full rounded-xl border border-white/10 bg-ink-800/80 p-3 text-left transition hover:border-accent-400/40 hover:shadow-[0_0_24px_-8px_rgba(var(--accent-rgb),.5)]">
                       <div className="flex items-center gap-2">
                         <Avatar prenom={a.prenom} nom={a.nom} brancheKey={a.branche} size={30} />
                         <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-white">{a.prenom} {a.nom}</div><div className="text-[11px] text-slate-500">{a.type} · {a.jours} j</div></div>
@@ -101,7 +101,7 @@ export default function Absences() {
                       <div className="mt-2 flex flex-wrap gap-1">
                         <Badge color={ABS_STATUT[a.statut].color}>{ABS_STATUT[a.statut].label}</Badge>
                         {a.justificatif && <Badge color={C.slate}><Paperclip className="h-3 w-3" /> Justifiée</Badge>}
-                        {a.impact_finances && <Badge color={C.cyan}><Wallet className="h-3 w-3" /> Logistique</Badge>}
+                        {a.impact_finances && <Badge color={C.accent}><Wallet className="h-3 w-3" /> Logistique</Badge>}
                       </div>
                     </motion.button>
                   ))}

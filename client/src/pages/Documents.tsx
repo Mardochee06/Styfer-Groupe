@@ -69,8 +69,8 @@ export default function Documents() {
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5">
         {MODELES.map((m, i) => (
           <motion.button key={m.code} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => setCode(m.code)}
-            className={clsx('glass glass-hover p-4 text-left', code === m.code && 'border-gold-400/60 bg-gold-400/10 shadow-[0_0_30px_-10px_rgba(236,195,95,.8)]')}>
-            <FileSignature className={clsx('h-6 w-6', code === m.code ? 'text-gold-300' : 'text-slate-500')} />
+            className={clsx('glass glass-hover p-4 text-left', code === m.code && 'border-accent-400/60 bg-accent-400/10 shadow-[0_0_30px_-10px_rgba(var(--accent-rgb),.8)]')}>
+            <FileSignature className={clsx('h-6 w-6', code === m.code ? 'text-accent-300' : 'text-slate-500')} />
             <div className="mt-3 text-sm font-semibold text-white">{m.label}</div>
             <div className="text-[11px] text-slate-500">{m.desc}</div>
           </motion.button>
@@ -84,10 +84,10 @@ export default function Documents() {
             <div className="relative mb-3"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" placeholder="Rechercher…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
             <div className="max-h-[380px] space-y-1 overflow-y-auto pr-1">
               {eligibles.map((p) => (
-                <button key={p.id} onClick={() => setPid(p.id)} className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition', pid === p.id ? 'bg-gold-400/15 ring-1 ring-gold-400/40' : 'hover:bg-white/5')}>
+                <button key={p.id} onClick={() => setPid(p.id)} className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition', pid === p.id ? 'bg-accent-400/15 ring-1 ring-accent-400/40' : 'hover:bg-white/5')}>
                   <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={32} />
                   <div className="min-w-0 flex-1"><div className="truncate text-sm text-white">{p.prenom} {p.nom}</div><div className="truncate text-[11px] text-slate-500">{p.fonction}</div></div>
-                  {pid === p.id && <CheckCircle2 className="h-4 w-4 text-gold-400" />}
+                  {pid === p.id && <CheckCircle2 className="h-4 w-4 text-accent-400" />}
                 </button>
               ))}
             </div>
@@ -127,13 +127,13 @@ export default function Documents() {
 function Apercu({ doc }: { doc: Doc }) {
   return (
     <motion.div key={doc.titre + doc.ref} initial={{ opacity: 0, rotateX: 8, y: 20 }} animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: 0.5 }}
-      className="print-area mx-auto max-w-[800px] rounded-sm bg-[#fff] px-12 py-10 font-sans text-[13px] leading-relaxed text-[#1e293b] shadow-[0_30px_80px_-20px_rgba(0,0,0,.8),0_0_60px_-20px_rgba(236,195,95,.4)]">
-      <div className="flex items-end justify-between border-b-2 border-[#b08532] pb-3">
+      className="print-area mx-auto max-w-[800px] rounded-sm bg-[#fff] px-12 py-10 font-sans text-[13px] leading-relaxed text-[#1e293b] shadow-[0_30px_80px_-20px_rgba(0,0,0,.8),0_0_60px_-20px_rgba(var(--accent-rgb),.4)]">
+      <div className="flex items-end justify-between border-b-2 border-[#1e3a8a] pb-3">
         <img src="/logo-styfer-light.png" className="h-14" />
         <div className="text-right text-[11px] text-[#64748b]"><div>Brazzaville – République du Congo</div><div>Réf. <b className="text-[#334155]">{doc.ref}</b> · {doc.date}</div></div>
       </div>
       <h2 className="mt-8 text-center font-display text-2xl font-bold tracking-wide text-[#0b1e3f]">{doc.titre}</h2>
-      {doc.sousTitre && <div className="text-center text-sm italic text-[#b08532]">{doc.sousTitre}</div>}
+      {doc.sousTitre && <div className="text-center text-sm italic text-[#1e3a8a]">{doc.sousTitre}</div>}
       <div className="mt-6 space-y-3">
         {doc.blocs.map((b, i) =>
           b.t === 'h' ? <h4 key={i} className="pt-2 font-semibold text-[#0b1e3f]">{b.text}</h4>

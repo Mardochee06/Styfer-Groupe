@@ -57,9 +57,9 @@ export default function Personnel() {
                   <div className="flex items-start gap-3">
                     <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={48} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold text-white group-hover:text-gold-300">{p.prenom} {p.nom}</div>
+                      <div className="truncate font-semibold text-white group-hover:text-accent-300">{p.prenom} {p.nom}</div>
                       <div className="truncate text-xs text-slate-400">{p.fonction}</div>
-                      <div className="mt-2 flex flex-wrap gap-1.5"><BrancheBadge value={p.branche} /><Badge color={p.statut === 'Stagiaire' ? C.cyan : C.soft}>{p.statut}</Badge></div>
+                      <div className="mt-2 flex flex-wrap gap-1.5"><BrancheBadge value={p.branche} /><Badge color={p.statut === 'Stagiaire' ? C.accent : C.soft}>{p.statut}</Badge></div>
                     </div>
                     <Ring value={pct} size={44} stroke={4} color={pct === 1 ? C.green : C.amber}><span className="text-[10px] text-slate-200">{Math.round(pct * 100)}%</span></Ring>
                   </div>
@@ -109,7 +109,7 @@ export default function Personnel() {
 function Chip({ active, color, children, onClick }: { active: boolean; color?: string; children: React.ReactNode; onClick: () => void }) {
   return (
     <button onClick={onClick}
-      className={clsx('shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition lg:py-1', active ? 'border-gold-400/50 bg-gold-400/15 text-gold-200' : 'border-white/10 text-slate-400 hover:border-white/25 hover:text-slate-200')}
+      className={clsx('shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition lg:py-1', active ? 'border-accent-400/50 bg-accent-400/15 text-accent-200' : 'border-white/10 text-slate-400 hover:border-white/25 hover:text-slate-200')}
       style={active && color ? { borderColor: `${color}80`, background: `${color}22`, color } : undefined}>
       {children}
     </button>

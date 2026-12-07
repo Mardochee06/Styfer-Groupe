@@ -12,7 +12,7 @@ import { C } from '../lib/theme';
 const GROUPES = [
   { titre: 'En retard', test: (e: any) => !e.fait && e.jours < 0, get color() { return C.red; }, icon: AlertOctagon },
   { titre: 'Sous 7 jours', test: (e: any) => !e.fait && e.jours >= 0 && e.jours <= 7, get color() { return C.amber; }, icon: Clock },
-  { titre: 'Sous 30 jours', test: (e: any) => !e.fait && e.jours > 7 && e.jours <= 30, get color() { return C.cyan; }, icon: CalendarClock },
+  { titre: 'Sous 30 jours', test: (e: any) => !e.fait && e.jours > 7 && e.jours <= 30, get color() { return C.accent; }, icon: CalendarClock },
   { titre: 'Plus tard', test: (e: any) => !e.fait && e.jours > 30, get color() { return C.slate; }, icon: CalendarClock },
   { titre: 'Traitées', test: (e: any) => e.fait, get color() { return C.green; }, icon: CalendarCheck },
 ];
@@ -53,7 +53,7 @@ export default function Echeances() {
                 {items.map((e) => (
                   <div key={e.id} className="flex items-center gap-3 p-3">
                     <button onClick={() => toggle(e)} className="shrink-0 self-start pt-1.5 md:self-center md:pt-0" aria-label={e.fait ? 'Rouvrir' : 'Marquer comme traitée'}>
-                      {e.fait ? <CheckCircle2 className="h-6 w-6 text-emerald-400" /> : <Circle className="h-6 w-6 text-slate-600 hover:text-gold-400" />}
+                      {e.fait ? <CheckCircle2 className="h-6 w-6 text-emerald-400" /> : <Circle className="h-6 w-6 text-slate-600 hover:text-accent-400" />}
                     </button>
                     <div className="min-w-0 flex-1 md:flex md:items-center md:gap-3">
                       <Link to={`/personnel/${e.personne_id}`} className="flex min-w-0 flex-1 items-center gap-3">
