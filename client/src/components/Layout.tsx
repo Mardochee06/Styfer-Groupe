@@ -35,7 +35,7 @@ export default function Layout() {
     <div className="flex h-full flex-col">
       <div className="px-5 pb-6 pt-6">
         <img src={isLight() ? '/logo-styfer-light.png' : '/logo-styfer.png'} alt="STYFER GROUPE" className="h-12 w-auto" />
-        <div className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-gold-400/80">
+        <div className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-400">
           <span className="h-px flex-1 bg-gradient-to-r from-gold-400/60 to-transparent" /> Plateforme RH
         </div>
       </div>
@@ -95,9 +95,9 @@ export default function Layout() {
           <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="h-8 lg:hidden" />
           <div className="flex-1" />
           {meta && (
-            <div className="hidden items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1.5 text-xs text-cyan-200 sm:flex">
+            <div className="hidden items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1.5 text-xs text-slate-300 sm:flex">
               <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400" /></span>
-              <CalendarDays className="h-3.5 w-3.5" /> Simulation au <b className="font-semibold capitalize">{fmtLong(meta.today)}</b>
+              <CalendarDays className="h-3.5 w-3.5 text-cyan-400" /> Simulation au <b className="font-semibold capitalize text-white">{fmtLong(meta.today)}</b>
             </div>
           )}
           <ThemeToggle />

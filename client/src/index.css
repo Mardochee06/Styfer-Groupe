@@ -47,7 +47,6 @@ body {
 .glass-hover { @apply transition duration-300 hover:border-gold-400/40 hover:bg-white/[0.06]; }
 .neon-gold { text-shadow: 0 0 18px rgba(236,195,95,.55); }
 .neon-cyan { text-shadow: 0 0 18px rgba(34,211,238,.55); }
-.text-gradient { @apply bg-gradient-to-r from-gold-300 via-gold-400 to-neon-cyan bg-clip-text text-transparent; }
 
 .input {
   @apply w-full rounded-xl border border-white/10 bg-ink-800/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-gold-400/60 focus:ring-2 focus:ring-gold-400/20;
@@ -77,23 +76,28 @@ select.input option { @apply bg-ink-800; }
   @page { size: A4; margin: 14mm; }
 }
 
+/* Thème sombre : textes secondaires un peu plus lisibles */
+html:not(.light) {
+  --color-slate-500: #7d8ba1;
+}
+
 /* ============ THÈME CLAIR ============
-   Les utilitaires Tailwind lisent des variables CSS : on les redéfinit pour le thème clair
-   (ivoire + bleu nuit STYFER + or profond). */
+   Blanc pur, textes bleu nuit, gris neutres, accents de la marque.
+   Les utilitaires Tailwind lisent des variables CSS : on les redéfinit sous html.light. */
 html.light {
   color-scheme: light;
-  --color-white: #0b1e3f;
-  --color-slate-100: #0f1f3d;
-  --color-slate-200: #1b2b4b;
-  --color-slate-300: #2c3d5e;
-  --color-slate-400: #4f5f7a;
-  --color-slate-500: #66758d;
-  --color-slate-600: #8b97ab;
-  --color-slate-700: #b9c1cf;
-  --color-ink-950: #e8e3d7;
-  --color-ink-900: #f6f3ec;
-  --color-ink-800: #ffffff;
-  --color-ink-700: #fffdf8;
+  --color-white: #0b1e3f;          /* texte principal : bleu nuit STYFER */
+  --color-slate-100: #111827;
+  --color-slate-200: #1f2937;
+  --color-slate-300: #374151;
+  --color-slate-400: #4b5563;
+  --color-slate-500: #6b7280;
+  --color-slate-600: #9ca3af;
+  --color-slate-700: #d1d5db;
+  --color-ink-950: #0b1220;        /* voile des fenêtres modales */
+  --color-ink-900: #ffffff;        /* fond principal */
+  --color-ink-800: #ffffff;        /* champs, fenêtres */
+  --color-ink-700: #ffffff;
   --color-gold-100: #5c3f0a;
   --color-gold-200: #6e4c0d;
   --color-gold-300: #8a6113;
@@ -115,18 +119,16 @@ html.light {
   --color-blue-300: #1d4ed8;
 }
 html.light body {
-  background-image:
-    radial-gradient(1200px 600px at 10% -10%, rgba(183,121,31,.12), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(8,145,178,.08), transparent 60%),
-    radial-gradient(800px 600px at 50% 120%, rgba(124,58,237,.06), transparent 60%);
+  background: #ffffff;
+  background-image: none;
 }
-html.light .grid-bg {
-  background-image: linear-gradient(rgba(11,30,63,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(11,30,63,.05) 1px, transparent 1px);
-}
+html.light .grid-bg { background-image: none; }
+/* Halos lumineux décoratifs : très atténués en clair pour éviter toute dominante colorée */
+html.light [class*="blur-["], html.light .blur-3xl, html.light .blur-2xl { opacity: 0.12 !important; }
 html.light .glass {
-  background-color: rgba(255,255,255,.72);
-  border-color: rgba(11,30,63,.08);
-  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 18px 40px -24px rgba(11,30,63,.35);
+  background-color: #ffffff;
+  border-color: #e5e7eb;
+  box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -16px rgba(16,24,40,.12);
 }
 html.light .neon-gold, html.light .neon-cyan { text-shadow: none; }
 html.light input, html.light select, html.light textarea { color-scheme: light; }

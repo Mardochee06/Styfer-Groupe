@@ -37,7 +37,7 @@ const Ctx = createContext<{ theme: Theme; toggle: () => void }>({ theme: current
 function apply(t: Theme) {
   document.documentElement.classList.toggle('light', t === 'light');
   document.documentElement.classList.toggle('dark', t === 'dark');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f6f3ec' : '#050b1a');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#ffffff' : '#050b1a');
 }
 apply(current);
 

@@ -97,7 +97,7 @@ export default function Documents() {
             <div className="max-h-72 space-y-2 overflow-y-auto">
               {historique?.map((d) => (
                 <div key={d.id} className="rounded-xl border border-white/5 p-2.5 text-xs">
-                  <div className="flex items-center justify-between"><span className="font-mono text-gold-300">{d.ref}</span><span className="text-slate-500">{fmtDate(d.created_at.slice(0, 10))}</span></div>
+                  <div className="flex items-center justify-between"><span className="font-mono text-slate-300">{d.ref}</span><span className="text-slate-500">{fmtDate(d.created_at.slice(0, 10))}</span></div>
                   <div className="mt-1 flex items-center justify-between text-slate-300"><span>{d.modele} · {d.prenom} {d.nom}</span>{d.branche && <BrancheBadge value={d.branche} />}</div>
                 </div>
               ))}

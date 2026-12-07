@@ -70,8 +70,8 @@ export default function Absences() {
       </PageHeader>
 
       {user?.role === 'DAF' && (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-cyan-400/30 bg-cyan-400/10 p-4 text-sm text-cyan-100">
-          <Wallet className="h-5 w-5" /> Connecté en tant que <b>DG Finances & Logistique</b> : vous donnez votre avis sur les demandes à l'étape 3.
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-cyan-400/30 bg-cyan-400/10 p-4 text-sm text-slate-200">
+          <Wallet className="h-5 w-5 text-cyan-400" /> Connecté en tant que <b className="text-white">DG Finances & Logistique</b> : vous donnez votre avis sur les demandes à l'étape 3.
         </div>
       )}
 

@@ -46,7 +46,7 @@ export default function Dossier() {
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
           <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={88} />
           <div className="flex-1">
-            <div className="font-mono text-xs tracking-wider text-gold-400">{p.ref}</div>
+            <div className="font-mono text-xs tracking-wider text-slate-400">{p.ref}</div>
             <h1 className="font-display text-3xl font-bold text-white">{p.prenom} {p.nom}</h1>
             <div className="mt-1 text-slate-300">{p.fonction}</div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -139,7 +139,7 @@ export default function Dossier() {
                       <div className="mt-1 text-slate-200">« {e.commentaire} »</div>
                     </div>
                   ))}
-                  {p.decision && <div className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-sm text-gold-100">Proposition : <b>{p.decision.proposition}</b>{p.decision.poste_propose && ` · ${p.decision.poste_propose}`}</div>}
+                  {p.decision && <div className="rounded-xl border border-gold-400/30 bg-white/[0.03] p-3 text-sm text-slate-200">Proposition : <b className="text-white">{p.decision.proposition}</b>{p.decision.poste_propose && ` · ${p.decision.poste_propose}`}</div>}
                 </div>
               </div>
             ) : <Empty>Aucune évaluation enregistrée.</Empty>}

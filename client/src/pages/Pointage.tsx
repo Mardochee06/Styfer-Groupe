@@ -53,7 +53,7 @@ export default function Pointage() {
             <Card className="flex items-center gap-4">
               <button onClick={() => setJour(addDays(d, -1))} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><ChevronLeft /></button>
               <div className="text-center">
-                <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-wider text-gold-400"><CalendarDays className="h-4 w-4" />{d === data.today ? "Aujourd'hui" : 'Archive'}</div>
+                <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-wider text-slate-400"><CalendarDays className="h-4 w-4 text-gold-400" />{d === data.today ? "Aujourd'hui" : 'Archive'}</div>
                 <div className="font-display text-lg font-semibold capitalize text-white">{fmtLong(d)}</div>
               </div>
               <button onClick={() => setJour(addDays(d, 1))} disabled={d >= data.today} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 disabled:opacity-30"><ChevronRight /></button>

@@ -65,11 +65,11 @@ export default function Dashboard() {
         </div>
         <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} className="pointer-events-none absolute right-16 top-1/2 hidden h-24 -translate-y-1/2 opacity-90 md:block" />
         <div className="relative max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-gold-400"><Sparkles className="h-4 w-4" /> Tableau de bord RH · calcul automatique</div>
-          <h1 className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">Bonjour, <span className="text-gradient">{user?.nom}</span></h1>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-gold-400" /> Tableau de bord RH · calcul automatique</div>
+          <h1 className="mt-2 font-display text-3xl font-bold text-white md:text-4xl">Bonjour, {user?.nom}</h1>
           <p className="mt-2 text-slate-300">
             Nous sommes le <span className="capitalize">{fmtLong(data.today)}</span>. <b className="text-white">{k.effectif} personnes</b> suivies dans les 4 branches,{' '}
-            <b className="text-gold-300">{k.absencesEnAttente} demandes</b> d'absence à traiter et <b className="text-neon-cyan">{k.echeances30} échéances</b> dans les 30 jours.
+            <b className="text-white">{k.absencesEnAttente} demandes</b> d'absence à traiter et <b className="text-white">{k.echeances30} échéances</b> dans les 30 jours.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link to="/pointage" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 px-4 py-2 text-sm font-semibold text-ink-900 shadow-[0_0_24px_-4px_rgba(236,195,95,.7)]"><ClipboardCheck className="h-4 w-4" /> Pointage du jour</Link>
@@ -158,7 +158,7 @@ export default function Dashboard() {
                 </div>
               ))}
               <div className="flex items-center gap-2 border-t border-white/10 pt-2 text-sm">
-                <span className="h-2 w-2 rounded-full bg-slate-600" /><span className="flex-1 text-slate-400">Non pointés</span><span className="font-semibold text-gold-300">{k.effectif - pointes}</span>
+                <span className="h-2 w-2 rounded-full bg-slate-600" /><span className="flex-1 text-slate-400">Non pointés</span><span className="font-semibold text-white">{k.effectif - pointes}</span>
               </div>
             </div>
           </div>
@@ -247,7 +247,7 @@ export default function Dashboard() {
             ))}
           </div>
           <div className="my-4 flex items-center gap-2 text-xs text-slate-500"><span className="h-px flex-1 bg-white/10" /> remplacés par <span className="h-px flex-1 bg-white/10" /></div>
-          <div className="rounded-xl border border-gold-400/30 bg-gold-400/10 p-3 text-sm text-gold-100">
+          <div className="rounded-xl border border-gold-400/30 bg-white/[0.03] p-3 text-sm text-slate-200">
             <b>Une seule fiche par personne</b>, saisie une fois, visible partout. Les indicateurs se calculent seuls, en temps réel.
           </div>
         </Card>

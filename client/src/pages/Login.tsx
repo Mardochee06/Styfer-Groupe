@@ -48,7 +48,7 @@ export default function Login() {
           </motion.div>
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
             className="relative font-display text-6xl font-bold leading-[1.05] tracking-tight text-white">
-            Construire aujourd'hui,<br /><span className="text-gradient">réussir demain.</span>
+            Construire aujourd'hui,<br />réussir demain<span className="text-gold-400">.</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="mt-6 max-w-lg text-lg text-slate-400">
             Une seule plateforme pour piloter le personnel des quatre branches : registre, dossiers, présences, stage 2027 et documents RH.
@@ -72,7 +72,7 @@ export default function Login() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
           className="glass w-full max-w-md border-gold-400/20 p-8 shadow-[0_0_80px_-20px_rgba(236,195,95,.35)]">
           <img src={isLight() ? '/logo-styfer-light.png' : '/logo-styfer.png'} className="mx-auto mb-6 h-14 lg:hidden" />
-          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-gold-400"><Sparkles className="h-4 w-4" /> Espace direction</div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-gold-400" /> Espace direction</div>
           <h2 className="font-display text-3xl font-bold text-white">Connexion</h2>
           <p className="mt-1 text-sm text-slate-400">Choisissez un profil de démonstration ou saisissez vos identifiants.</p>
 
@@ -97,7 +97,7 @@ export default function Login() {
             {error && <p className="text-sm text-red-400">{error}</p>}
             <Button className="w-full py-2.5" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
           </form>
-          <p className="mt-4 text-center text-xs text-slate-500">Mot de passe de démo : <code className="text-gold-300">styfer2027</code></p>
+          <p className="mt-4 text-center text-xs text-slate-500">Mot de passe de démo : <code className="font-mono text-white">styfer2027</code></p>
         </motion.div>
       </div>
     </div>
