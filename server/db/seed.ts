@@ -7,6 +7,7 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
+import { seedSuivis } from './suivis.js';
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL?.includes('sslmode=require') ? { rejectUnauthorized: false } : undefined });
 const force = process.argv.includes('--force');
@@ -14,10 +15,13 @@ const force = process.argv.includes('--force');
 const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM personnes');
 if (n > 0 && !force) {
   console.log(`ℹ La base contient déjà ${n} personnes : seed ignoré (utilisez --force pour recharger).`);
+  // Données ajoutées après la mise en ligne : chargées une seule fois si la table est vide
+  const { rows: [{ k }] } = await pool.query('SELECT count(*)::int AS k FROM suivis_hebdo');
+  if (!k) console.log(`✔ ${await seedSuivis(pool)} fiches de suivi hebdomadaire ajoutées.`);
   await pool.end();
   process.exit(0);
 }
-await pool.query('TRUNCATE journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
+await pool.query('TRUNCATE suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
 
 // PRNG déterministe pour des données stables d'un chargement à l'autre
 let s = 20270920;
@@ -213,5 +217,6 @@ const journal = [
 ];
 for (const [d, m, t] of journal) await pool.query('INSERT INTO journal (domaine, message, auteur, created_at) VALUES ($1,$2,$3,$4)', [d, m, 'Direction RH', t + 'T09:00:00Z']);
 
+await seedSuivis(pool);
 console.log(`✔ Seed terminé : ${all.length} personnes, ${values.length} pointages, ${abs.length} absences.`);
 await pool.end();

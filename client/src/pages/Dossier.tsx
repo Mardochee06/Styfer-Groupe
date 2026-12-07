@@ -1,8 +1,9 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { ArrowLeft, BadgeCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Historique } from '../components/SuiviHebdo';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Empty, Loader, Ring, chartTooltip } from '../components/ui';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -147,6 +148,8 @@ export default function Dossier() {
           </Card>
         )}
 
+        {stagiaire && <SuiviCard id={p.id} />}
+
         {/* Échéances */}
         <Card delay={0.25}>
           <CardTitle icon={<CalendarClock className="h-4 w-4" />}>Échéances</CardTitle>
@@ -204,5 +207,18 @@ function Row({ icon, k, v }: { icon?: React.ReactNode; k: string; v?: string | n
       <dt className="w-28 shrink-0 text-slate-500">{k}</dt>
       <dd className="flex-1 text-slate-200">{v || '—'}</dd>
     </div>
+  );
+}
+
+/** Fiches de suivi hebdomadaire du stagiaire ; la saisie se fait depuis la page Stage. */
+function SuiviCard({ id }: { id: number }) {
+  const { data } = useApi<any[]>(`/stage/suivis/${id}`);
+  return (
+    <Card delay={0.22} className="xl:col-span-2">
+      <CardTitle icon={<CalendarCheck className="h-4 w-4" />} action={<Link to="/stage" className="whitespace-nowrap text-xs text-slate-400 hover:text-white">Saisir sur la page Stage</Link>}>
+        Suivi hebdomadaire
+      </CardTitle>
+      {data ? <Historique fiches={data} limite={3} /> : null}
+    </Card>
   );
 }

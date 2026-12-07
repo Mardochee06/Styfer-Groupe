@@ -6,7 +6,7 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   const t = today();
-  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois] = await Promise.all([
+  const [effBranche, effStatut, pres30, presJour, echeances, absAttente, incomplets, evals, journal, stagiairesCount, docsMois, suivisManquants] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1,2`),
     q(`SELECT statut, count(*)::int n FROM personnes WHERE situation <> 'Sorti' GROUP BY 1`),
     // taux de présence par jour sur les 30 derniers jours ouvrés
@@ -26,6 +26,10 @@ r.get('/', async (req, res) => {
     q(`SELECT * FROM journal ORDER BY created_at DESC LIMIT 6`),
     q(`SELECT count(*)::int n FROM personnes WHERE statut = 'Stagiaire'`),
     q(`SELECT count(*)::int n FROM documents`),
+    // Fiches de suivi de la semaine écoulée non reçues (pendant le stage uniquement)
+    q(`SELECT count(*)::int n FROM personnes p
+       WHERE p.statut = 'Stagiaire' AND p.situation <> 'Sorti' AND $1::date BETWEEN '2027-07-12' AND '2027-10-03'
+         AND NOT EXISTS (SELECT 1 FROM suivis_hebdo s WHERE s.personne_id = p.id AND s.semaine = date_trunc('week', $1::date)::date - 7)`, [t]),
   ]);
 
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
@@ -57,6 +61,8 @@ r.get('/', async (req, res) => {
     aFaire.push({ cle: 'pointage', titre: 'Personnes non pointées', detail: 'Fiche de présence du jour', n: actifsCount(effStatut) - pointesJour, lien: '/pointage' });
   if (role === 'DRH' && stagiairesCount[0].n - evals.length > 0)
     aFaire.push({ cle: 'evaluations', titre: 'Évaluations finales manquantes', detail: 'Grille pondérée 8.3', n: stagiairesCount[0].n - evals.length, lien: '/stage' });
+  if (role !== 'DAF' && suivisManquants[0].n)
+    aFaire.push({ cle: 'suivis', titre: suivisManquants[0].n > 1 ? 'Fiches de suivi à saisir' : 'Fiche de suivi à saisir', detail: 'Semaine écoulée · tuteurs de stage', n: suivisManquants[0].n, lien: '/stage?suivi=manquants' });
   if (role !== 'DAF' && incomplets.length) aFaire.push({ cle: 'dossiers', titre: 'Dossiers incomplets', detail: 'Pièces à réclamer', n: incomplets.length, lien: '/personnel' });
 
   const actifs = effStatut.reduce((s, x) => s + x.n, 0);

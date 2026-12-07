@@ -7,12 +7,15 @@ import { CRITERES, scorePondere } from '../scoring.js';
 const r = Router();
 
 r.get('/', async (_req, res) => {
-  const [stagiaires, evals, decisions, pres] = await Promise.all([
+  const t = today();
+  const due = semaineDue(t);
+  const [stagiaires, evals, decisions, pres, suivis] = await Promise.all([
     q(`SELECT p.*, e.nom AS tuteur_nom, e.prenom AS tuteur_prenom FROM personnes p LEFT JOIN personnes e ON e.id = p.encadreur_id WHERE p.statut = 'Stagiaire' ORDER BY p.branche, p.nom`),
     q(`SELECT ev.* FROM evaluations ev JOIN personnes p ON p.id = ev.personne_id WHERE p.statut = 'Stagiaire'`),
     q(`SELECT * FROM decisions`),
     q(`SELECT personne_id, round(100.0 * count(*) FILTER (WHERE statut IN ('PRESENT','RETARD')) / nullif(count(*),0), 1)::float AS taux
        FROM presences GROUP BY personne_id`),
+    q(`SELECT personne_id, semaine, appreciation FROM suivis_hebdo ORDER BY semaine`),
   ]);
   const list = stagiaires.map((s) => {
     const inter = evals.find((e) => e.personne_id === s.id && e.type === 'INTERMEDIAIRE');
@@ -23,10 +26,13 @@ r.get('/', async (_req, res) => {
       finale: finale ? { ...finale, score: scorePondere(finale) } : null,
       decision: decisions.find((d) => d.personne_id === s.id) ?? null,
       assiduite: pres.find((p) => p.personne_id === s.id)?.taux ?? null,
+      suivis: suivis.filter((x) => x.personne_id === s.id).map(({ semaine, appreciation }) => ({ semaine, appreciation })),
     };
   });
   res.json({
-    today: today(),
+    today: t,
+    semaineDue: due,
+    semaines: semainesDuStage(due),
     criteres: CRITERES,
     calendrier: [
       { phase: 'Accueil et formation générale', debut: '2027-07-01', fin: '2027-07-16' },
@@ -38,6 +44,47 @@ r.get('/', async (_req, res) => {
     ],
     stagiaires: list,
   });
+});
+
+/** Lundi de la dernière semaine écoulée : c'est la fiche attendue du tuteur. */
+function semaineDue(t: string) {
+  const d = new Date(`${t}T00:00:00Z`);
+  const lundi = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000 - 7 * 86400000);
+  return lundi.toISOString().slice(0, 10);
+}
+/** Lundis du stage, du 5 juillet à la semaine attendue (au plus tard fin septembre). */
+function semainesDuStage(due: string) {
+  const out: string[] = [];
+  for (let d = new Date('2027-07-05T00:00:00Z'); d.toISOString().slice(0, 10) <= due && d <= new Date('2027-09-27T00:00:00Z'); d = new Date(d.getTime() + 7 * 86400000)) out.push(d.toISOString().slice(0, 10));
+  return out;
+}
+
+/** Fiches de suivi hebdomadaire d'un stagiaire (guide missions RH 3.11 C). */
+r.get('/suivis/:personneId', async (req, res) => {
+  res.json(await q('SELECT * FROM suivis_hebdo WHERE personne_id = $1 ORDER BY semaine DESC', [req.params.personneId]));
+});
+
+const texte = z.string().trim().max(2000).optional().nullable();
+const Suivi = z.object({
+  personne_id: z.number(), semaine: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  appreciation: z.enum(['BONNE', 'CORRECTE', 'DIFFICILE']),
+  activites: texte, competences: texte, points_positifs: texte, difficultes: texte, objectifs: texte,
+});
+
+/** Saisie (ou correction) de la fiche d'une semaine, à partir de la fiche papier du tuteur. */
+r.put('/suivis', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
+  const d = Suivi.parse(req.body);
+  const p = await one(`SELECT p.nom, p.prenom, e.prenom || ' ' || e.nom AS tuteur FROM personnes p LEFT JOIN personnes e ON e.id = p.encadreur_id WHERE p.id = $1 AND p.statut = 'Stagiaire'`, [d.personne_id]);
+  if (!p) return res.status(404).json({ error: 'Stagiaire introuvable' });
+  const row = await one(
+    `INSERT INTO suivis_hebdo (personne_id, semaine, appreciation, activites, competences, points_positifs, difficultes, objectifs, tuteur, saisi_par, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::date + now()::time)
+     ON CONFLICT (personne_id, semaine) DO UPDATE SET appreciation = $3, activites = $4, competences = $5, points_positifs = $6,
+       difficultes = $7, objectifs = $8, saisi_par = $10 RETURNING *`,
+    [d.personne_id, d.semaine, d.appreciation, d.activites || null, d.competences || null, d.points_positifs || null, d.difficultes || null, d.objectifs || null, p.tuteur, req.user.nom, today()]);
+  const [a, m, j] = d.semaine.split('-');
+  await journal('Stage', `Suivi hebdomadaire du ${j}/${m}/${a} enregistré : ${p.prenom} ${p.nom}${d.appreciation === 'DIFFICILE' ? ' (semaine difficile)' : ''}`, req.user.nom);
+  res.json(row);
 });
 
 const note = z.coerce.number().min(0).max(20);

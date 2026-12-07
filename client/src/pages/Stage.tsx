@@ -1,13 +1,14 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { Award, CheckCircle2, ClipboardPen, GraduationCap, Medal, ThumbsDown, ThumbsUp, TrendingDown, TrendingUp, Users } from 'lucide-react';
-import { Fragment, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Award, CalendarCheck, CheckCircle2, ClipboardPen, GraduationCap, Medal, ThumbsDown, ThumbsUp, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer } from 'recharts';
-import { Avatar, Badge, BrancheBadge, Button, Card, Counter, Loader, Modal, PageHeader } from '../components/ui';
+import { Frise, Legende, SuiviPanel } from '../components/SuiviHebdo';
+import { Avatar, Badge, BrancheBadge, Button, Card, CardTitle, Counter, Loader, Modal, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { BRANCHES, BRANCH_KEYS, fmtShort } from '../lib/constants';
+import { BRANCHES, BRANCH_KEYS, fmtDate, fmtShort } from '../lib/constants';
 import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
 import { C, isLight } from '../lib/theme';
@@ -25,6 +26,13 @@ export default function Stage() {
   const [br, setBr] = useState<string | null>(null);
   const [evalFor, setEvalFor] = useState<any | null>(null);
   const [decFor, setDecFor] = useState<any | null>(null);
+  const [suiviFor, setSuiviFor] = useState<any | null>(null);
+  const [params] = useSearchParams();
+  const suiviRef = useRef<HTMLDivElement>(null);
+  // Depuis « À traiter aujourd'hui » : amener la carte des fiches manquantes à l'écran
+  useEffect(() => {
+    if (data && params.get('suivi') === 'manquants') setTimeout(() => suiviRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+  }, [!!data]); // eslint-disable-line
 
   const list = useMemo(() => {
     if (!data) return [];
@@ -42,6 +50,11 @@ export default function Stage() {
   const debut = new Date(data.calendrier[0].debut).getTime();
   const fin = new Date(data.calendrier.at(-1).fin).getTime();
   const progress = Math.min(1, Math.max(0, (t - debut) / (fin - debut)));
+
+  const recue = (s: any) => s.suivis.some((x: any) => x.semaine === data.semaineDue);
+  const manquants = st.filter((s: any) => !recue(s) && s.situation !== 'Sorti');
+  const stageEnCours = data.semaines.length > 0 && data.semaineDue <= '2027-09-27';
+  const canSaisir = user?.role === 'DRH' || user?.role === 'SECRETARIAT';
 
   const nEvalues = list.filter((s: any) => s.finale).length;
   // Pastille de rang : seuls les stagiaires évalués sont classés
@@ -140,6 +153,37 @@ export default function Stage() {
         ))}
       </div>
 
+      {stageEnCours && (
+        <div ref={suiviRef} className="mb-6 scroll-mt-20">
+        <Card>
+          <CardTitle icon={<CalendarCheck className="h-4 w-4" />} action={<span className="whitespace-nowrap text-xs text-slate-400"><b className="font-display text-base text-white">{st.length - manquants.length}</b> / {st.length} reçues</span>}>
+            Suivi hebdomadaire · semaine du {fmtDate(data.semaineDue)}
+          </CardTitle>
+          <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <motion.div initial={{ width: 0 }} animate={{ width: `${((st.length - manquants.length) / Math.max(1, st.length)) * 100}%` }} transition={{ duration: 1 }} className="h-full rounded-full bg-accent-500" />
+          </div>
+          {manquants.length ? (
+            <>
+              <div className="mb-2 text-xs text-slate-400">{manquants.length > 1 ? `${manquants.length} fiches à réclamer aux tuteurs puis à saisir :` : 'Une fiche à réclamer au tuteur puis à saisir :'}</div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {manquants.map((s: any) => (
+                  <button key={s.id} onClick={() => setSuiviFor(s)} className="flex items-center gap-3 rounded-xl border border-amber-400/25 bg-amber-400/5 p-2.5 text-left transition hover:border-amber-400/50">
+                    <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={32} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm leading-tight text-white">{s.prenom} {s.nom}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-500">Tuteur : {s.tuteur_prenom} {s.tuteur_nom}</div>
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-accent-400">{canSaisir ? 'Saisir' : 'Voir'}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : <div className="text-sm text-slate-400">Toutes les fiches de la semaine sont reçues.</div>}
+          <div className="mt-4 border-t border-white/5 pt-3"><Legende /></div>
+        </Card>
+        </div>
+      )}
+
       <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         <button onClick={() => setBr(null)} className={clsx('shrink-0 rounded-full border px-3 py-1 text-xs', !br ? 'border-accent-400/50 bg-accent-400/15 text-accent-200' : 'border-white/10 text-slate-400')}>Toutes les branches</button>
         {BRANCH_KEYS.filter((b) => b !== 'DIRECTION').map((b) => (
@@ -169,6 +213,7 @@ export default function Stage() {
               <span>Assiduité {s.assiduite != null ? String(s.assiduite).replace('.', ',') : '—'} %</span>
               {s.intermediaire && <span>Interm. {s.intermediaire.score.toFixed(1).replace('.', ',')}</span>}
             </div>
+            <div className="mt-2 flex items-center gap-2 pl-10 text-xs text-slate-500">Suivi <Frise semaines={data.semaines} suivis={s.suivis} onClick={() => setSuiviFor(s)} /></div>
             {(s.decision || user?.role === 'DRH' || user?.role === 'DAF') && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pl-10 pt-3">
                 <div>{decisionInfo(s)}</div>
@@ -203,7 +248,10 @@ export default function Stage() {
                     </Link>
                   </td>
                   <td className="px-3 py-3"><BrancheBadge value={s.branche} /><div className="mt-1 whitespace-nowrap text-xs text-slate-500">{s.tuteur_prenom} {s.tuteur_nom}</div></td>
-                  <td className="whitespace-nowrap px-3 py-3 text-slate-300">{s.assiduite != null ? String(s.assiduite).replace('.', ',') : '—'} %</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-slate-300">
+                    {s.assiduite != null ? String(s.assiduite).replace('.', ',') : '—'} %
+                    <div><Frise compact semaines={data.semaines} suivis={s.suivis} onClick={() => setSuiviFor(s)} /></div>
+                  </td>
                   <td className="px-3 py-3"><ScoreBar v={s.intermediaire?.score ?? null} /></td>
                   <td className="px-3 py-3">
                     {s.finale ? <ScoreBar v={s.finale.score} /> : <Badge color={C.amber}>À évaluer</Badge>}
@@ -229,6 +277,9 @@ export default function Stage() {
 
       <Modal open={!!evalFor} onClose={() => setEvalFor(null)} title={evalFor ? `Évaluer ${evalFor.prenom} ${evalFor.nom}` : ''} wide>
         {evalFor && <Evaluation s={evalFor} criteres={data.criteres} onDone={() => { setEvalFor(null); reload(); }} />}
+      </Modal>
+      <Modal open={!!suiviFor} onClose={() => setSuiviFor(null)} title={suiviFor ? `Suivi hebdomadaire · ${suiviFor.prenom} ${suiviFor.nom}` : ''} wide>
+        {suiviFor && <SuiviPanel s={suiviFor} semaines={data.semaines} canEdit={canSaisir} onSaved={reload} />}
       </Modal>
       <Modal open={!!decFor} onClose={() => setDecFor(null)} title={decFor ? `Proposition pour ${decFor.prenom} ${decFor.nom}` : ''}>
         {decFor && <Decision s={decFor} onDone={() => { setDecFor(null); reload(); }} />}

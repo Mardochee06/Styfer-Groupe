@@ -16,4 +16,7 @@ if (rows[0].t && !force) {
   await pool.query(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
   console.log('✔ Schéma créé');
 }
+// Migrations idempotentes (CREATE … IF NOT EXISTS) : jouées à chaque déploiement
+await pool.query(readFileSync(new URL('./migrations.sql', import.meta.url), 'utf8'));
+console.log('✔ Migrations appliquées');
 await pool.end();
