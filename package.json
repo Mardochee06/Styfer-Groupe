@@ -3,7 +3,7 @@
   "private": true,
   "description": "STYFER GROUPE · Plateforme RH (démo)",
   "scripts": {
-    "install:all": "npm install --prefix server && npm install --prefix client",
+    "install:all": "cd server && npm install && cd ../client && npm install",
     "db:reset": "npm run db:reset --prefix server",
     "dev": "concurrently -n api,web -c yellow,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "build": "npm run build --prefix server && npm run build --prefix client"
