@@ -175,7 +175,7 @@ export default function Dashboard() {
 
         {/* Répartition par branche */}
         <Card delay={0.25}>
-          <CardTitle icon={<Users className="h-4 w-4" />}>Effectif par branche</CardTitle>
+          <CardTitle icon={<Users className="h-4 w-4" />} action={<Link to="/branches" className="text-xs text-slate-400 hover:text-white">Par branche</Link>}>Effectif par branche</CardTitle>
           <div className="relative h-48">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>

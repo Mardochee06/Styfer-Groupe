@@ -97,4 +97,6 @@ Dernière étape terminée : **espace client, étape 2 (réservations et command
 
 - Notifications WhatsApp : page « Messages clients » (`/messages`) ; messages préparés aux événements et rappels planifiés (veille et jour des rendez-vous, échéances à J-3, J, J+1, J+7). Envoi en un geste par l'équipe (wa.me) tant que l'API WhatsApp Business n'est pas configurée (variables `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`, voir README).
 
-Prochaine étape : à décider avec la direction (idées : vrais contenus et tarifs, tableau de bord par branche, module Finances & Logistique interne ; compte Meta WhatsApp Business pour l'envoi automatique).
+- Tableau de bord par branche : page « Branches » (`/branches`, `?b=IMMOBILIER`…) : vue d'ensemble comparée (effectif salariés/stagiaires, présence 30 jours, tableau comparatif), puis détail par branche : personnel et présence (série hebdomadaire, aujourd'hui, absences en attente, dossiers incomplets, masse salariale pour les directeurs), activité clients et publications (Immobilier, Auto, Service, Online), portefeuille de prêts (Finance).
+
+Prochaine étape : à décider avec la direction (idées : vrais contenus et tarifs, module Finances & Logistique interne ; compte Meta WhatsApp Business pour l'envoi automatique).

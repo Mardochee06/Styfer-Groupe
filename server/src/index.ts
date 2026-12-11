@@ -25,6 +25,7 @@ import espace from './routes/espace.js';
 import clients from './routes/clients.js';
 import prets from './routes/prets.js';
 import messages from './routes/messages.js';
+import branches from './routes/branches.js';
 import { planifier } from './notifications.js';
 import { gestion as publications, publique as vitrine } from './routes/vitrine.js';
 
@@ -59,6 +60,7 @@ app.use('/api/integrations', integrations);
 app.use('/api/clients', clients);
 app.use('/api/prets', prets);
 app.use('/api/messages', messages);
+app.use('/api/branches', branches);
 app.use('/api/publications', publications);
 app.use('/api', misc);
 
