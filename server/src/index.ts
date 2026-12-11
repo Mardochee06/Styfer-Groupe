@@ -24,6 +24,8 @@ import stage from './routes/stage.js';
 import espace from './routes/espace.js';
 import clients from './routes/clients.js';
 import prets from './routes/prets.js';
+import messages from './routes/messages.js';
+import { planifier } from './notifications.js';
 import { gestion as publications, publique as vitrine } from './routes/vitrine.js';
 
 const app = express();
@@ -56,6 +58,7 @@ app.use('/api/carrieres', carrieres);
 app.use('/api/integrations', integrations);
 app.use('/api/clients', clients);
 app.use('/api/prets', prets);
+app.use('/api/messages', messages);
 app.use('/api/publications', publications);
 app.use('/api', misc);
 
@@ -74,4 +77,9 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 const port = Number(process.env.PORT) || 4000;
+// Rappels WhatsApp (rendez-vous, échéances) : au démarrage puis toutes les heures
+const planification = () => planifier().catch((e) => console.error('Planification des messages :', e.message));
+setTimeout(planification, 5000);
+setInterval(planification, 60 * 60 * 1000);
+
 app.listen(port, () => console.log(`API STYFER RH prête sur http://localhost:${port} (date du jour : ${today()})`));

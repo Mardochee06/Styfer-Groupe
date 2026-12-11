@@ -6,6 +6,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../auth.js';
 import { journal, one, q, today } from '../db.js';
+import { msg, notifier } from '../notifications.js';
 
 const r = Router();
 const SELECT = `SELECT d.id, 'STYFER-CL-' || lpad(d.id::text, 5, '0') AS ref, d.date_demande::text date_demande, d.branche, d.type, d.objet, d.details,
@@ -45,6 +46,7 @@ r.post('/demandes/:id/:action', requireRole('DRH', 'SECRETARIAT'), async (req, r
       await q(`UPDATE demandes_clients SET statut = 'CONFIRMEE', pris_par = COALESCE(pris_par, $2), rdv_le = $3, rdv_heure = $4, montant_confirme = $5, message_staff = $6, maj_le = $7 WHERE id = $1`,
         [d.id, qui, x.rdv_le, x.rdv_heure, x.montant_confirme ?? null, x.message_staff, t]);
       await journal('Clients', `${d.ref} confirmée : rendez-vous le ${x.rdv_le.split('-').reverse().join('/')} à ${x.rdv_heure}`, qui);
+      await notifier({ cle: `conf-cl-${d.id}-${x.rdv_le}-${x.rdv_heure}`, client_id: d.client_id, type: 'RDV_CONFIRME', ref: d.ref, lien: '/clients', message: msg.rdvDemande(d.client_nom, d.ref, d.objet, x.rdv_le, x.rdv_heure, x.message_staff) });
       break;
     }
     case 'terminer':
@@ -58,6 +60,7 @@ r.post('/demandes/:id/:action', requireRole('DRH', 'SECRETARIAT'), async (req, r
       const motif = z.string().trim().min(5, 'Expliquez le motif au client').max(300).parse(b.motif);
       await q(`UPDATE demandes_clients SET statut = 'ANNULEE', annule_par = 'STYFER', motif_annulation = $2, maj_le = $3 WHERE id = $1`, [d.id, motif, t]);
       await journal('Clients', `${d.ref} annulée par STYFER : ${motif}`, qui);
+      await notifier({ cle: `annul-cl-${d.id}`, client_id: d.client_id, type: 'ANNULATION', ref: d.ref, lien: '/clients', message: msg.annulationDemande(d.client_nom, d.ref, motif) });
       break;
     }
     case 'debloquer':

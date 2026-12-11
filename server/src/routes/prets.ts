@@ -10,9 +10,10 @@ import { z } from 'zod';
 import { journal, one, q, today } from '../db.js';
 import { PIECES_PRET, PRET, echeancier, frais, mensualite } from '../finance.js';
 import { SELECT_PRET, echeancesDe } from './espace.js';
+import { msg, notifier } from '../notifications.js';
 
 const r = Router();
-const SELECT = `${SELECT_PRET}, c.nom client_nom, c.telephone client_tel FROM prets p JOIN clients c ON c.id = p.client_id`;
+const SELECT = `${SELECT_PRET}, c.id client_id, c.nom client_nom, c.telephone client_tel FROM prets p JOIN clients c ON c.id = p.client_id`;
 const jour = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide');
 const heure = z.string().regex(/^\d{2}:\d{2}$/, 'Heure invalide');
 
@@ -37,6 +38,7 @@ r.post('/:id/:action', async (req, res) => {
       if (x.rdv_le < t) return refus('Le rendez-vous ne peut pas être dans le passé');
       await q(`UPDATE prets SET statut = 'ETUDE', suivi_par = COALESCE(suivi_par, $2), rdv_le = $3, rdv_heure = $4, maj_le = $5 WHERE id = $1`, [p.id, qui, x.rdv_le, x.rdv_heure, t]);
       await journal('Finance', `${p.ref} : rendez-vous d'étude le ${x.rdv_le.split('-').reverse().join('/')} à ${x.rdv_heure}`, qui);
+      await notifier({ cle: `etude-${p.id}-${x.rdv_le}-${x.rdv_heure}`, client_id: p.client_id, type: 'RDV_CONFIRME', ref: p.ref, lien: '/prets', message: msg.rdvEtude(p.client_nom, p.ref, x.rdv_le, x.rdv_heure) });
       break;
     }
     case 'pieces': { // cocher les pièces vues en original au rendez-vous
@@ -67,6 +69,7 @@ r.post('/:id/:action', async (req, res) => {
         if (!x.motif || x.motif.length < 5) return refus('Indiquez le motif du refus (communiqué au client)');
         await q(`UPDATE prets SET statut = 'REFUSE', motif = $2, decide_par = $3, decide_le = $4, maj_le = $4 WHERE id = $1`, [p.id, x.motif, qui, t]);
         await journal('Finance', `${p.ref} refusé`, qui);
+        await notifier({ cle: `refus-${p.id}`, client_id: p.client_id, type: 'PRET_REFUSE', ref: p.ref, lien: '/prets', message: msg.pretRefuse(p.client_nom, p.ref, x.motif) });
         break;
       }
       if (!x.rdv_le || !x.rdv_heure) return refus('Fixez le rendez-vous de signature en agence');
@@ -76,6 +79,7 @@ r.post('/:id/:action', async (req, res) => {
         rdv_le = $9, rdv_heure = $10, maj_le = $8 WHERE id = $1`,
         [p.id, montant, duree, mensualite(montant, duree, Number(p.taux_mensuel)), frais(montant), x.motif || null, qui, t, x.rdv_le, x.rdv_heure]);
       await journal('Finance', `${p.ref} accordé : ${montant.toLocaleString('fr-FR')} FCFA sur ${duree} mois`, qui);
+      await notifier({ cle: `accord-${p.id}`, client_id: p.client_id, type: 'PRET_ACCORDE', ref: p.ref, lien: '/prets', message: msg.pretAccorde(p.client_nom, p.ref, montant, duree, mensualite(montant, duree, Number(p.taux_mensuel)), x.rdv_le, x.rdv_heure) });
       break;
     }
     case 'signer': { // signature du contrat et décaissement, en agence, le jour même
@@ -86,6 +90,7 @@ r.post('/:id/:action', async (req, res) => {
       await q(`UPDATE prets SET statut = 'EN_COURS', signe_le = $2, decaisse_mode = $3, maj_le = $2 WHERE id = $1`, [p.id, t, mode]);
       for (const l of lignes) await q('INSERT INTO echeances_pret (pret_id, numero, date_echeance, montant, capital, interets) VALUES ($1,$2,$3,$4,$5,$6)', [p.id, l.numero, l.date, l.montant, l.capital, l.interets]);
       await journal('Finance', `${p.ref} signé et décaissé en agence (${p.montant.toLocaleString('fr-FR')} FCFA)`, qui);
+      await notifier({ cle: `signe-${p.id}`, client_id: p.client_id, type: 'PRET_SIGNE', ref: p.ref, lien: '/prets', message: msg.pretSigne(p.client_nom, p.ref, p.montant, lignes[0].date, lignes[0].montant) });
       break;
     }
     case 'encaisser': { // remboursement reçu en agence (ou Mobile Money vers le compte STYFER)
@@ -106,6 +111,7 @@ r.post('/:id/:action', async (req, res) => {
       const motif = z.string().trim().min(5, 'Indiquez le motif (communiqué au client)').max(500).parse(b.motif);
       await q(`UPDATE prets SET statut = 'ANNULE', annule_par = 'STYFER', motif = $2, maj_le = $3 WHERE id = $1`, [p.id, motif, t]);
       await journal('Finance', `${p.ref} annulé : ${motif}`, qui);
+      await notifier({ cle: `annul-fin-${p.id}`, client_id: p.client_id, type: 'ANNULATION', ref: p.ref, lien: '/prets', message: msg.annulationDemande(p.client_nom, p.ref, motif) });
       break;
     }
     default: return refus('Action inconnue', 404);

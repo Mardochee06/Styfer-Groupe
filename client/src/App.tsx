@@ -18,6 +18,7 @@ import Demandes from './pages/Demandes';
 import DemandesClients from './pages/DemandesClients';
 import Publications from './pages/Publications';
 import Prets from './pages/Prets';
+import Messages from './pages/Messages';
 import Carrieres from './pages/Carrieres';
 import PlanRecrutement from './pages/PlanRecrutement';
 import Site from './client/Site';
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="clients" element={<DemandesClients />} />
         <Route path="publications" element={<Publications />} />
         <Route path="prets" element={<Prets />} />
+        <Route path="messages" element={<Messages />} />
         <Route path="carrieres" element={<Carrieres />} />
         <Route path="profil" element={<Profil />} />
         <Route path="echeances" element={<Echeances />} />

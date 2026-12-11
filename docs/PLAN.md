@@ -95,4 +95,6 @@ Dernière étape terminée : **espace client, étape 2 (réservations et command
 
 - Étape 3 (Finance) : demande de prêt guidée en 3 étapes (projet, situation et reste à vivre, compte) sur `/client/finance` ; dossier `STYFER-FIN-xxxx` : DEMANDE → ETUDE (rendez-vous d'étude en agence, 4 pièces vues en original, avis) → A_DECIDER → ACCORDE (décision du DG Finances, montant/durée ajustables, rendez-vous de signature) | REFUSE → EN_COURS (contrat .docx signé et fonds remis en agence, échéancier créé) → SOLDE. Encaissement des échéances par le Secrétariat ou le DAF ; retards dans « À traiter ». Le client suit tout dans Mon espace (étapes, rendez-vous, échéancier). Paramètres dans `server/src/finance.ts` (2 %/mois et 2 % de frais, provisoires).
 
-Prochaine étape : à décider avec la direction (idées : notifications SMS/WhatsApp des rendez-vous et échéances, vrais contenus et tarifs, tableau de bord par branche, module Finances & Logistique interne).
+- Notifications WhatsApp : page « Messages clients » (`/messages`) ; messages préparés aux événements et rappels planifiés (veille et jour des rendez-vous, échéances à J-3, J, J+1, J+7). Envoi en un geste par l'équipe (wa.me) tant que l'API WhatsApp Business n'est pas configurée (variables `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`, voir README).
+
+Prochaine étape : à décider avec la direction (idées : vrais contenus et tarifs, tableau de bord par branche, module Finances & Logistique interne ; compte Meta WhatsApp Business pour l'envoi automatique).

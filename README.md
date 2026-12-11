@@ -82,6 +82,14 @@ Les redéploiements ne réinitialisent pas la base. Pour repartir de zéro : `np
 
 > ⚠️ Offre gratuite Render : le service s'endort après 15 min sans visite (réveil ≈ 50 s). **Avant une présentation, ouvrez l'URL une minute avant.**
 
+### Option : envoi automatique des messages WhatsApp
+Sans configuration, les messages aux clients (confirmations, rappels de rendez-vous, échéances de prêt) sont préparés dans la page « Messages clients » et envoyés en un geste par l'équipe. Pour un envoi automatique par l'API WhatsApp Business (Meta) :
+1. Créer un compte Meta Business, ajouter un numéro WhatsApp Business et récupérer l'identifiant du numéro et un jeton d'accès permanent.
+2. Faire valider un modèle de message en français (catégorie « Utilitaire »), par exemple `styfer_notification`, dont le corps est `{{1}}` (éventuellement précédé de « STYFER GROUPE : »).
+3. Dans Render, ajouter les variables `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE` (nom du modèle), éventuellement `WHATSAPP_LANG` (`fr` par défaut) et `PUBLIC_URL` (adresse du site, pour le lien vers « Mon espace »).
+
+Le numéro de l'agence affiché sur la vitrine se règle avec `VITE_STYFER_WHATSAPP` (ex. `242061234567`).
+
 ### Option : interface sur Vercel
 Si vous préférez servir l'interface depuis Vercel : **Add New → Project**, dépôt `Styfer-Groupe`, Root Directory `client`, variable `VITE_API_URL` = URL Render. Les domaines `*.vercel.app` sont déjà autorisés par l'API (`CORS_ORIGIN`).
 

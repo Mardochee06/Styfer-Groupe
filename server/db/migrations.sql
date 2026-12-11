@@ -331,3 +331,22 @@ CREATE TABLE IF NOT EXISTS echeances_pret (
   encaisse_par TEXT,
   UNIQUE (pret_id, numero)
 );
+
+-- Notifications WhatsApp aux clients : confirmations, rappels de rendez-vous, échéances de prêt et retards.
+-- Envoi automatique par l'API WhatsApp Business si elle est configurée, sinon envoi en un geste par l'équipe.
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  cle TEXT NOT NULL UNIQUE,
+  client_id INT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  ref TEXT,
+  lien TEXT,
+  message TEXT NOT NULL,
+  cree_le DATE NOT NULL,
+  statut TEXT NOT NULL DEFAULT 'A_ENVOYER' CHECK (statut IN ('A_ENVOYER','ENVOYEE','ECHEC','IGNOREE')),
+  canal TEXT,
+  envoye_le TIMESTAMPTZ,
+  envoye_par TEXT,
+  erreur TEXT
+);
+CREATE INDEX IF NOT EXISTS notifications_statut ON notifications(statut);

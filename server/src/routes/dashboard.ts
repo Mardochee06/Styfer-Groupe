@@ -70,6 +70,7 @@ r.get('/', async (req, res) => {
   // STYFER Finance : nouvelles demandes de prêt, décisions (DG Finances), échéances en retard
   const fin = (await q(`SELECT count(*) FILTER (WHERE statut = 'DEMANDE')::int demandes, count(*) FILTER (WHERE statut = 'A_DECIDER')::int a_decider,
        (SELECT count(*)::int FROM echeances_pret e JOIN prets p ON p.id = e.pret_id WHERE p.statut = 'EN_COURS' AND e.paye_le IS NULL AND e.date_echeance < $1) retards FROM prets`, [t]))[0];
+  const msgs = (await q(`SELECT count(*) FILTER (WHERE statut IN ('A_ENVOYER','ECHEC'))::int n FROM notifications`))[0];
   // Discipline (DRH seule) : délais de réponse échus, dossiers à instruire, décisions à notifier
   const disc = req.user.role === 'DRH' ? (await q(`SELECT count(*) FILTER (WHERE statut = 'OUVERTE')::int ouvertes,
        count(*) FILTER (WHERE statut = 'EXPLICATIONS' AND date_limite < $1)::int echues,
@@ -116,6 +117,7 @@ r.get('/', async (req, res) => {
   if (role !== 'DAF' && fin.demandes) aFaire.push({ cle: 'prets', titre: fin.demandes > 1 ? 'Demandes de prêt à étudier' : 'Demande de prêt à étudier', detail: 'STYFER Finance · rendez-vous d’étude', n: fin.demandes, lien: '/prets' });
   if (role === 'DAF' && fin.a_decider) aFaire.push({ cle: 'prets', titre: fin.a_decider > 1 ? 'Prêts à décider' : 'Prêt à décider', detail: 'STYFER Finance · dossiers étudiés', n: fin.a_decider, lien: '/prets', urgent: true });
   if (role !== 'DRH' && fin.retards) aFaire.push({ cle: 'prets', titre: fin.retards > 1 ? 'Échéances de prêt en retard' : 'Échéance de prêt en retard', detail: 'STYFER Finance · relancer le client', n: fin.retards, lien: '/prets', urgent: true });
+  if (role !== 'DAF' && msgs.n) aFaire.push({ cle: 'messages', titre: msgs.n > 1 ? 'Messages WhatsApp à envoyer' : 'Message WhatsApp à envoyer', detail: 'Rappels de rendez-vous et d’échéances aux clients', n: msgs.n, lien: '/messages' });
   if (req.user.role === 'DRH' && dem.soumises) aFaire.push({ cle: 'demandes', titre: dem.soumises > 1 ? 'Demandes internes à analyser' : 'Demande interne à analyser', detail: 'Circuit 3.7 · avis RH', n: dem.soumises, lien: '/demandes' });
   if (req.user.role === 'DRH' && dem.a_decider) aFaire.push({ cle: 'demandes', titre: dem.a_decider > 1 ? 'Demandes internes à décider' : 'Demande interne à décider', detail: "Décision de l'autorité habilitée", n: dem.a_decider, lien: '/demandes', urgent: true });
   if (req.user.role === 'DAF' && dem.avis) aFaire.push({ cle: 'demandes', titre: dem.avis > 1 ? 'Demandes internes : avis attendus' : 'Demande interne : avis attendu', detail: 'Demandes avec un coût', n: dem.avis, lien: '/demandes', urgent: true });
