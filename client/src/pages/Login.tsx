@@ -107,6 +107,7 @@ export default function Login() {
             <Button className="w-full py-2.5" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
           </form>
           <p className="mt-4 text-center text-xs text-slate-500">Mot de passe de démo : <code className="font-mono text-white">styfer2027</code></p>
+          <a href="/client" className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white">Découvrir l'espace client <ArrowRight className="h-4 w-4" /></a>
         </motion.div>
       </div>
     </div>

@@ -158,6 +158,8 @@ html.light input, html.light select, html.light textarea { color-scheme: light; 
 .hero-btn-ghost:hover { background: rgba(255,255,255,.16); }
 /* Tuile photo d'une branche : voile sombre en bas pour la lisibilité du titre */
 .photo-tile { color: #fff; }
+/* Texte posé sur une photo ou une vidéo (blanc fixe dans les deux thèmes) */
+.on-photo { color: #fff; }
 .photo-tile::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(8,12,28,.05) 25%, rgba(8,12,28,.55) 62%, rgba(8,12,28,.88) 100%);

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import { Loader } from './components/ui';
 import { useAuth } from './lib/auth';
@@ -17,12 +17,16 @@ import Discipline from './pages/Discipline';
 import Demandes from './pages/Demandes';
 import Carrieres from './pages/Carrieres';
 import PlanRecrutement from './pages/PlanRecrutement';
+import Site from './client/Site';
 import Profil from './pages/Profil';
 import Recrutement from './pages/Recrutement';
 import Stage from './pages/Stage';
 
 export default function App() {
   const { user, loading } = useAuth();
+  const loc = useLocation();
+  // Espace client : public, accessible sans connexion
+  if (loc.pathname === '/client' || loc.pathname.startsWith('/client/')) return <Routes><Route path="/client/*" element={<Site />} /></Routes>;
   if (loading) return <Loader />;
   if (!user)
     return (

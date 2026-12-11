@@ -1,0 +1,120 @@
+/** Accueil de la vitrine : accroche, carrousel d'affiches, branches, engagements. */
+import clsx from 'clsx';
+import { motion } from 'motion/react';
+import { ArrowRight, Building2, MessageCircle, PlayCircle, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { C } from '../lib/theme';
+import { AFFICHES, BRANCHES_CLIENT, wa } from './data';
+
+function Affiches() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  const pause = useRef(false);
+  // Défilement automatique toutes les 5 s (suspendu quand la personne fait glisser)
+  useEffect(() => {
+    const t = setInterval(() => {
+      const el = ref.current; if (!el || pause.current) return;
+      const n = (i + 1) % AFFICHES.length;
+      el.scrollTo({ left: (el.children[n] as HTMLElement).offsetLeft - el.offsetLeft, behavior: 'smooth' });
+    }, 5000);
+    return () => clearInterval(t);
+  }, [i]);
+  const surScroll = () => {
+    const el = ref.current; if (!el) return;
+    const w = (el.children[0] as HTMLElement).offsetWidth + 12;
+    setI(Math.round(el.scrollLeft / w));
+  };
+  return (
+    <section className="mt-6">
+      <div className="mb-3 flex items-end justify-between">
+        <h2 className="font-display text-xl font-bold text-white">À l'affiche</h2>
+        <Link to="/client/annonceurs" className="text-xs text-slate-400 hover:text-white">Diffuser ma pub</Link>
+      </div>
+      <div ref={ref} onScroll={surScroll} onPointerDown={() => (pause.current = true)} onPointerUp={() => setTimeout(() => (pause.current = false), 4000)}
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        {AFFICHES.map((a) => {
+          const contenu = (
+            <>
+              <img src={a.photo} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <div className="absolute inset-x-0 bottom-0 z-10 p-5">
+                <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider backdrop-blur">{a.type}</span>
+                <div className="mt-2 font-display text-2xl font-bold leading-tight">{a.titre}</div>
+                <div className="text-sm opacity-85">{a.sousTitre}</div>
+                <div className="mt-1 text-xs opacity-70">{a.quand} · {a.lieu}</div>
+                <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold">{a.cta} <ArrowRight className="h-4 w-4" /></span>
+              </div>
+            </>
+          );
+          const cls = 'photo-tile group relative block h-64 w-[86%] shrink-0 snap-start overflow-hidden rounded-[26px] sm:w-[58%] lg:w-[40%]';
+          return a.lien
+            ? <Link key={a.id} to={a.lien} className={cls}>{contenu}</Link>
+            : <a key={a.id} href={wa(`Bonjour STYFER, je suis intéressé(e) par « ${a.titre} » (${a.quand}). Pouvez-vous me donner plus d'informations ?`)} target="_blank" rel="noreferrer" className={cls}>{contenu}</a>;
+        })}
+      </div>
+      <div className="mt-2 flex justify-center gap-1.5">
+        {AFFICHES.map((a, j) => <span key={a.id} className={clsx('h-1.5 rounded-full transition-all', j === i ? 'w-5 bg-accent-400' : 'w-1.5 bg-white/20')} />)}
+      </div>
+    </section>
+  );
+}
+
+const ENGAGEMENTS = [
+  { icon: PlayCircle, titre: 'Visitez avant de vous déplacer', texte: 'Vidéos des biens et des véhicules, visite en direct sur WhatsApp.' },
+  { icon: MessageCircle, titre: 'Réponse rapide', texte: 'Votre demande arrive déjà rédigée à nos conseillers sur WhatsApp.' },
+  { icon: ShieldCheck, titre: 'Personnel vérifié STYFER', texte: 'Agents et dames de ménage contrôlés, formés et remplacés si besoin.' },
+  { icon: Building2, titre: 'Tout se conclut en agence', texte: 'Paiement, signature et remise des clés en face à face, en toute confiance.' },
+];
+
+export default function Accueil() {
+  return (
+    <div>
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="hero-gradient relative overflow-hidden rounded-[28px] p-6 md:p-10">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/15" />
+        <div className="pointer-events-none absolute -right-4 top-10 h-40 w-40 rounded-full border border-white/10" />
+        <div className="relative max-w-xl">
+          <div className="hero-muted text-xs font-semibold uppercase tracking-[0.25em]">STYFER GROUPE · Brazzaville</div>
+          <h1 className="mt-3 font-display text-[2rem] font-bold leading-[1.1] md:text-5xl">Se loger, rouler, être servi.<br /><span className="hero-accent">Au même endroit.</span></h1>
+          <p className="hero-muted mt-3 text-sm md:text-base">Appartements et terrains, véhicules, sécurité et ménage, visibilité en ligne et financement de vos projets.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <a href="#services" className="hero-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Découvrir nos services <ArrowRight className="h-4 w-4" /></a>
+            <a href={wa('Bonjour STYFER, je souhaite être conseillé(e).')} target="_blank" rel="noreferrer" className="hero-btn-ghost inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+          </div>
+        </div>
+      </motion.section>
+
+      <Affiches />
+
+      <section id="services" className="mt-10 scroll-mt-20">
+        <h2 className="mb-3 font-display text-xl font-bold text-white">Nos services</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {BRANCHES_CLIENT.map((b, i) => (
+            <motion.div key={b.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={clsx(i === 0 && 'col-span-2 lg:col-span-1')}>
+              <Link to={b.lien} className={clsx('photo-tile group relative block overflow-hidden rounded-[24px]', i === 0 ? 'h-48 lg:h-64' : 'h-44 lg:h-64')}>
+                <img src={b.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                <div className="absolute inset-x-0 bottom-0 z-10 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] opacity-75"><span>0{i + 1}</span><span className="h-[3px] w-6 rounded-full" style={{ background: C.branche(b.key) }} /></div>
+                  <div className="font-display text-lg font-bold uppercase leading-tight tracking-wide">STYFER<br />{b.nom}</div>
+                  <div className="mt-1 text-xs opacity-80">{b.accroche}</div>
+                </div>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="mb-3 font-display text-xl font-bold text-white">Nos engagements</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {ENGAGEMENTS.map((e) => (
+            <div key={e.titre} className="glass p-5">
+              <e.icon className="h-6 w-6" style={{ color: C.accent }} />
+              <div className="mt-3 font-semibold text-white">{e.titre}</div>
+              <p className="mt-1 text-sm text-slate-400">{e.texte}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

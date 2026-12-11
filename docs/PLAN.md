@@ -86,4 +86,4 @@ Une application pour la **clientèle** de STYFER GROUPE, pour réserver et comma
 
 ## Où on en est
 
-Dernière étape terminée : **Plan prévisionnel de recrutement (3.10 D)** ; la partie RH est complète. Prochaine étape : **espace client, étape 1 (vitrine)**, à démarrer quand la direction le confirme.
+Dernière étape terminée : **espace client, étape 1 (vitrine)** sur `/client` (code dans `client/src/client/`, données d'exemple dans `data.ts`, médias libres Unsplash/Pexels dans `client/public/client/`). Les demandes partent par WhatsApp (`VITE_STYFER_WHATSAPP`, numéro à fournir). Prix et taux de 2 %/mois sont des exemples à confirmer par la direction. Prochaine étape : **étape 2 de l'espace client** (voir ci-dessus).

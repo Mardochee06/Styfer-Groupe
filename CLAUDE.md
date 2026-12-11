@@ -29,6 +29,8 @@ Démo d'application RH pour STYFER GROUPE (holding à Brazzaville, 4 branches : 
 - Pièces justificatives : scans dans `pieces_fichiers` (BYTEA, 4 Mo max, PDF/JPEG/PNG/WebP), envoi binaire `PUT /api/personnes/pieces/:id/fichier` (`apiUpload`), lecture via `apiBlob` ; photos réduites à 1 800 px côté navigateur (`components/Pieces.tsx`). L'original papier reste au dossier physique.
 - Documents : `client/src/lib/documents.ts` construit le contenu des modèles (aperçu HTML + export `.docx`) ; l'API ne fait qu'attribuer la référence `STYFER-RH-<CODE>-<n>` et archiver.
 
+- **Espace client** (public, sans connexion) : `/client/*` rendu par `client/src/client/Site.tsx` avant la vérification de session (`App.tsx`). Catalogues et tarifs d'exemple dans `client/src/client/data.ts` ; les demandes (visite, réservation, devis, rendez-vous Finance) sont rédigées et envoyées par WhatsApp (`VITE_STYFER_WHATSAPP`). Paiements, signatures et remises de clés restent en agence.
+
 ## Design system (front)
 - Polices auto-hébergées (`@fontsource-variable`) : **Bricolage Grotesque** pour les titres (`font-display`), **Manrope** pour le texte, **JetBrains Mono** pour les références.
 - Deux thèmes, bascule dans l'en-tête et sur la page de connexion (mémorisée dans `localStorage` `styfer_theme`) :
