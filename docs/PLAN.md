@@ -29,11 +29,13 @@ Il complète `CLAUDE.md` (architecture et règles techniques). À mettre à jour
 - **Discipline** (3.9 C) : faits, explications, examen, transmission, décision, notification. Confidentiel, réservé à la DRH.
 - **Demandes internes** (3.7) : fiche de demande, analyse RH, avis Finances obligatoire si coût (matériel, avance, formation), décision de l'autorité habilitée (concertation tracée si avis Finances défavorable), exécution, notification, archivage, export .docx.
 - **Suivi des carrières** (3.9 B) : parcours professionnel (entrée, mouvements, formations, entretiens) dans la fiche et la page Carrières ; propositions d'évolution (promotion vers un poste ouvert et autorisé, ou revalorisation) exigeant un entretien visé de moins de 12 mois, avis Finances si hausse de salaire, décision ; acceptée, elle met à jour la fiche et trace le mouvement.
+- **Plan prévisionnel de recrutement** (3.10 D) : page `/recrutement/plan` par année ; besoins par branche et par trimestre, budget mensuel par poste, coût estimé sur l'année, avis budgétaire (DAF directement depuis le plan), postes pourvus, export .docx. Besoins 2028 d'exemple.
 
-## Partie RH : reste à faire (dans cet ordre)
+## Partie RH : reste à faire
 
-1. **Plan prévisionnel de recrutement** (3.10 D) : besoins par branche et par trimestre, budget, comparaison avec les recrutements réalisés.
-2. **Plus tard** : notifications par e-mail ou SMS des échéances, tests (Vitest + Supertest) et intégration continue.
+Les missions du guide (3.7 à 3.12) sont toutes couvertes.
+
+- **Plus tard** : notifications par e-mail ou SMS des échéances, tests (Vitest + Supertest) et intégration continue.
 
 ## Partie client : décidée, à faire après la RH
 
@@ -84,4 +86,4 @@ Une application pour la **clientèle** de STYFER GROUPE, pour réserver et comma
 
 ## Où on en est
 
-Dernière étape terminée : **Suivi des carrières (3.9 B)**. Prochaine étape : **Plan prévisionnel de recrutement (3.10 D)**, puis l'espace client.
+Dernière étape terminée : **Plan prévisionnel de recrutement (3.10 D)** ; la partie RH est complète. Prochaine étape : **espace client, étape 1 (vitrine)**, à démarrer quand la direction le confirme.

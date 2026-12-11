@@ -226,3 +226,6 @@ CREATE TABLE IF NOT EXISTS propositions_evolution (
   autorite TEXT, decision_motif TEXT, concertation TEXT, decide_le DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Plan prévisionnel de recrutement (guide 3.10 D) : budget mensuel prévu par poste (FCFA brut par personne).
+ALTER TABLE postes ADD COLUMN IF NOT EXISTS budget_mensuel INT;

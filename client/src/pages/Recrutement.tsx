@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { BriefcaseBusiness, Check, CheckCircle2, FileCheck2, Plus, ThumbsDown, ThumbsUp, UserPlus, X } from 'lucide-react';
+import { BriefcaseBusiness, CalendarRange, Check, CheckCircle2, FileCheck2, Plus, ThumbsDown, ThumbsUp, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, BrancheBadge, Button, Card, CardTitle, Empty, Loader, Modal, PageHeader } from '../components/ui';
@@ -60,7 +60,10 @@ export default function Recrutement() {
   return (
     <>
       <PageHeader title="Recrutement" subtitle="Postes autorisés et registre des candidatures · présélection, grille d'entretien et résultat (guide 3.10)">
-        {drh && <Button variant="ghost" onClick={() => setNouveauPoste(true)}><Plus className="h-4 w-4" /> Nouveau poste</Button>}
+        <div className="flex flex-wrap gap-2">
+          <Link to="/recrutement/plan"><Button variant="secondary"><CalendarRange className="h-4 w-4" /> Plan prévisionnel</Button></Link>
+          {drh && <Button variant="ghost" onClick={() => setNouveauPoste(true)}><Plus className="h-4 w-4" /> Nouveau poste</Button>}
+        </div>
         {saisie && <Button disabled={!ouverts.length} onClick={() => setNouvelleCand(true)}><UserPlus className="h-4 w-4" /> Enregistrer une candidature</Button>}
       </PageHeader>
 
@@ -275,7 +278,7 @@ function Dossier({ c, poste, criteres, drh, saisie, onChange }: { c: any; poste:
 
 function NouveauPoste({ onDone }: { onDone: () => void }) {
   const toast = useToast();
-  const [f, setF] = useState({ branche: 'AUTO', intitule: '', nombre: '1', motif: '', date_souhaitee: '' });
+  const [f, setF] = useState({ branche: 'AUTO', intitule: '', nombre: '1', motif: '', date_souhaitee: '', budget_mensuel: '' });
   const save = async () => {
     try { await api('/recrutement/postes', { method: 'POST', body: f }); toast('Poste soumis à l’avis budgétaire de la Direction Finances'); onDone(); } catch (e) { toast((e as Error).message, false); }
   };
@@ -288,6 +291,7 @@ function NouveauPoste({ onDone }: { onDone: () => void }) {
       <div><label className="label">Intitulé du poste</label><input className="input" placeholder="ex. Assistant(e) commercial(e) – CDD 6 mois" value={f.intitule} onChange={(e) => setF({ ...f, intitule: e.target.value })} /></div>
       <div><label className="label">Motif du besoin</label><textarea className="input min-h-16" value={f.motif} onChange={(e) => setF({ ...f, motif: e.target.value })} /></div>
       <div><label className="label">Date de prise de poste souhaitée</label><input type="date" className="input" value={f.date_souhaitee} onChange={(e) => setF({ ...f, date_souhaitee: e.target.value })} /></div>
+      <div><label className="label">Budget mensuel prévu par personne (FCFA)</label><input type="number" min={0} className="input" value={f.budget_mensuel} onChange={(e) => setF({ ...f, budget_mensuel: e.target.value })} /></div>
       <p className="text-xs text-slate-500">Le poste sera ouvert aux candidatures après l'avis budgétaire favorable de la Direction Finances & Logistique.</p>
       <div className="flex justify-end"><Button disabled={f.intitule.trim().length < 3} onClick={save}>Soumettre le poste</Button></div>
     </div>

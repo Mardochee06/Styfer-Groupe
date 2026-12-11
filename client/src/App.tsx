@@ -16,6 +16,7 @@ import Entretiens from './pages/Entretiens';
 import Discipline from './pages/Discipline';
 import Demandes from './pages/Demandes';
 import Carrieres from './pages/Carrieres';
+import PlanRecrutement from './pages/PlanRecrutement';
 import Profil from './pages/Profil';
 import Recrutement from './pages/Recrutement';
 import Stage from './pages/Stage';
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="absences" element={<Absences />} />
         <Route path="stage" element={<Stage />} />
         <Route path="recrutement" element={<Recrutement />} />
+        <Route path="recrutement/plan" element={<PlanRecrutement />} />
         <Route path="formations" element={<Formations />} />
         <Route path="entretiens" element={<Entretiens />} />
         <Route path="discipline" element={<Discipline />} />

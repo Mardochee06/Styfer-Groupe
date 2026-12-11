@@ -16,7 +16,7 @@ import { seedDiscipline } from './discipline.js';
 import { seedDemandes } from './demandes.js';
 import { seedCarrieres } from './carrieres.js';
 import { seedIntegrations } from './integrations.js';
-import { seedRecrutement } from './recrutement.js';
+import { seedPlan, seedRecrutement } from './recrutement.js';
 import { seedSuivis } from './suivis.js';
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL?.includes('sslmode=require') ? { rejectUnauthorized: false } : undefined });
@@ -48,6 +48,8 @@ if (n > 0 && !force) {
   if (!ndi) console.log(`✔ ${await seedDemandes(pool)} demandes internes ajoutées.`);
   const { rows: [{ npe }] } = await pool.query('SELECT count(*)::int AS npe FROM propositions_evolution');
   if (!npe) console.log(`✔ ${await seedCarrieres(pool)} propositions d'évolution ajoutées.`);
+  const np28 = await seedPlan(pool);
+  if (np28) console.log(`✔ Plan prévisionnel : ${np28} besoins exprimés pour 2028.`);
   await pool.end();
   process.exit(0);
 }
@@ -249,6 +251,7 @@ for (const [d, m, t] of journal) await pool.query('INSERT INTO journal (domaine,
 
 await seedSuivis(pool);
 await seedRecrutement(pool);
+await seedPlan(pool);
 await seedBilans(pool);
 await seedFormations(pool);
 await seedMouvements(pool);

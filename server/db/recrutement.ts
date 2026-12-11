@@ -5,10 +5,10 @@
 import type pg from 'pg';
 
 const POSTES = [
-  { branche: 'AUTO', intitule: 'Assistant(e) de réservation – CDD 6 mois', nombre: 2, motif: 'Hausse des locations de la flotte ; besoin écrit de STYFER Auto du 15/09/2027', date: '2027-11-02', avis: 'FAVORABLE' },
-  { branche: 'IMMOBILIER', intitule: 'Assistant(e) commercial(e) – CDD 6 mois', nombre: 1, motif: 'Suivi des nouveaux programmes de location', date: '2027-11-02', avis: 'FAVORABLE' },
-  { branche: 'SERVICE', intitule: "Chargé(e) d'exploitation – CDI", nombre: 1, motif: 'Remplacement d’un départ prévu en décembre', date: '2027-12-01', avis: 'FAVORABLE' },
-  { branche: 'ENERGIE', intitule: 'Agent de suivi des stocks – CDD 12 mois', nombre: 1, motif: 'Contrôle des approvisionnements en carburant', date: '2027-12-01', avis: 'EN_ATTENTE' },
+  { branche: 'AUTO', intitule: 'Assistant(e) de réservation – CDD 6 mois', nombre: 2, motif: 'Hausse des locations de la flotte ; besoin écrit de STYFER Auto du 15/09/2027', date: '2027-11-02', avis: 'FAVORABLE', budget: 190000 },
+  { branche: 'IMMOBILIER', intitule: 'Assistant(e) commercial(e) – CDD 6 mois', nombre: 1, motif: 'Suivi des nouveaux programmes de location', date: '2027-11-02', avis: 'FAVORABLE', budget: 210000 },
+  { branche: 'SERVICE', intitule: "Chargé(e) d'exploitation – CDI", nombre: 1, motif: 'Remplacement d’un départ prévu en décembre', date: '2027-12-01', avis: 'FAVORABLE', budget: 380000 },
+  { branche: 'ENERGIE', intitule: 'Agent de suivi des stocks – CDD 12 mois', nombre: 1, motif: 'Contrôle des approvisionnements en carburant', date: '2027-12-01', avis: 'EN_ATTENTE', budget: 200000 },
 ];
 
 // [poste (index), prénom, nom, date de réception, pièces vérifiées, étape, notes d'entretien]
@@ -33,8 +33,8 @@ export async function seedRecrutement(pool: pg.Pool) {
   const ids: number[] = [];
   for (const p of POSTES) {
     const { rows } = await pool.query(
-      `INSERT INTO postes (branche, intitule, nombre, motif, date_souhaitee, avis_budget, created_at) VALUES ($1,$2,$3,$4,$5,$6,'2027-09-15T09:00:00Z') RETURNING id`,
-      [p.branche, p.intitule, p.nombre, p.motif, p.date, p.avis]);
+      `INSERT INTO postes (branche, intitule, nombre, motif, date_souhaitee, avis_budget, budget_mensuel, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,'2027-09-15T09:00:00Z') RETURNING id`,
+      [p.branche, p.intitule, p.nombre, p.motif, p.date, p.avis, p.budget]);
     ids.push(rows[0].id);
   }
   let n = 0;
@@ -58,4 +58,24 @@ export async function seedRecrutement(pool: pg.Pool) {
   }
   for (const c of EXTERNES) await ajouter(...c);
   return n;
+}
+
+/** Budgets des postes de 2027 et besoins exprimés par les branches pour 2028 (plan prévisionnel, 3.10 D). */
+const BUDGETS: Record<string, number> = { 'Assistant(e) de réservation – CDD 6 mois': 190000, 'Assistant(e) commercial(e) – CDD 6 mois': 210000, "Chargé(e) d'exploitation – CDI": 380000, 'Agent de suivi des stocks – CDD 12 mois': 200000 };
+const PLAN_2028 = [
+  { branche: 'IMMOBILIER', intitule: 'Agent de visite – CDI', nombre: 1, motif: 'Ouverture des programmes de Kintélé ; visites le week-end', date: '2028-01-10', budget: 180000 },
+  { branche: 'AUTO', intitule: 'Mécanicien(ne) de maintenance – CDI', nombre: 1, motif: 'Entretien de la flotte en interne au lieu de la sous-traitance', date: '2028-02-01', budget: 260000 },
+  { branche: 'SERVICE', intitule: 'Agent de sécurité – CDD 12 mois', nombre: 3, motif: 'Nouveaux contrats de gardiennage (deux sites clients)', date: '2028-03-01', budget: 140000 },
+  { branche: 'ENERGIE', intitule: 'Livreur carburant habilité – CDD 12 mois', nombre: 1, motif: 'Deuxième tournée de livraison', date: '2028-04-03', budget: 200000 },
+  { branche: 'DIRECTION', intitule: 'Assistant(e) RH et paie – CDI', nombre: 1, motif: 'Croissance des effectifs ; préparation de la paie en interne', date: '2028-07-03', budget: 300000 },
+  { branche: 'SERVICE', intitule: 'Agent de ménage – CDD 6 mois', nombre: 2, motif: 'Formule VIP de STYFER Immobilier (ménage inclus)', date: '2028-09-01', budget: 120000 },
+];
+export async function seedPlan(pool: pg.Pool) {
+  for (const [intitule, b] of Object.entries(BUDGETS)) await pool.query('UPDATE postes SET budget_mensuel = $2 WHERE intitule = $1 AND budget_mensuel IS NULL', [intitule, b]);
+  const { rows: [{ n }] } = await pool.query(`SELECT count(*)::int n FROM postes WHERE date_souhaitee >= '2028-01-01'`);
+  if (n) return 0;
+  for (const p of PLAN_2028)
+    await pool.query(`INSERT INTO postes (branche, intitule, nombre, motif, date_souhaitee, budget_mensuel, created_at) VALUES ($1,$2,$3,$4,$5,$6,'2027-09-17T09:00:00Z')`,
+      [p.branche, p.intitule, p.nombre, p.motif, p.date, p.budget]);
+  return PLAN_2028.length;
 }

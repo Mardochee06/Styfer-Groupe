@@ -37,17 +37,38 @@ r.get('/', async (_req, res) => {
   });
 });
 
+/**
+ * Plan prévisionnel de l'année (guide 3.10 D) : besoins par branche et par trimestre, budget, avis
+ * budgétaire et réalisation (candidatures retenues et promotions internes acceptées sur le poste).
+ */
+r.get('/plan', async (req, res) => {
+  const t = today();
+  const annee = /^\d{4}$/.test(String(req.query.annee)) ? Number(req.query.annee) : Number(t.slice(0, 4));
+  const [postes, annees, effectifs] = await Promise.all([
+    q(`SELECT p.*, p.date_souhaitee::text date_souhaitee,
+              (SELECT count(*)::int FROM candidatures c WHERE c.poste_id = p.id AND c.etape = 'RETENUE')
+              + (SELECT count(*)::int FROM propositions_evolution pe WHERE pe.poste_id = p.id AND pe.statut = 'ACCEPTEE') AS pourvus
+       FROM postes p WHERE extract(year FROM COALESCE(p.date_souhaitee, p.created_at::date)) = $1
+       ORDER BY p.branche, p.date_souhaitee NULLS LAST, p.id`, [annee]),
+    q(`SELECT DISTINCT extract(year FROM COALESCE(date_souhaitee, created_at::date))::int a FROM postes`),
+    q(`SELECT branche, count(*)::int n FROM personnes WHERE statut = 'Salarié' AND situation <> 'Sorti' GROUP BY branche`),
+  ]);
+  const liste = [...new Set([...annees.map((x) => x.a), Number(t.slice(0, 4)), Number(t.slice(0, 4)) + 1])].sort();
+  res.json({ today: t, annee, annees: liste, postes, effectifs: Object.fromEntries(effectifs.map((e) => [e.branche, e.n])) });
+});
+
 const Poste = z.object({
   branche: z.enum(['DIRECTION', 'IMMOBILIER', 'AUTO', 'ENERGIE', 'SERVICE']),
   intitule: z.string().trim().min(3), nombre: z.coerce.number().int().min(1).max(20),
   motif: z.string().trim().optional(), date_souhaitee: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')),
+  budget_mensuel: z.coerce.number().int().min(0).max(1e8).optional().or(z.literal('')),
 });
 
 /** Expression d'un besoin : le poste attend l'avis budgétaire avant toute publication. */
 r.post('/postes', requireRole('DRH'), async (req, res) => {
   const d = Poste.parse(req.body);
-  const row = await one(`INSERT INTO postes (branche, intitule, nombre, motif, date_souhaitee, created_at) VALUES ($1,$2,$3,$4,$5,$6::date + now()::time) RETURNING *`,
-    [d.branche, d.intitule, d.nombre, d.motif || null, d.date_souhaitee || null, today()]);
+  const row = await one(`INSERT INTO postes (branche, intitule, nombre, motif, date_souhaitee, budget_mensuel, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7::date + now()::time) RETURNING *`,
+    [d.branche, d.intitule, d.nombre, d.motif || null, d.date_souhaitee || null, d.budget_mensuel || null, today()]);
   await journal('Recrutement', `Poste à pourvoir soumis à avis budgétaire : ${d.intitule}`, req.user.nom);
   res.status(201).json(row);
 });
