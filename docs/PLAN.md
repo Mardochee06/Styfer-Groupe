@@ -1,0 +1,87 @@
+# Plan et décisions · STYFER RH
+
+Fichier de suivi à lire **avant de reprendre le travail**, depuis l'ordinateur ou depuis Claude sur téléphone.
+Il complète `CLAUDE.md` (architecture et règles techniques). À mettre à jour à chaque étape terminée.
+
+## Règles de travail
+
+- **Ordre des étapes** : coder, vérifier en thème clair et sombre et en **390 px** (téléphone), tester l'API sur la base **locale**, puis supprimer les données de test.
+- **Avant de commiter** : toujours demander. Ensuite, pousser sur `main` ; Render redéploie seul, puis on vérifie la version en ligne.
+- **Fichiers à ne jamais commiter** : les documents sources à la racine (`*.docx`, `*.xlsx`, le PDF du dossier de gouvernance).
+- **Production** : ne **jamais** lancer `db:reset` sur la base de production. Les nouvelles tables passent par `server/db/migrations.sql`, et le seed n'ajoute des données que si la table est vide.
+- **Fiche à ne pas toucher** : Mardochee BASSA (id 34) est la fiche personnelle de l'utilisateur.
+- **Design** :
+  - le mobile est obligatoire ;
+  - pas de halo en thème clair ;
+  - des badges sobres ;
+  - on s'inspire de l'esprit « premium » (photos, cartes arrondies, une seule carte en dégradé) sans copier le site d'une autre agence ni ses images.
+- **Principe métier** : l'application **facilite** mais ne remplace pas le présentiel. Les paiements en espèces, la signature et le décaissement des prêts, la remise des clés, ainsi que les originaux papier des pièces, passent par l'agence.
+
+## Partie RH : déjà fait (en ligne sur Render)
+
+- **Socle** : personnel et dossiers individuels, pointage, absences (circuit RH → DAF), stage 2027 (suivi hebdomadaire, évaluation pondérée), recrutement, formations, documents RH (modèles 01 à 08), échéances, bilan mensuel, journal.
+- **Sortie du personnel** : mouvements, restitutions et contrôle final.
+- **Présences** : heure de départ, fiches de retard, visa de la fiche journalière.
+- **Entretiens d'évaluation** (3.9 A) et **parcours d'intégration** (3.12 C et D).
+- **Design premium** : photos des branches, carte en dégradé, connexion photo, thème clair lavande, barre d'onglets flottante.
+- **Compte** : page « Mon profil » ; avatar par défaut et photo de profil.
+- **Pièces justificatives numérisées** : scan ou photo par pièce, 4 Mo maximum, stockées en base.
+- **Discipline** (3.9 C) : faits, explications, examen, transmission, décision, notification. Confidentiel, réservé à la DRH.
+
+## Partie RH : reste à faire (dans cet ordre)
+
+1. **Demandes internes** (guide 3.7 D) : fiche de demande (matériel, attestation, avance, horaires…). Circuit Secrétariat → RH → DAF si la demande a un coût, avec suivi et réponse.
+2. **Suivi des carrières** (3.9 B) : historique des promotions, changements de poste ou de catégorie et augmentations, lié aux entretiens.
+3. **Plan prévisionnel de recrutement** (3.10 D) : besoins par branche et par trimestre, budget, comparaison avec les recrutements réalisés.
+4. **Plus tard** : notifications par e-mail ou SMS des échéances, tests (Vitest + Supertest) et intégration continue.
+
+## Partie client : décidée, à faire après la RH
+
+Une application pour la **clientèle** de STYFER GROUPE, pour réserver et commander. Elle doit être simple et soignée, mobile d'abord, dans la **même direction artistique** que l'application RH.
+
+**Architecture** :
+- même serveur, même base et même service Render ;
+- espace client public, sans connexion pour consulter ; un compte (téléphone +242) n'est demandé qu'au moment de réserver ou de commander ;
+- les demandes des clients arrivent dans l'application STYFER actuelle (module « Demandes clients », classées par branche).
+
+**Accueil** : logo et accroche, **carrousel d'affiches publicitaires** (concerts et showcases d'artistes, promotions), bouton « Diffuser ma pub » pour les annonceurs, puis tuiles des branches.
+
+**Branches** :
+- **Immobilier** (c'est bien « Immobilier », pas « Hébergement ») :
+  - appartements et terrains, avec photos **et vidéos d'environ 1 minute** ;
+  - « Demander une visite » (choix d'un créneau) ou « Réserver » (durée) ;
+  - formule **VIP** : appartement avec ménagère incluse ;
+  - visite à distance possible par WhatsApp vidéo.
+- **Auto** : **achat** (photos, vidéo, prix) et **location** (prix par jour, dates) ; « Demander un essai ».
+- **Service** :
+  - agents de sécurité et dames de ménage, à la journée, à la semaine ou au mois ;
+  - **devis instantané** ;
+  - profils « vérifiés STYFER » ;
+  - contrat qui se renouvelle chaque mois.
+- **Online** :
+  - achat d'abonnés et de likes (Instagram, Snap, TikTok), à garder comme le directeur le demande ;
+  - conception de sites et d'applications ;
+  - formules à prix affiché, ou devis.
+- **Finance** :
+  - prêts de **500 000 à 10 000 000 FCFA** ; l'agrément est en négociation, on peut déjà développer ;
+  - **simulateur** à curseurs (montant, durée, puis mensualité, intérêts et coût total) ;
+  - demande guidée, contrat généré ;
+  - **signature et décaissement en agence**, sur rendez-vous ;
+  - échéancier visible dans l'espace client.
+
+**Partout** :
+- un bouton **WhatsApp** avec un message déjà rédigé ;
+- « Mon espace » pour suivre les commandes, réservations et prêts ;
+- les parcours qui impliquent de l'argent ou une remise physique se terminent par un **rendez-vous en agence** ;
+- paiement Mobile Money (MTN, Airtel) **simulé** pour la démo.
+
+**Étapes** :
+1. **Vitrine** : accueil, affiches, catalogues des branches.
+2. **Réservations et commandes** : compte client, « Mon espace », réception côté STYFER.
+3. **Finance** : simulateur, demande, contrat, rendez-vous.
+
+**À obtenir de la direction** : photos, vidéos et prix réels, taux d'intérêt, captures de la vidéo de l'existant. Sinon, on utilise des exemples crédibles.
+
+## Où on en est
+
+Dernière étape terminée : **Discipline**. Prochaine étape : **Demandes internes (3.7 D)**.

@@ -15,6 +15,7 @@ import presences from './routes/presences.js';
 import bilan from './routes/bilan.js';
 import formations from './routes/formations.js';
 import entretiens from './routes/entretiens.js';
+import discipline from './routes/discipline.js';
 import integrations from './routes/integrations.js';
 import recrutement from './routes/recrutement.js';
 import stage from './routes/stage.js';
@@ -41,6 +42,7 @@ app.use('/api/recrutement', recrutement);
 app.use('/api/bilan', bilan);
 app.use('/api/formations', formations);
 app.use('/api/entretiens', entretiens);
+app.use('/api/discipline', discipline);
 app.use('/api/integrations', integrations);
 app.use('/api', misc);
 

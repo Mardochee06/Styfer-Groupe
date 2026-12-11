@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, BookOpenCheck, MessageSquareText, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { Bell, BookOpenCheck, MessageSquareText, Scale, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -26,6 +26,7 @@ const NAV = [
   { to: '/recrutement', label: 'Recrutement', icon: BriefcaseBusiness },
   { to: '/formations', label: 'Formations', icon: BookOpenCheck },
   { to: '/entretiens', label: 'Entretiens', icon: MessageSquareText },
+  { to: '/discipline', label: 'Discipline', icon: Scale, roles: ['DRH'] },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock, badge: 'echeances' },
   { to: '/documents', label: 'Documents RH', icon: FileText },
   { to: '/bilan', label: 'Bilan mensuel', icon: ChartNoAxesCombined },
@@ -57,7 +58,7 @@ export default function Layout() {
           </div>
         </div>
         <nav className={clsx('min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3', rail && 'lg:px-2 xl:px-3')}>
-          {NAV.map((n) => {
+          {NAV.filter((n) => !('roles' in n) || (n.roles as string[]).includes(user?.role ?? '')).map((n) => {
             const count = n.badge === 'absences' ? meta?.absences : n.badge === 'echeances' ? meta?.echeances : 0;
             return (
               <NavLink key={n.to} to={n.to} end={n.to === '/'} title={rail ? n.label : undefined}
@@ -195,5 +196,5 @@ export default function Layout() {
 
 const TITRES: Record<string, string> = {
   '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
-  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
+  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
 };

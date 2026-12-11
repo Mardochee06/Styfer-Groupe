@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Users, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Scale, Users, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, chartTooltip } from '../components/ui';
@@ -31,6 +31,7 @@ const A_FAIRE_ICON: Record<string, { icon: any; color: () => string }> = {
   pointage: { icon: ClipboardCheck, color: () => C.accent },
   evaluations: { icon: FileSpreadsheet, color: () => C.accent },
   dossiers: { icon: FolderOpen, color: () => C.amber },
+  discipline: { icon: Scale, color: () => C.amber },
 };
 
 // Bandeau « À traiter aujourd'hui » : ce qui attend une action, du plus urgent au moins urgent

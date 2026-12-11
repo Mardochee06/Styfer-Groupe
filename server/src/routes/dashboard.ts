@@ -61,6 +61,12 @@ r.get('/', async (req, res) => {
        WHERE i.statut = 'EN_COURS' AND p.situation <> 'Sorti'`),
   ]);
 
+  // Discipline (DRH seule) : délais de réponse échus, dossiers à instruire, décisions à notifier
+  const disc = req.user.role === 'DRH' ? (await q(`SELECT count(*) FILTER (WHERE statut = 'OUVERTE')::int ouvertes,
+       count(*) FILTER (WHERE statut = 'EXPLICATIONS' AND date_limite < $1)::int echues,
+       count(*) FILTER (WHERE statut = 'EXAMEN')::int examen, count(*) FILTER (WHERE statut = 'DECIDEE')::int a_notifier
+     FROM procedures_disciplinaires`, [t]))[0] : null;
+
   // « À traiter aujourd'hui » : actions concrètes selon le rôle connecté
   const role = req.user.role;
   const [absParStatut, decisions, ech7, ech30] = await Promise.all([
@@ -97,6 +103,9 @@ r.get('/', async (req, res) => {
     aFaire.push({ cle: 'retards', titre: 'Retards répétés', detail: '3 retards ou plus ce mois · fiche de signalement', n: ps.retards_repetes, lien: '/pointage?vue=retards' });
   if (role === 'DRH' && ps.fiches_ouvertes)
     aFaire.push({ cle: 'retards', titre: ps.fiches_ouvertes > 1 ? 'Fiches de retard à clore' : 'Fiche de retard à clore', detail: 'Explications et suite donnée', n: ps.fiches_ouvertes, lien: '/pointage?vue=retards' });
+  if (disc?.echues) aFaire.push({ cle: 'discipline', titre: disc.echues > 1 ? 'Délais de réponse échus' : 'Délai de réponse échu', detail: "Demandes d'explication · discipline", n: disc.echues, lien: '/discipline', urgent: true });
+  if (disc && disc.ouvertes + disc.examen) aFaire.push({ cle: 'discipline', titre: 'Dossiers disciplinaires à instruire', detail: 'Faits signalés ou explications reçues', n: disc.ouvertes + disc.examen, lien: '/discipline' });
+  if (disc?.a_notifier) aFaire.push({ cle: 'discipline', titre: disc.a_notifier > 1 ? 'Décisions à notifier' : 'Décision à notifier', detail: 'Discipline · notification par la voie appropriée', n: disc.a_notifier, lien: '/discipline', urgent: true });
   // Parcours d'intégration : étape du premier mois arrivée à échéance
   const etapesDues = integ.map((i) => ({ i, e: prochaine(i) })).filter((x) => x.e && x.e.date <= t);
   if (role !== 'DAF' && etapesDues.length)

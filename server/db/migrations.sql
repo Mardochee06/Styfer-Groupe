@@ -163,3 +163,25 @@ CREATE TABLE IF NOT EXISTS pieces_fichiers (
   depose_par TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Traitement d'un manquement (guide missions RH 3.9 C) : faits, explications, vérifications,
+-- transmission à l'autorité compétente, décision, notification. Dossier confidentiel (Direction RH).
+CREATE TABLE IF NOT EXISTS procedures_disciplinaires (
+  id SERIAL PRIMARY KEY,
+  personne_id INT NOT NULL REFERENCES personnes(id) ON DELETE CASCADE,
+  nature TEXT NOT NULL,
+  date_faits DATE NOT NULL,
+  lieu TEXT,
+  faits TEXT NOT NULL,
+  elements TEXT,
+  signale_par TEXT NOT NULL,
+  statut TEXT NOT NULL DEFAULT 'OUVERTE' CHECK (statut IN ('OUVERTE','EXPLICATIONS','EXAMEN','TRANSMISE','DECIDEE','CLOSE')),
+  demande_le DATE, date_limite DATE,
+  explications TEXT, explications_le DATE, sans_reponse BOOLEAN NOT NULL DEFAULT false,
+  verifications JSONB NOT NULL DEFAULT '{}',
+  avis_rh TEXT, transmis_le DATE, autorite TEXT,
+  decision TEXT CHECK (decision IN ('SANS_SUITE','RAPPEL','AVERTISSEMENT','BLAME','MISE_A_PIED','LICENCIEMENT')),
+  jours_mise_a_pied INT, motifs_decision TEXT, decide_le DATE,
+  notifie_le DATE, mode_notification TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

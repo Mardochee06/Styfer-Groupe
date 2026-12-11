@@ -21,7 +21,9 @@ export default function Documents() {
   const [search, setSearch] = useState('');
   const [emis, setEmis] = useState<string | null>(null);
   const [toutRegistre, setToutRegistre] = useState(false);
-  const [champs, setChamps] = useState<Record<string, string>>({});
+  // Champs pré-remplis possibles par l'URL (ex. courrier préparé depuis un dossier disciplinaire)
+  const [champs, setChamps] = useState<Record<string, string>>(() => Object.fromEntries(['objet', 'corps'].filter((k) => params.get(k)).map((k) => [k, params.get(k)!])));
+  const premier = useRef(true);
   const apercuRef = useRef<HTMLDivElement>(null);
   // Sur téléphone et tablette, amener l'aperçu à l'écran après le choix d'une personne
   const choisir = (id: number) => {
@@ -35,7 +37,7 @@ export default function Documents() {
   const modele = MODELES.find((m) => m.code === code)!;
 
   useEffect(() => setEmis(null), [code, pid, champs]);
-  useEffect(() => setChamps({}), [code]);
+  useEffect(() => { if (premier.current) { premier.current = false; return; } setChamps({}); }, [code]);
   // Sur téléphone, faire défiler la rangée de modèles jusqu'à la tuile choisie (sans bouger la page)
   const tuilesRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

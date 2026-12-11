@@ -13,6 +13,7 @@ import Pointage from './pages/Pointage';
 import Bilan from './pages/Bilan';
 import Formations from './pages/Formations';
 import Entretiens from './pages/Entretiens';
+import Discipline from './pages/Discipline';
 import Profil from './pages/Profil';
 import Recrutement from './pages/Recrutement';
 import Stage from './pages/Stage';
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="recrutement" element={<Recrutement />} />
         <Route path="formations" element={<Formations />} />
         <Route path="entretiens" element={<Entretiens />} />
+        <Route path="discipline" element={<Discipline />} />
         <Route path="profil" element={<Profil />} />
         <Route path="echeances" element={<Echeances />} />
         <Route path="documents" element={<Documents />} />
