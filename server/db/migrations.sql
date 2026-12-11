@@ -152,3 +152,14 @@ CREATE TABLE IF NOT EXISTS integrations (
 
 -- Photo de profil des comptes (image JPEG 256 px en data URL ; NULL = avatar par défaut).
 ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS photo TEXT;
+
+-- Pièces justificatives numérisées (une par pièce de la check-list ; PDF ou image, 4 Mo max).
+CREATE TABLE IF NOT EXISTS pieces_fichiers (
+  piece_id INT PRIMARY KEY REFERENCES pieces(id) ON DELETE CASCADE,
+  nom TEXT NOT NULL,
+  type TEXT NOT NULL,
+  taille INT NOT NULL,
+  contenu BYTEA NOT NULL,
+  depose_par TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

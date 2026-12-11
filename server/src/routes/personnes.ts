@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../auth.js';
 import { journal, one, pool, q, today } from '../db.js';
@@ -33,7 +33,8 @@ r.get('/:id', async (req, res) => {
   const p = await one(`SELECT p.*, e.nom AS encadreur_nom, e.prenom AS encadreur_prenom FROM personnes p LEFT JOIN personnes e ON e.id = p.encadreur_id WHERE p.id = $1`, [id]);
   if (!p) return res.status(404).json({ error: 'Personne introuvable' });
   const [pieces, presences, absences, echeances, evaluations, decision, documents, mouvements, sortie] = await Promise.all([
-    q('SELECT * FROM pieces WHERE personne_id = $1 ORDER BY id', [id]),
+    q(`SELECT pc.*, f.nom fichier_nom, f.type fichier_type, f.taille fichier_taille, f.depose_par fichier_par
+       FROM pieces pc LEFT JOIN pieces_fichiers f ON f.piece_id = pc.id WHERE pc.personne_id = $1 ORDER BY pc.id`, [id]),
     q(`SELECT statut, count(*)::int n FROM presences WHERE personne_id = $1 AND jour > $2::date - 30 AND jour <= $2::date GROUP BY 1`, [id, today()]),
     q('SELECT * FROM absences WHERE personne_id = $1 ORDER BY date_debut DESC', [id]),
     q('SELECT * FROM echeances WHERE personne_id = $1 ORDER BY date_prevue', [id]),
@@ -123,6 +124,49 @@ r.patch('/pieces/:pieceId', requireRole('DRH', 'SECRETARIAT'), async (req, res) 
   const recu = Boolean(req.body?.recu);
   const piece = await one('UPDATE pieces SET recu = $2, date_verif = CASE WHEN $2 THEN $3::date ELSE NULL END WHERE id = $1 RETURNING *', [req.params.pieceId, recu, today()]);
   res.json(piece);
+});
+
+// ---------- Pièces justificatives numérisées ----------
+const TYPES_PIECE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const MAX_PIECE = 4 * 1024 * 1024;
+
+/** Dépôt (ou remplacement) du scan d'une pièce : corps binaire, nom du fichier dans l'en-tête X-Nom-Fichier. La pièce passe en « reçue ». */
+r.put('/pieces/:pieceId/fichier', requireRole('DRH', 'SECRETARIAT'), express.raw({ type: () => true, limit: MAX_PIECE }), async (req, res) => {
+  const type = String(req.headers['content-type'] || '').split(';')[0];
+  if (!TYPES_PIECE.includes(type)) return res.status(400).json({ error: 'Format accepté : PDF, JPEG, PNG ou WebP' });
+  const buf = req.body as Buffer;
+  if (!Buffer.isBuffer(buf) || !buf.length) return res.status(400).json({ error: 'Fichier vide' });
+  const nom = decodeURIComponent(String(req.headers['x-nom-fichier'] || 'piece')).slice(0, 150);
+  const pc = await one('SELECT pc.*, p.nom, p.prenom, p.situation FROM pieces pc JOIN personnes p ON p.id = pc.personne_id WHERE pc.id = $1', [req.params.pieceId]);
+  if (!pc) return res.status(404).json({ error: 'Pièce introuvable' });
+  if (pc.situation === 'Sorti') return res.status(409).json({ error: 'Dossier clos : il ne peut plus être modifié' });
+  await q(`INSERT INTO pieces_fichiers (piece_id, nom, type, taille, contenu, depose_par) VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT (piece_id) DO UPDATE SET nom = $2, type = $3, taille = $4, contenu = $5, depose_par = $6, created_at = now()`,
+    [pc.id, nom, type, buf.length, buf, req.user.nom]);
+  await q('UPDATE pieces SET recu = true, date_verif = $2 WHERE id = $1', [pc.id, today()]);
+  await journal('Dossiers', `Pièce numérisée : ${pc.libelle} (${pc.prenom} ${pc.nom})`, req.user.nom);
+  res.json({ ok: true });
+});
+
+/** Consultation du scan (tous les rôles). */
+r.get('/pieces/:pieceId/fichier', async (req, res) => {
+  const f = await one('SELECT nom, type, contenu FROM pieces_fichiers WHERE piece_id = $1', [req.params.pieceId]);
+  if (!f) return res.status(404).json({ error: 'Aucun fichier pour cette pièce' });
+  res.setHeader('Content-Type', f.type);
+  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.nom)}`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(f.contenu);
+});
+
+/** Retrait du scan : la pièce redevient manquante. */
+r.delete('/pieces/:pieceId/fichier', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
+  const pc = await one('SELECT pc.libelle, p.nom, p.prenom, p.situation FROM pieces pc JOIN personnes p ON p.id = pc.personne_id WHERE pc.id = $1', [req.params.pieceId]);
+  if (!pc) return res.status(404).json({ error: 'Pièce introuvable' });
+  if (pc.situation === 'Sorti') return res.status(409).json({ error: 'Dossier clos : il ne peut plus être modifié' });
+  await q('DELETE FROM pieces_fichiers WHERE piece_id = $1', [req.params.pieceId]);
+  await q('UPDATE pieces SET recu = false, date_verif = NULL WHERE id = $1', [req.params.pieceId]);
+  await journal('Dossiers', `Scan retiré : ${pc.libelle} (${pc.prenom} ${pc.nom})`, req.user.nom);
+  res.json({ ok: true });
 });
 
 // ---------- Fiche 9 : mouvements et changements ----------

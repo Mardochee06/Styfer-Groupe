@@ -20,6 +20,7 @@ Démo d'application RH pour STYFER GROUPE (holding à Brazzaville, 4 branches : 
 - Toute action métier importante écrit une ligne dans `journal` via `journal(domaine, message, auteur)`.
 - Circuit des absences : `SOUMISE → ANALYSE_RH → AVIS_DAF → AVIS_FAVORABLE|AVIS_DEFAVORABLE → VALIDEE|REFUSEE` (`routes/absences.ts`). Une absence validée écrit dans `presences`.
 - Grille d'évaluation des stagiaires : `server/src/scoring.ts` (pondérations de la section 8.3 du dossier de gouvernance). Un recrutement ne peut être validé qu'avec un avis budgétaire `FAVORABLE`.
+- Pièces justificatives : scans dans `pieces_fichiers` (BYTEA, 4 Mo max, PDF/JPEG/PNG/WebP), envoi binaire `PUT /api/personnes/pieces/:id/fichier` (`apiUpload`), lecture via `apiBlob` ; photos réduites à 1 800 px côté navigateur (`components/Pieces.tsx`). L'original papier reste au dossier physique.
 - Documents : `client/src/lib/documents.ts` construit le contenu des modèles (aperçu HTML + export `.docx`) ; l'API ne fait qu'attribuer la référence `STYFER-RH-<CODE>-<n>` et archiver.
 
 ## Design system (front)

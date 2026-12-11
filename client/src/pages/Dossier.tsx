@@ -1,17 +1,15 @@
-import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { ArrowLeft, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, Circle, FileText, FolderLock, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, FileText, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { MouvementsCard, SortieCard } from '../components/SortieDossier';
 import { EntretiensCard } from './Entretiens';
 import { IntegrationCard } from '../components/Integration';
+import { PiecesCard } from '../components/Pieces';
 import { Historique } from '../components/SuiviHebdo';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Empty, Loader, Ring, chartTooltip } from '../components/ui';
-import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { PRESENCE, branche, fmtDate, fmtFCFA } from '../lib/constants';
-import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
 import { ABS_STATUT } from './Absences';
 import { C, isLight } from '../lib/theme';
@@ -21,7 +19,6 @@ const CRIT = [['discipline', 'Discipline'], ['comportement', 'Comportement'], ['
 export default function Dossier() {
   const { id } = useParams();
   const { user } = useAuth();
-  const toast = useToast();
   const { data: p, reload } = useApi<any>(`/personnes/${id}`);
   if (!p) return <Loader />;
   const ok = p.pieces.filter((x: any) => x.recu).length;
@@ -30,13 +27,6 @@ export default function Dossier() {
   const stagiaire = p.statut === 'Stagiaire';
   const totalPres = Object.values(p.presences as Record<string, number>).reduce((s, n) => s + n, 0);
   const canEdit = user?.role !== 'DAF';
-
-  const toggle = async (piece: any) => {
-    if (!canEdit) return;
-    await api(`/personnes/pieces/${piece.id}`, { method: 'PATCH', body: { recu: !piece.recu } });
-    toast(piece.recu ? `« ${piece.libelle} » marqué manquant` : `« ${piece.libelle} » reçu ✓`);
-    reload();
-  };
 
   const radar = CRIT.map(([k, l]) => ({ critere: l, inter: p.evaluations.find((e: any) => e.type === 'INTERMEDIAIRE')?.[k], finale: p.evaluations.find((e: any) => e.type === 'FINALE')?.[k] }));
   const modeles = stagiaire ? [['CS', 'Convention de stage'], ['AS', 'Attestation de stage'], ['DA', "Décision d'affectation"]] : [['CT', 'Contrat de travail'], ['AT', 'Attestation de travail'], ['DA', "Décision d'affectation"]];
@@ -86,19 +76,8 @@ export default function Dossier() {
           </dl>
         </Card>
 
-        {/* Fiche 3 : check-list */}
-        <Card delay={0.1}>
-          <CardTitle icon={<FolderLock className="h-4 w-4" />}>Check-list d'ouverture</CardTitle>
-          <div className="space-y-1">
-            {p.pieces.map((x: any) => (
-              <button key={x.id} onClick={() => toggle(x)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm transition hover:bg-white/5">
-                {x.recu ? <CheckCircle2 className={clsx('h-5 w-5 shrink-0', !isLight() && 'drop-shadow-[0_0_6px_rgba(52,211,153,.7)]')} style={{ color: C.green }} /> : <Circle className="h-5 w-5 shrink-0 text-slate-600" />}
-                <span className={x.recu ? 'flex-1 text-slate-200' : 'flex-1 text-slate-400'}>{x.libelle}</span>
-                {x.recu ? <span className="shrink-0 text-xs text-slate-500">{fmtDate(x.date_verif)}</span> : <Badge color={C.amber}>Manquant</Badge>}
-              </button>
-            ))}
-          </div>
-        </Card>
+        {/* Fiche 3 : check-list et pièces numérisées */}
+        <PiecesCard pieces={p.pieces} canEdit={canEdit} closed={p.situation === 'Sorti'} reload={reload} delay={0.1} />
 
         {/* Présences */}
         <Card delay={0.15}>
