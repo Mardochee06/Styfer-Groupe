@@ -1,5 +1,5 @@
 -- STYFER GROUPE · Module RH · schéma Postgres
-DROP TABLE IF EXISTS demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs CASCADE;
+DROP TABLE IF EXISTS propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs CASCADE;
 
 CREATE TABLE utilisateurs (
   id SERIAL PRIMARY KEY,

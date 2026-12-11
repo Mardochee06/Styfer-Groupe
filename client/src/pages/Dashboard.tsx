@@ -33,6 +33,7 @@ const A_FAIRE_ICON: Record<string, { icon: any; color: () => string }> = {
   dossiers: { icon: FolderOpen, color: () => C.amber },
   discipline: { icon: Scale, color: () => C.amber },
   demandes: { icon: Inbox, color: () => C.accent },
+  carrieres: { icon: TrendingUp, color: () => C.accent },
 };
 
 // Bandeau « À traiter aujourd'hui » : ce qui attend une action, du plus urgent au moins urgent

@@ -5,6 +5,7 @@ import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tool
 import { MouvementsCard, SortieCard } from '../components/SortieDossier';
 import { EntretiensCard } from './Entretiens';
 import { DisciplineCard } from './Discipline';
+import { ParcoursCard } from './Carrieres';
 import { IntegrationCard } from '../components/Integration';
 import { PiecesCard } from '../components/Pieces';
 import { Historique } from '../components/SuiviHebdo';
@@ -136,6 +137,7 @@ export default function Dossier() {
 
         <FormationsCard id={p.id} />
         {p.statut === 'Salarié' && <IntegrationCard personneId={p.id} role={user?.role ?? ''} encadreur={p.encadreur_nom ? `${p.encadreur_prenom} ${p.encadreur_nom}` : null} />}
+        {p.statut === 'Salarié' && <ParcoursCard personneId={p.id} />}
         {p.statut === 'Salarié' && <EntretiensCard personneId={p.id} today={p.today} />}
         <DisciplineCard personne={p} today={p.today} />
 

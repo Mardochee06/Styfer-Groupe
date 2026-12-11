@@ -207,3 +207,22 @@ CREATE TABLE IF NOT EXISTS demandes_internes (
   execution TEXT, notifie_le DATE, archive_par TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Suivi des carrières (guide missions RH 3.9 B) : proposition d'évolution motivée, fondée sur un
+-- poste existant et des compétences vérifiées en entretien, soumise à validation. Jamais automatique.
+CREATE TABLE IF NOT EXISTS propositions_evolution (
+  id SERIAL PRIMARY KEY,
+  personne_id INT NOT NULL REFERENCES personnes(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('PROMOTION','REVALORISATION')),
+  poste_id INT REFERENCES postes(id) ON DELETE SET NULL,
+  entretien_id INT REFERENCES entretiens(id) ON DELETE SET NULL,
+  fonction_actuelle TEXT, branche_actuelle TEXT, salaire_actuel INT,
+  fonction_proposee TEXT, branche_proposee TEXT, salaire_propose INT,
+  motivation TEXT NOT NULL,
+  date_effet DATE NOT NULL,
+  statut TEXT NOT NULL DEFAULT 'A_DECIDER' CHECK (statut IN ('AVIS_DAF','A_DECIDER','ACCEPTEE','REFUSEE')),
+  propose_par TEXT NOT NULL, propose_le DATE NOT NULL,
+  avis_daf TEXT CHECK (avis_daf IN ('FAVORABLE','DEFAVORABLE')), avis_daf_motif TEXT, avis_daf_le DATE,
+  autorite TEXT, decision_motif TEXT, concertation TEXT, decide_le DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

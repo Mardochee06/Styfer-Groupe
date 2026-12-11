@@ -64,6 +64,7 @@ r.get('/', async (req, res) => {
   // Demandes internes : analyse et décision (DRH), avis (DAF), notification et archivage (DRH, Secrétariat)
   const dem = (await q(`SELECT count(*) FILTER (WHERE statut = 'SOUMISE')::int soumises, count(*) FILTER (WHERE statut = 'AVIS_DAF')::int avis,
        count(*) FILTER (WHERE statut = 'A_DECIDER')::int a_decider, count(*) FILTER (WHERE statut IN ('ACCORDEE','REFUSEE'))::int a_cloturer FROM demandes_internes`))[0];
+  const evo = (await q(`SELECT count(*) FILTER (WHERE statut = 'AVIS_DAF')::int avis, count(*) FILTER (WHERE statut = 'A_DECIDER')::int a_decider FROM propositions_evolution`))[0];
   // Discipline (DRH seule) : délais de réponse échus, dossiers à instruire, décisions à notifier
   const disc = req.user.role === 'DRH' ? (await q(`SELECT count(*) FILTER (WHERE statut = 'OUVERTE')::int ouvertes,
        count(*) FILTER (WHERE statut = 'EXPLICATIONS' AND date_limite < $1)::int echues,
@@ -110,6 +111,8 @@ r.get('/', async (req, res) => {
   if (req.user.role === 'DRH' && dem.a_decider) aFaire.push({ cle: 'demandes', titre: dem.a_decider > 1 ? 'Demandes internes à décider' : 'Demande interne à décider', detail: "Décision de l'autorité habilitée", n: dem.a_decider, lien: '/demandes', urgent: true });
   if (req.user.role === 'DAF' && dem.avis) aFaire.push({ cle: 'demandes', titre: dem.avis > 1 ? 'Demandes internes : avis attendus' : 'Demande interne : avis attendu', detail: 'Demandes avec un coût', n: dem.avis, lien: '/demandes', urgent: true });
   if (req.user.role !== 'DAF' && dem.a_cloturer) aFaire.push({ cle: 'demandes', titre: dem.a_cloturer > 1 ? 'Décisions à notifier et archiver' : 'Décision à notifier et archiver', detail: 'Demandes internes', n: dem.a_cloturer, lien: '/demandes' });
+  if (req.user.role === 'DAF' && evo.avis) aFaire.push({ cle: 'carrieres', titre: evo.avis > 1 ? 'Évolutions de carrière : avis attendus' : 'Évolution de carrière : avis attendu', detail: 'Incidence salariale', n: evo.avis, lien: '/carrieres', urgent: true });
+  if (req.user.role === 'DRH' && evo.a_decider) aFaire.push({ cle: 'carrieres', titre: evo.a_decider > 1 ? 'Évolutions de carrière à décider' : 'Évolution de carrière à décider', detail: "Décision de l'autorité habilitée", n: evo.a_decider, lien: '/carrieres' });
   if (disc?.echues) aFaire.push({ cle: 'discipline', titre: disc.echues > 1 ? 'Délais de réponse échus' : 'Délai de réponse échu', detail: "Demandes d'explication · discipline", n: disc.echues, lien: '/discipline', urgent: true });
   if (disc && disc.ouvertes + disc.examen) aFaire.push({ cle: 'discipline', titre: 'Dossiers disciplinaires à instruire', detail: 'Faits signalés ou explications reçues', n: disc.ouvertes + disc.examen, lien: '/discipline' });
   if (disc?.a_notifier) aFaire.push({ cle: 'discipline', titre: disc.a_notifier > 1 ? 'Décisions à notifier' : 'Décision à notifier', detail: 'Discipline · notification par la voie appropriée', n: disc.a_notifier, lien: '/discipline', urgent: true });
