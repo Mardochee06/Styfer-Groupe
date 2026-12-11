@@ -5,9 +5,11 @@ import { ArrowRight, Building2, MessageCircle, PlayCircle, ShieldCheck } from 'l
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { C } from '../lib/theme';
-import { AFFICHES, BRANCHES_CLIENT, wa } from './data';
+import { BRANCHES_CLIENT, wa } from './data';
+import { media, useVitrine } from './vitrine';
 
 function Affiches() {
+  const AFFICHES = useVitrine().vitrine?.affiches ?? [];
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
   const pause = useRef(false);
@@ -19,7 +21,7 @@ function Affiches() {
       el.scrollTo({ left: (el.children[n] as HTMLElement).offsetLeft - el.offsetLeft, behavior: 'smooth' });
     }, 5000);
     return () => clearInterval(t);
-  }, [i]);
+  }, [i, AFFICHES.length]);
   const surScroll = () => {
     const el = ref.current; if (!el) return;
     const w = (el.children[0] as HTMLElement).offsetWidth + 12;
@@ -36,12 +38,13 @@ function Affiches() {
         {AFFICHES.map((a) => {
           const contenu = (
             <>
-              <img src={a.photo} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <img src={media(a.photo)} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="absolute inset-x-0 bottom-0 z-10 p-5">
                 <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider backdrop-blur">{a.type}</span>
                 <div className="mt-2 font-display text-2xl font-bold leading-tight">{a.titre}</div>
                 <div className="text-sm opacity-85">{a.sousTitre}</div>
                 <div className="mt-1 text-xs opacity-70">{a.quand} · {a.lieu}</div>
+                {a.annonceur && <div className="mt-0.5 text-[10px] uppercase tracking-wider opacity-60">{a.annonceur}</div>}
                 <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold">{a.cta} <ArrowRight className="h-4 w-4" /></span>
               </div>
             </>

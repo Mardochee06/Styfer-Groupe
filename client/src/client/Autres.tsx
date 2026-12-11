@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Modal } from '../components/ui';
 import { C } from '../lib/theme';
 import { PRESTATIONS, PRET, RESEAUX, WEB, fcfa, simulerPret } from './data';
-import { ChampsContact, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
+import { ChampsContact, Envoyer, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
 
 function Choix<T extends string>({ valeurs, valeur, onChange, cols = 2 }: { valeurs: [T, React.ReactNode][]; valeur: T; onChange: (v: T) => void; cols?: number }) {
   return (
@@ -41,7 +41,7 @@ export function Service() {
         <div className="space-y-3">
           {(Object.keys(PRESTATIONS) as ('SECURITE' | 'MENAGE')[]).map((k) => (
             <button key={k} onClick={() => setF({ ...f, type: k })} className={clsx('glass flex w-full items-center gap-4 !p-4 text-left transition', f.type === k && 'ring-2 ring-accent-400/50')}>
-              <img src={k === 'SECURITE' ? '/client/securite.jpg' : '/branches/service.jpg'} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
+              <img src={k === 'SECURITE' ? '/client/securite.jpg' : '/client/menage.jpg'} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
               <div className="min-w-0">
                 <div className="font-display text-lg font-semibold text-white">{PRESTATIONS[k].nom}</div>
                 <div className="text-sm text-slate-400">{PRESTATIONS[k].detail}</div>
@@ -66,7 +66,7 @@ export function Service() {
           <div className="flex items-baseline justify-between rounded-2xl border border-white/10 p-4"><span className="text-sm text-slate-400">Devis estimé</span><span className="font-display text-2xl font-bold text-white">{fcfa(total)}</span></div>
           {f.periode === 'mois' && <p className="flex items-center gap-1.5 text-xs text-slate-400"><RefreshCcw className="h-3.5 w-3.5" />Contrat mensuel renouvelable, sans engagement au-delà.</p>}
           <ChampsContact {...c} />
-          <WhatsAppButton message={msg} className={clsx('w-full', !c.ok && 'pointer-events-none opacity-40')}>Commander</WhatsAppButton>
+          <Envoyer c={c} message={msg} demande={{ branche: 'SERVICE', type: 'DEVIS', objet: `${f.nombre} ${p.nom.toLowerCase()}${f.nombre > 1 ? 's' : ''}${f.type === 'SECURITE' ? (f.horaire === 'NUIT' ? ' de nuit' : ' de jour') : ''} · ${f.duree} ${unite}${f.duree > 1 && unite !== 'mois' ? 's' : ''}`, montant_estime: total, date_souhaitee: f.debut || null }}>Commander</Envoyer>
           <NoteAgence>Le contrat de prestation est signé en agence avant la première intervention.</NoteAgence>
         </div>
       </div>
@@ -121,8 +121,9 @@ export function Online() {
             <div className="flex items-baseline justify-between rounded-2xl border border-white/10 p-4"><span className="text-sm text-slate-400">Prix</span><span className="font-display text-2xl font-bold text-white">{fcfa(commande.prix)}</span></div>
             <div><label className="label">Votre compte ou lien</label><input className="input" placeholder="@moncompte ou lien de la page" value={compte} onChange={(e) => setCompte(e.target.value)} /></div>
             <ChampsContact {...c} />
-            <WhatsAppButton message={`Bonjour STYFER Online, je commande : ${commande.quoi} (${fcfa(commande.prix)}).\nCompte : ${compte || 'à préciser'}${signature(c.contact)}`} className={clsx('w-full', (!c.ok || !compte.trim()) && 'pointer-events-none opacity-40')}>Commander</WhatsAppButton>
-            <p className="text-center text-xs text-slate-500">Paiement Mobile Money ou en agence, à la confirmation de la commande.</p>
+            <Envoyer c={c} disabled={!compte.trim()} message={`Bonjour STYFER Online, je commande : ${commande.quoi} (${fcfa(commande.prix)}).
+Compte : ${compte}${signature(c.contact)}`} demande={{ branche: 'ONLINE', type: 'COMMANDE', objet: `${commande.quoi} · ${compte.trim()}`, montant_estime: commande.prix }}>Commander</Envoyer>
+            <p className="text-center text-xs text-slate-500">Une fois la commande confirmée, payez par MTN MoMo ou Airtel Money depuis Mon espace.</p>
           </div>
         </Modal>
       )}
@@ -183,7 +184,7 @@ export function Finance() {
           </div>
           <div className="glass space-y-3 !p-5">
             <ChampsContact {...c} />
-            <WhatsAppButton message={msg} className={clsx('w-full', !c.ok && 'pointer-events-none opacity-40')}>Prendre rendez-vous</WhatsAppButton>
+            <Envoyer c={c} message={msg} demande={{ branche: 'FINANCE', type: 'RENDEZ_VOUS', objet: `Demande de prêt : ${fcfa(montant)} sur ${duree} mois`, montant_estime: montant }}>Prendre rendez-vous</Envoyer>
             <NoteAgence>La signature du contrat et le décaissement se font uniquement en agence.</NoteAgence>
           </div>
         </div>
@@ -210,7 +211,7 @@ export function Annonceurs() {
       <div className="glass mt-5 space-y-3 !p-5">
         <ul className="space-y-1.5 text-sm text-slate-300">{['Envoyez votre visuel (format vertical ou carré) et vos dates', 'Nous préparons l’affiche et vous l’envoyons pour validation', 'Diffusion en tête de l’accueil, avec un bouton vers vos réservations'].map((t) => <li key={t} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />{t}</li>)}</ul>
         <ChampsContact {...c} />
-        <WhatsAppButton message={`Bonjour STYFER, je souhaite diffuser une affiche publicitaire dans votre application.${signature(c.contact)}`} className={clsx('w-full sm:w-auto', !c.ok && 'pointer-events-none opacity-40')}>Diffuser ma pub</WhatsAppButton>
+        <Envoyer c={c} message={`Bonjour STYFER, je souhaite diffuser une affiche publicitaire dans votre application.${signature(c.contact)}`} demande={{ branche: 'ONLINE', type: 'DEVIS', objet: 'Diffusion d’une affiche publicitaire' }}>Diffuser ma pub</Envoyer>
       </div>
     </div>
   );

@@ -65,6 +65,8 @@ r.get('/', async (req, res) => {
   const dem = (await q(`SELECT count(*) FILTER (WHERE statut = 'SOUMISE')::int soumises, count(*) FILTER (WHERE statut = 'AVIS_DAF')::int avis,
        count(*) FILTER (WHERE statut = 'A_DECIDER')::int a_decider, count(*) FILTER (WHERE statut IN ('ACCORDEE','REFUSEE'))::int a_cloturer FROM demandes_internes`))[0];
   const evo = (await q(`SELECT count(*) FILTER (WHERE statut = 'AVIS_DAF')::int avis, count(*) FILTER (WHERE statut = 'A_DECIDER')::int a_decider FROM propositions_evolution`))[0];
+  // Demandes des clients (espace client) : nouvelles à prendre en charge
+  const cli = (await q(`SELECT count(*) FILTER (WHERE statut = 'NOUVELLE')::int nouvelles FROM demandes_clients`))[0];
   // Discipline (DRH seule) : délais de réponse échus, dossiers à instruire, décisions à notifier
   const disc = req.user.role === 'DRH' ? (await q(`SELECT count(*) FILTER (WHERE statut = 'OUVERTE')::int ouvertes,
        count(*) FILTER (WHERE statut = 'EXPLICATIONS' AND date_limite < $1)::int echues,
@@ -107,6 +109,7 @@ r.get('/', async (req, res) => {
     aFaire.push({ cle: 'retards', titre: 'Retards répétés', detail: '3 retards ou plus ce mois · fiche de signalement', n: ps.retards_repetes, lien: '/pointage?vue=retards' });
   if (role === 'DRH' && ps.fiches_ouvertes)
     aFaire.push({ cle: 'retards', titre: ps.fiches_ouvertes > 1 ? 'Fiches de retard à clore' : 'Fiche de retard à clore', detail: 'Explications et suite donnée', n: ps.fiches_ouvertes, lien: '/pointage?vue=retards' });
+  if (role !== 'DAF' && cli.nouvelles) aFaire.push({ cle: 'clients', titre: cli.nouvelles > 1 ? 'Demandes clients à prendre en charge' : 'Demande client à prendre en charge', detail: 'Visites, réservations, devis, commandes', n: cli.nouvelles, lien: '/clients', urgent: true });
   if (req.user.role === 'DRH' && dem.soumises) aFaire.push({ cle: 'demandes', titre: dem.soumises > 1 ? 'Demandes internes à analyser' : 'Demande interne à analyser', detail: 'Circuit 3.7 · avis RH', n: dem.soumises, lien: '/demandes' });
   if (req.user.role === 'DRH' && dem.a_decider) aFaire.push({ cle: 'demandes', titre: dem.a_decider > 1 ? 'Demandes internes à décider' : 'Demande interne à décider', detail: "Décision de l'autorité habilitée", n: dem.a_decider, lien: '/demandes', urgent: true });
   if (req.user.role === 'DAF' && dem.avis) aFaire.push({ cle: 'demandes', titre: dem.avis > 1 ? 'Demandes internes : avis attendus' : 'Demande interne : avis attendu', detail: 'Demandes avec un coût', n: dem.avis, lien: '/demandes', urgent: true });

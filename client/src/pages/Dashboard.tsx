@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Inbox, Scale, Users, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Inbox, Scale, Users, Zap, Handshake } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, chartTooltip } from '../components/ui';
@@ -33,6 +33,7 @@ const A_FAIRE_ICON: Record<string, { icon: any; color: () => string }> = {
   dossiers: { icon: FolderOpen, color: () => C.amber },
   discipline: { icon: Scale, color: () => C.amber },
   demandes: { icon: Inbox, color: () => C.accent },
+  clients: { icon: Handshake, color: () => C.accent },
   carrieres: { icon: TrendingUp, color: () => C.accent },
 };
 

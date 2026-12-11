@@ -1,8 +1,12 @@
 /** Briques communes de la vitrine client : galerie photo + vidéo, bouton WhatsApp, coordonnées du client. */
 import clsx from 'clsx';
-import { Building2, MessageCircle, Play } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Building2, CheckCircle2, MessageCircle, Play, Send, UserRound } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { C } from '../lib/theme';
 import { wa } from './data';
+import { media } from './vitrine';
+import { acceder, ecrireSession, espace, lireSession, type Session } from './espace';
 
 export function WhatsAppButton({ message, children, variant = 'primary', className }: { message: string; children: ReactNode; variant?: 'primary' | 'ghost'; className?: string }) {
   return (
@@ -24,7 +28,8 @@ export function NoteAgence({ children }: { children: ReactNode }) {
 }
 
 /** Galerie : la vidéo de visite en premier quand elle existe, puis les photos. */
-export function Galerie({ photos, video, titre }: { photos: string[]; video?: string; titre: string }) {
+export function Galerie({ photos: brutes, video: v, titre }: { photos: string[]; video?: string | null; titre: string }) {
+  const photos = brutes.map(media); const video = v ? media(v) : null;
   const medias = [...(video ? [{ t: 'video' as const, src: video }] : []), ...photos.map((src) => ({ t: 'photo' as const, src }))];
   const [i, setI] = useState(0);
   const m = medias[i];
@@ -50,21 +55,91 @@ export function Galerie({ photos, video, titre }: { photos: string[]; video?: st
 }
 
 const CLE = 'styfer_client_contact';
-/** Nom et téléphone du client, mémorisés sur l'appareil pour ne pas les ressaisir. */
-export function useContact() {
-  const [c, setC] = useState<{ nom: string; tel: string }>(() => { try { return JSON.parse(localStorage.getItem(CLE) ?? '') } catch { return { nom: '', tel: '' }; } });
-  const maj = (x: Partial<typeof c>) => { const n = { ...c, ...x }; setC(n); localStorage.setItem(CLE, JSON.stringify(n)); };
-  return { contact: c, maj, ok: c.nom.trim().length >= 2 && c.tel.replace(/\D/g, '').length >= 9 };
+/** Session client partagée par tous les écrans (mise à jour à la connexion et à la déconnexion). */
+export function useSession() {
+  const [s, setS] = useState<Session | null>(lireSession);
+  useEffect(() => { const f = () => setS(lireSession()); window.addEventListener('styfer-session', f); return () => window.removeEventListener('styfer-session', f); }, []);
+  return s;
 }
-export function ChampsContact({ contact, maj }: ReturnType<typeof useContact>) {
+/** Coordonnées du client : son compte s'il est connecté, sinon nom, téléphone et code (création ou connexion à l'envoi). */
+export function useContact() {
+  const session = useSession();
+  const [c, setC] = useState<{ nom: string; tel: string; code: string }>(() => { try { return { code: '', ...JSON.parse(localStorage.getItem(CLE) ?? ''), }; } catch { return { nom: '', tel: '', code: '' }; } });
+  const maj = (x: Partial<typeof c>) => { const n = { ...c, ...x }; setC(n); localStorage.setItem(CLE, JSON.stringify({ nom: n.nom, tel: n.tel })); };
+  const contact = session ? { nom: session.client.nom, tel: session.client.telephone } : { nom: c.nom, tel: c.tel };
+  const ok = !!session || (c.nom.trim().length >= 2 && c.tel.replace(/\D/g, '').length >= 9 && /^\d{4}$/.test(c.code));
+  return { contact, saisie: c, maj, ok, session };
+}
+export function ChampsContact({ saisie, maj, session }: ReturnType<typeof useContact>) {
+  if (session) return (
+    <div className="flex items-center gap-3 rounded-2xl border border-white/10 p-3 text-sm">
+      <UserRound className="h-4 w-4 shrink-0 text-accent-400" />
+      <div className="min-w-0 flex-1"><div className="truncate font-medium text-white">{session.client.nom}</div><div className="text-xs text-slate-400">{session.client.telephone}</div></div>
+      <button onClick={() => ecrireSession(null)} className="shrink-0 text-xs text-slate-400 underline-offset-2 hover:underline">Changer</button>
+    </div>
+  );
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div><label className="label">Votre nom</label><input className="input" value={contact.nom} onChange={(e) => maj({ nom: e.target.value })} placeholder="Prénom et nom" /></div>
-      <div><label className="label">Téléphone</label><input className="input" inputMode="tel" value={contact.tel} onChange={(e) => maj({ tel: e.target.value })} placeholder="+242 06 …" /></div>
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div><label className="label">Votre nom</label><input className="input" autoComplete="name" value={saisie.nom} onChange={(e) => maj({ nom: e.target.value })} placeholder="Prénom et nom" /></div>
+        <div><label className="label">Téléphone</label><input className="input" inputMode="tel" autoComplete="tel" value={saisie.tel} onChange={(e) => maj({ tel: e.target.value })} placeholder="06 123 45 67" /></div>
+      </div>
+      <div>
+        <label className="label">Code personnel (4 chiffres)</label>
+        <input className="input tracking-[0.5em]" type="password" inputMode="numeric" autoComplete="current-password" maxLength={4} value={saisie.code} onChange={(e) => maj({ code: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="••••" />
+        <p className="mt-1 text-xs text-slate-500">Première fois : choisissez un code. Il protège « Mon espace », où vous suivez vos demandes.</p>
+      </div>
     </div>
   );
 }
 export const signature = (c: { nom: string; tel: string }) => `\n\n${c.nom} · ${c.tel}`;
+
+type Demande = { branche: 'IMMOBILIER' | 'AUTO' | 'SERVICE' | 'ONLINE' | 'FINANCE'; type: 'VISITE' | 'RESERVATION' | 'LOCATION' | 'ESSAI' | 'DEVIS' | 'COMMANDE' | 'RENDEZ_VOUS'; objet: string; montant_estime?: number | null; date_souhaitee?: string | null };
+/**
+ * Envoi d'une demande : crée le compte (ou connecte) au besoin, enregistre la demande chez STYFER,
+ * puis propose de prévenir aussi un conseiller sur WhatsApp.
+ */
+export function Envoyer({ c, demande, message, disabled, children, className }: { c: ReturnType<typeof useContact>; demande: Demande; message: string; disabled?: boolean; children: ReactNode; className?: string }) {
+  const [etat, setEtat] = useState<'' | 'envoi' | string>('');
+  const [err, setErr] = useState('');
+  if (etat && etat !== 'envoi') return (
+    <div className="rounded-2xl border p-4 text-center" style={{ borderColor: `${C.green}55` }}>
+      <CheckCircle2 className="mx-auto h-8 w-8" style={{ color: C.green }} />
+      <div className="mt-2 font-display text-lg font-semibold text-white">Demande envoyée</div>
+      <div className="font-mono text-xs text-slate-400">{etat}</div>
+      <p className="mt-1 text-sm text-slate-400">Un conseiller vous répond et fixe le rendez-vous. Suivez tout dans Mon espace.</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <Link to="/client/espace" className="inline-flex items-center justify-center gap-2 rounded-full bg-accent-500 px-5 py-3 text-sm font-semibold text-on-accent">Voir Mon espace</Link>
+        <WhatsAppButton variant="ghost" message={`${message}\nRéf. ${etat}`}>Prévenir sur WhatsApp</WhatsAppButton>
+      </div>
+    </div>
+  );
+  const envoyer = async () => {
+    setErr(''); setEtat('envoi');
+    try {
+      if (!c.session) await acceder(c.saisie.nom.trim(), c.saisie.tel, c.saisie.code);
+      const r = await espace<{ ref: string }>('/demandes', { method: 'POST', body: { ...demande, details: message } });
+      setEtat(r.ref);
+    } catch (e) { setErr((e as Error).message); setEtat(''); }
+  };
+  return (
+    <div>
+      <button disabled={!c.ok || disabled || etat === 'envoi'} onClick={envoyer}
+        className={clsx('inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-5 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-600 active:scale-[.97] disabled:opacity-40', className)}>
+        <Send className="h-4 w-4" /> {etat === 'envoi' ? 'Envoi…' : children}
+      </button>
+      {err && <p className="mt-2 text-center text-sm" style={{ color: C.red }}>{err}</p>}
+    </div>
+  );
+}
+
+/** Attente du contenu de la vitrine. */
+export function Chargement() {
+  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-72 animate-pulse rounded-[22px] bg-white/5" />)}</div>;
+}
+export function ErreurVitrine() {
+  return <p className="rounded-2xl border border-white/10 p-4 text-sm text-slate-400">Le catalogue n'a pas pu être chargé. Vérifiez votre connexion puis rechargez la page.</p>;
+}
 
 export function Titre({ surtitre, titre, children }: { surtitre?: string; titre: string; children?: ReactNode }) {
   return (

@@ -21,6 +21,9 @@ import carrieres from './routes/carrieres.js';
 import integrations from './routes/integrations.js';
 import recrutement from './routes/recrutement.js';
 import stage from './routes/stage.js';
+import espace from './routes/espace.js';
+import clients from './routes/clients.js';
+import { gestion as publications, publique as vitrine } from './routes/vitrine.js';
 
 const app = express();
 // Origines autorisées (séparées par des virgules). Le joker est accepté : https://*.vercel.app
@@ -34,6 +37,8 @@ app.get('/api/health', async (_req, res) => {
   res.json({ ok: true, today: today() });
 });
 app.use('/api/auth', auth);
+app.use('/api/vitrine', vitrine); // contenu public de la vitrine
+app.use('/api/espace', espace); // espace client : jeton client distinct
 app.use('/api', requireAuth);
 app.use('/api/dashboard', dashboard);
 app.use('/api/personnes', personnes);
@@ -48,6 +53,8 @@ app.use('/api/discipline', discipline);
 app.use('/api/demandes', demandes);
 app.use('/api/carrieres', carrieres);
 app.use('/api/integrations', integrations);
+app.use('/api/clients', clients);
+app.use('/api/publications', publications);
 app.use('/api', misc);
 
 // Déploiement en un seul service : si le front a été compilé (client/dist), l'API le sert aussi.

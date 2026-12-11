@@ -5,28 +5,31 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, Modal } from '../components/ui';
 import { C } from '../lib/theme';
-import { BIENS, fcfa, type Bien } from './data';
-import { ChampsContact, Galerie, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
+import { fcfa, type Bien } from './data';
+import { media, useVitrine } from './vitrine';
+import { Chargement, ChampsContact, ErreurVitrine, Envoyer, Galerie, NoteAgence, Titre, signature, useContact } from './ui';
 
 const FILTRES = [['TOUS', 'Tous'], ['LOCATION', 'À louer'], ['VENTE', 'À vendre'], ['TERRAIN', 'Terrains']] as const;
 const prix = (b: Bien) => b.offre === 'VENTE' ? fcfa(b.prixVente!) : b.prixNuit ? `${fcfa(b.prixNuit)} / nuit` : `${fcfa(b.prixMois!)} / mois`;
 
 export function Immobilier() {
+  const { vitrine, erreur } = useVitrine();
   const [f, setF] = useState<(typeof FILTRES)[number][0]>('TOUS');
-  const liste = BIENS.filter((b) => f === 'TOUS' || (f === 'TERRAIN' ? b.type === 'Terrain' : b.offre === f && b.type !== 'Terrain'));
+  const liste = (vitrine?.biens ?? []).filter((b) => f === 'TOUS' || (f === 'TERRAIN' ? b.type === 'Terrain' : b.offre === f && b.type !== 'Terrain'));
   return (
     <div>
-      <Titre surtitre="STYFER Immobilier" titre="Trouvez votre prochain chez-vous">Visitez en vidéo, demandez une visite ou réservez : nos conseillers vous répondent sur WhatsApp.</Titre>
+      <Titre surtitre="STYFER Immobilier" titre="Trouvez votre prochain chez-vous">Visitez en vidéo, demandez une visite ou réservez : suivez vos demandes dans Mon espace.</Titre>
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
         {FILTRES.map(([k, l]) => (
           <button key={k} onClick={() => setF(k)} className={clsx('shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition', f === k ? 'border-accent-400/50 bg-accent-400/10 text-white' : 'border-white/10 text-slate-400 hover:text-white')}>{l}</button>
         ))}
       </div>
+      {erreur ? <ErreurVitrine /> : !vitrine ? <Chargement /> : liste.length === 0 ? <p className="text-sm text-slate-400">Aucune offre dans cette catégorie pour le moment.</p> : (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {liste.map((b) => (
           <Link key={b.id} to={`/client/immobilier/${b.id}`} className="glass group block overflow-hidden !p-0">
             <div className="relative h-52 overflow-hidden">
-              <img src={b.photos[0]} alt={b.titre} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <img src={media(b.photos[0])} alt={b.titre} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="on-photo absolute left-3 top-3 flex gap-1.5">
                 <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">{b.offre === 'VENTE' ? 'À vendre' : 'À louer'}</span>
                 {b.video && <span className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold backdrop-blur"><PlayCircle className="h-3.5 w-3.5" />Vidéo</span>}
@@ -45,15 +48,18 @@ export function Immobilier() {
           </Link>
         ))}
       </div>
+      )}
     </div>
   );
 }
 
 export function BienFiche() {
   const { id } = useParams();
-  const b = BIENS.find((x) => x.id === id);
+  const { vitrine } = useVitrine();
+  const b = vitrine?.biens.find((x) => x.id === id);
   const [visite, setVisite] = useState(false);
   const [resa, setResa] = useState(false);
+  if (!vitrine) return <Chargement />;
   if (!b) return <p className="text-slate-400">Ce bien n'est plus disponible. <Link to="/client/immobilier" className="text-accent-400">Voir les biens</Link></p>;
   return (
     <div>
@@ -111,7 +117,7 @@ function VisiteSheet({ b, onClose }: { b: Bien; onClose: () => void }) {
           <div><label className="label">Créneau</label><select className="input" value={f.creneau} onChange={(e) => setF({ ...f, creneau: e.target.value })}><option>Matin</option><option>Après-midi</option><option>Fin de journée</option></select></div>
         </div>
         <ChampsContact {...c} />
-        <WhatsAppButton message={msg} className={clsx('w-full', !c.ok && 'pointer-events-none opacity-40')}>Envoyer la demande</WhatsAppButton>
+        <Envoyer c={c} message={msg} demande={{ branche: 'IMMOBILIER', type: 'VISITE', objet: `Visite ${f.mode === 'Sur place' ? 'sur place' : 'en vidéo'} : ${b.titre}`, date_souhaitee: f.date || null }}>Envoyer la demande</Envoyer>
         <p className="text-center text-xs text-slate-500">Un conseiller vous confirme le rendez-vous.</p>
       </div>
     </Modal>
@@ -148,7 +154,7 @@ function ReservationSheet({ b, onClose }: { b: Bien; onClose: () => void }) {
           <span className="font-display text-2xl font-bold text-white">{fcfa(total)}</span>
         </div>
         <ChampsContact {...c} />
-        <WhatsAppButton message={msg} className={clsx('w-full', !c.ok && 'pointer-events-none opacity-40')}>Envoyer la réservation</WhatsAppButton>
+        <Envoyer c={c} message={msg} demande={{ branche: 'IMMOBILIER', type: 'RESERVATION', objet: `Réservation${f.vip ? ' VIP' : ''} : ${b.titre} · ${f.n} ${f.unite}${f.n > 1 ? 's' : ''}`, montant_estime: total, date_souhaitee: f.debut || null }}>Envoyer la réservation</Envoyer>
         <NoteAgence>Un conseiller confirme la disponibilité. Le paiement et la remise des clés se font en agence.</NoteAgence>
       </div>
     </Modal>

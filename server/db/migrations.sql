@@ -229,3 +229,61 @@ CREATE TABLE IF NOT EXISTS propositions_evolution (
 
 -- Plan prévisionnel de recrutement (guide 3.10 D) : budget mensuel prévu par poste (FCFA brut par personne).
 ALTER TABLE postes ADD COLUMN IF NOT EXISTS budget_mensuel INT;
+
+-- Espace client, étape 2 : comptes clients (téléphone + code à 4 chiffres) et demandes des clients
+-- (visites, réservations, locations, essais, devis, commandes, rendez-vous), reçues par l'équipe STYFER.
+CREATE TABLE IF NOT EXISTS clients (
+  id SERIAL PRIMARY KEY,
+  nom TEXT NOT NULL,
+  telephone TEXT NOT NULL UNIQUE,
+  code_hash TEXT NOT NULL,
+  essais_echoues INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS demandes_clients (
+  id SERIAL PRIMARY KEY,
+  client_id INT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  date_demande DATE NOT NULL,
+  branche TEXT NOT NULL CHECK (branche IN ('IMMOBILIER','AUTO','SERVICE','ONLINE','FINANCE')),
+  type TEXT NOT NULL CHECK (type IN ('VISITE','RESERVATION','LOCATION','ESSAI','DEVIS','COMMANDE','RENDEZ_VOUS')),
+  objet TEXT NOT NULL,
+  details TEXT NOT NULL,
+  montant_estime INT,
+  date_souhaitee DATE,
+  statut TEXT NOT NULL DEFAULT 'NOUVELLE' CHECK (statut IN ('NOUVELLE','EN_COURS','CONFIRMEE','TERMINEE','ANNULEE')),
+  pris_par TEXT,
+  rdv_le DATE,
+  rdv_heure TEXT,
+  montant_confirme INT,
+  message_staff TEXT,
+  annule_par TEXT,
+  motif_annulation TEXT,
+  paye_le DATE,
+  paiement_operateur TEXT,
+  paiement_ref TEXT,
+  maj_le DATE
+);
+CREATE INDEX IF NOT EXISTS demandes_clients_client ON demandes_clients(client_id);
+
+-- Publications de la vitrine client (gérées par l'équipe) : biens immobiliers, véhicules et affiches
+-- publicitaires. Le contenu suit le format affiché par la vitrine (JSONB) ; photos et vidéos envoyées
+-- depuis l'application sont rangées dans vitrine_medias.
+CREATE TABLE IF NOT EXISTS vitrine_elements (
+  id SERIAL PRIMARY KEY,
+  genre TEXT NOT NULL CHECK (genre IN ('BIEN','VEHICULE','AFFICHE')),
+  contenu JSONB NOT NULL,
+  publie BOOLEAN NOT NULL DEFAULT true,
+  ordre INT NOT NULL DEFAULT 0,
+  debut DATE,
+  fin DATE,
+  maj_le DATE,
+  maj_par TEXT
+);
+CREATE TABLE IF NOT EXISTS vitrine_medias (
+  id SERIAL PRIMARY KEY,
+  mime TEXT NOT NULL,
+  nom TEXT NOT NULL,
+  taille INT NOT NULL,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

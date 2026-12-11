@@ -5,23 +5,26 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, Modal } from '../components/ui';
 import { C } from '../lib/theme';
-import { VEHICULES, fcfa, type Vehicule } from './data';
-import { ChampsContact, Galerie, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
+import { fcfa, type Vehicule } from './data';
+import { media, useVitrine } from './vitrine';
+import { Chargement, ChampsContact, ErreurVitrine, Envoyer, Galerie, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
 
 export function Auto() {
   const [offre, setOffre] = useState<'LOCATION' | 'ACHAT'>('LOCATION');
-  const liste = VEHICULES.filter((v) => v.offre === offre);
+  const { vitrine, erreur } = useVitrine();
+  const liste = (vitrine?.vehicules ?? []).filter((v) => v.offre === offre);
   return (
     <div>
       <Titre surtitre="STYFER Auto" titre="Louez ou achetez en confiance">Véhicules entretenus et contrôlés, avec ou sans chauffeur. Essai et remise des clés en agence.</Titre>
       <div className="mb-5 grid max-w-sm grid-cols-2 gap-1 rounded-full border border-white/10 p-1">
         {(['LOCATION', 'ACHAT'] as const).map((o) => <button key={o} onClick={() => setOffre(o)} className={clsx('rounded-full py-2 text-sm font-medium transition', offre === o ? 'bg-accent-400/15 text-white ring-1 ring-accent-400/30' : 'text-slate-400')}>{o === 'LOCATION' ? 'Location' : 'Achat'}</button>)}
       </div>
+      {erreur ? <ErreurVitrine /> : !vitrine ? <Chargement /> : liste.length === 0 ? <p className="text-sm text-slate-400">Aucune offre dans cette catégorie pour le moment.</p> : (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {liste.map((v) => (
           <Link key={v.id} to={`/client/auto/${v.id}`} className="glass group block overflow-hidden !p-0">
             <div className="relative h-48 overflow-hidden">
-              <img src={v.photos[0]} alt={v.titre} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <img src={media(v.photos[0])} alt={v.titre} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               {v.video && <span className="on-photo absolute left-3 top-3 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold backdrop-blur"><PlayCircle className="h-3.5 w-3.5" />Vidéo</span>}
             </div>
             <div className="p-4">
@@ -37,15 +40,18 @@ export function Auto() {
           </Link>
         ))}
       </div>
+      )}
     </div>
   );
 }
 
 export function VehiculeFiche() {
   const { id } = useParams();
-  const v = VEHICULES.find((x) => x.id === id);
+  const { vitrine } = useVitrine();
+  const v = vitrine?.vehicules.find((x) => x.id === id);
   const [sheet, setSheet] = useState(false);
   const c = useContact();
+  if (!vitrine) return <Chargement />;
   if (!v) return <p className="text-slate-400">Ce véhicule n'est plus disponible. <Link to="/client/auto" className="text-accent-400">Voir les véhicules</Link></p>;
   const caract: [any, string][] = [[Fuel, v.carburant], [Settings2, v.boite], [Users, `${v.places} places`], ...(v.km ? [[Gauge, `${v.km.toLocaleString('fr-FR')} km`] as [any, string]] : [])];
   return (
@@ -96,7 +102,7 @@ function LocationSheet({ v, onClose }: { v: Vehicule; onClose: () => void }) {
         )}
         <div className="flex items-baseline justify-between rounded-2xl border border-white/10 p-4"><span className="text-sm text-slate-400">Montant estimé</span><span className="font-display text-2xl font-bold text-white">{fcfa(total)}</span></div>
         <ChampsContact {...c} />
-        <WhatsAppButton message={msg} className={clsx('w-full', !c.ok && 'pointer-events-none opacity-40')}>Envoyer la demande</WhatsAppButton>
+        <Envoyer c={c} message={msg} demande={{ branche: 'AUTO', type: 'LOCATION', objet: `Location : ${v.titre} · ${f.jours} jour${f.jours > 1 ? 's' : ''}${f.chauffeur && v.chauffeurJour ? ' avec chauffeur' : ''}`, montant_estime: total, date_souhaitee: f.debut || null }}>Envoyer la demande</Envoyer>
         <NoteAgence>Caution et paiement en agence à la remise des clés.</NoteAgence>
       </div>
     </Modal>
@@ -112,7 +118,7 @@ function EssaiSheet({ v, onClose }: { v: Vehicule; onClose: () => void }) {
       <div className="space-y-3">
         <div><label className="label">Date souhaitée</label><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <ChampsContact {...c} />
-        <WhatsAppButton message={msg} className={clsx('w-full', !c.ok && 'pointer-events-none opacity-40')}>Envoyer la demande</WhatsAppButton>
+        <Envoyer c={c} message={msg} demande={{ branche: 'AUTO', type: 'ESSAI', objet: `Essai avant achat : ${v.titre} (${v.annee})`, montant_estime: v.prix ?? null, date_souhaitee: date || null }}>Envoyer la demande</Envoyer>
         <NoteAgence>L'essai a lieu à l'agence, avec un conseiller ; munissez-vous de votre permis.</NoteAgence>
       </div>
     </Modal>

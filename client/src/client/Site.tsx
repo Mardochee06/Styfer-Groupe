@@ -4,7 +4,7 @@
  */
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { Car, Home, KeyRound, Landmark, Lock, ShieldCheck } from 'lucide-react';
+import { Car, Home, KeyRound, Landmark, Lock, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeToggle } from '../components/ui';
@@ -14,7 +14,8 @@ import { AGENCE } from './data';
 import { Auto, VehiculeFiche } from './Auto';
 import { BienFiche, Immobilier } from './Immobilier';
 import { Annonceurs, Finance, Online, Service } from './Autres';
-import { WhatsAppButton } from './ui';
+import MonEspace from './MonEspace';
+import { WhatsAppButton, useSession } from './ui';
 
 const TABS = [
   { to: '/client', label: 'Accueil', icon: Home },
@@ -27,6 +28,7 @@ const NAV = [...TABS.slice(1, 4), { to: '/client/online', label: 'Online' }, TAB
 
 export default function Site() {
   const loc = useLocation();
+  const session = useSession();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   return (
     <div className="min-h-dvh">
@@ -40,6 +42,9 @@ export default function Site() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle compact />
+            <NavLink to="/client/espace" title="Mon espace" className={({ isActive }) => clsx('flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition', isActive ? 'border-accent-400/50 bg-accent-400/10 text-white' : 'border-white/10 text-slate-300 hover:text-white')}>
+              <UserRound className="h-3.5 w-3.5 text-accent-400" /><span className="max-w-[7rem] truncate">{session ? session.client.nom.split(' ')[0] : 'Mon espace'}</span>
+            </NavLink>
             <Link to="/" title="Espace équipe STYFER" className="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition hover:text-white"><Lock className="h-3.5 w-3.5" /><span className="hidden sm:inline">Espace équipe</span></Link>
           </div>
         </div>
@@ -57,6 +62,7 @@ export default function Site() {
             <Route path="online" element={<Online />} />
             <Route path="finance" element={<Finance />} />
             <Route path="annonceurs" element={<Annonceurs />} />
+            <Route path="espace" element={<MonEspace />} />
             <Route path="*" element={<Accueil />} />
           </Routes>
         </motion.div>

@@ -86,4 +86,11 @@ Une application pour la **clientèle** de STYFER GROUPE, pour réserver et comma
 
 ## Où on en est
 
-Dernière étape terminée : **espace client, étape 1 (vitrine)** sur `/client` (code dans `client/src/client/`, données d'exemple dans `data.ts`, médias libres Unsplash/Pexels dans `client/public/client/`). Les demandes partent par WhatsApp (`VITE_STYFER_WHATSAPP`, numéro à fournir). Prix et taux de 2 %/mois sont des exemples à confirmer par la direction. Prochaine étape : **étape 2 de l'espace client** (voir ci-dessus).
+Dernière étape terminée : **espace client, étape 2 (réservations et commandes)**.
+- Étape 1 (vitrine) : `/client`, code dans `client/src/client/`, données d'exemple dans `data.ts`, médias libres dans `client/public/client/`.
+- Étape 2 : compte client par téléphone +242 et code à 4 chiffres (5 essais, puis déblocage par l'équipe) ; chaque fiche (visite, réservation, location, essai, devis Service, commande Online, rendez-vous Finance, affiche) enregistre une demande `STYFER-CL-xxxxx`, puis propose de prévenir aussi sur WhatsApp ; « Mon espace » (`/client/espace`) suit les demandes, le rendez-vous en agence, l'annulation ; paiement Mobile Money **simulé** pour les seules commandes Online confirmées. Côté équipe : page « Demandes clients » (`/clients`, DRH et Secrétariat ; DAF en lecture), « À traiter aujourd'hui ».
+- Administration de la vitrine : page « Publications » (`/publications`, DRH et Secrétariat ; DAF en lecture) pour les biens, véhicules et affiches (ajout, photos réduites dans le navigateur, vidéo MP4 25 Mo max, ordre, mise en ligne/retrait, période de diffusion des affiches). Contenu en base (`vitrine_elements`, médias dans `vitrine_medias`), lu par la vitrine via `GET /api/vitrine`.
+- Images : contexte africain (terrains, villas, personnel, concerts, finance, réseaux) ; affiches d'exemple avec des artistes et lieux de Brazzaville (Roga-Roga & Extra Musica, Mariusca, Les Bantous de la Capitale), marquées « Exemple de démonstration ».
+- À fournir par la direction : numéro WhatsApp (`VITE_STYFER_WHATSAPP`), prix réels, taux du prêt (2 %/mois provisoire).
+
+Prochaine étape : **étape 3, Finance** (demande de prêt guidée, contrat généré, rendez-vous de signature, échéancier dans Mon espace).
