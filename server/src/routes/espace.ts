@@ -8,6 +8,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { journal, one, q, today } from '../db.js';
+import { PRET, frais, mensualite } from '../finance.js';
 
 const r = Router();
 type Client = { cid: number; nom: string; telephone: string };
@@ -104,6 +105,45 @@ r.post('/demandes/:id/payer', async (req, res) => {
   await q('UPDATE demandes_clients SET paye_le = $2, paiement_operateur = $3, paiement_ref = $4, maj_le = $2 WHERE id = $1', [d.id, today(), op, ref]);
   await journal('Clients', `${d.ref} payée par ${op === 'MTN' ? 'MTN MoMo' : 'Airtel Money'} (simulation) : ${d.montant_confirme} FCFA`, client(req).nom);
   res.json({ ok: true, ref });
+});
+
+// ---------- STYFER Finance : demande de prêt et suivi ----------
+export const SELECT_PRET = `SELECT p.id, 'STYFER-FIN-' || lpad(p.id::text, 4, '0') AS ref, p.date_demande::text date_demande, p.montant, p.duree, p.taux_mensuel, p.frais_dossier,
+  p.mensualite, p.projet, p.activite, p.employeur, p.revenus, p.charges, p.statut, p.suivi_par, p.rdv_le::text rdv_le, p.rdv_heure, p.pieces, p.avis_etude,
+  p.decide_par, p.decide_le::text decide_le, p.motif, p.signe_le::text signe_le, p.decaisse_mode, p.annule_par, p.maj_le::text maj_le`;
+export const echeancesDe = (ids: number[]) => ids.length ? q(`SELECT pret_id, numero, date_echeance::text date_echeance, montant, capital, interets, paye_le::text paye_le, mode
+  FROM echeances_pret WHERE pret_id = ANY($1) ORDER BY pret_id, numero`, [ids]) : Promise.resolve([]);
+
+r.get('/prets', async (req, res) => {
+  const prets = await q(`${SELECT_PRET} FROM prets p WHERE p.client_id = $1 ORDER BY p.id DESC`, [client(req).cid]);
+  const ech = await echeancesDe(prets.map((p) => p.id));
+  res.json({ today: today(), prets: prets.map((p) => ({ ...p, echeances: ech.filter((e) => e.pret_id === p.id) })) });
+});
+
+r.post('/prets', async (req, res) => {
+  const d = z.object({
+    montant: z.number().int().min(PRET.min).max(PRET.max), duree: z.number().int().refine((x) => PRET.durees.includes(x), 'Durée non proposée'),
+    projet: z.string().trim().min(10, 'Décrivez votre projet en quelques mots').max(1000), activite: z.string().trim().min(2).max(120),
+    employeur: z.string().trim().max(120).nullable().optional(), revenus: z.number().int().min(1, 'Indiquez vos revenus mensuels').max(1e9), charges: z.number().int().min(0).max(1e9).default(0),
+  }).parse(req.body);
+  if (d.montant % 50000) return res.status(400).json({ error: 'Le montant se choisit par tranches de 50 000 FCFA' });
+  const ouvert = await one(`SELECT 1 FROM prets WHERE client_id = $1 AND statut IN ('DEMANDE','ETUDE','A_DECIDER','ACCORDE')`, [client(req).cid]);
+  if (ouvert) return res.status(409).json({ error: 'Vous avez déjà une demande de prêt en cours : suivez-la dans Mon espace' });
+  const m = mensualite(d.montant, d.duree);
+  const row = await one(`INSERT INTO prets (client_id, date_demande, montant, duree, taux_mensuel, frais_dossier, mensualite, projet, activite, employeur, revenus, charges, maj_le)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$2) RETURNING id, 'STYFER-FIN-' || lpad(id::text, 4, '0') AS ref`,
+    [client(req).cid, today(), d.montant, d.duree, PRET.tauxMensuel, frais(d.montant), m, d.projet, d.activite, d.employeur || null, d.revenus, d.charges]);
+  await journal('Finance', `Demande de prêt ${row.ref} : ${d.montant.toLocaleString('fr-FR')} FCFA sur ${d.duree} mois · ${client(req).nom}`, 'Espace client');
+  res.status(201).json(row);
+});
+
+r.post('/prets/:id/annuler', async (req, res) => {
+  const p = await one(`SELECT id, statut, 'STYFER-FIN-' || lpad(id::text, 4, '0') AS ref FROM prets WHERE id = $1 AND client_id = $2`, [req.params.id, client(req).cid]);
+  if (!p) return res.status(404).json({ error: 'Dossier introuvable' });
+  if (!['DEMANDE', 'ETUDE', 'A_DECIDER', 'ACCORDE'].includes(p.statut)) return res.status(409).json({ error: 'Ce dossier ne peut plus être annulé en ligne : contactez l’agence' });
+  await q(`UPDATE prets SET statut = 'ANNULE', annule_par = 'CLIENT', motif = 'Annulé par le client', maj_le = $2 WHERE id = $1`, [p.id, today()]);
+  await journal('Finance', `${p.ref} annulé par le client`, client(req).nom);
+  res.json({ ok: true });
 });
 
 export default r;

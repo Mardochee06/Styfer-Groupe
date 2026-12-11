@@ -93,4 +93,6 @@ Dernière étape terminée : **espace client, étape 2 (réservations et command
 - Images : contexte africain (terrains, villas, personnel, concerts, finance, réseaux) ; affiches d'exemple avec des artistes et lieux de Brazzaville (Roga-Roga & Extra Musica, Mariusca, Les Bantous de la Capitale), marquées « Exemple de démonstration ».
 - À fournir par la direction : numéro WhatsApp (`VITE_STYFER_WHATSAPP`), prix réels, taux du prêt (2 %/mois provisoire).
 
-Prochaine étape : **étape 3, Finance** (demande de prêt guidée, contrat généré, rendez-vous de signature, échéancier dans Mon espace).
+- Étape 3 (Finance) : demande de prêt guidée en 3 étapes (projet, situation et reste à vivre, compte) sur `/client/finance` ; dossier `STYFER-FIN-xxxx` : DEMANDE → ETUDE (rendez-vous d'étude en agence, 4 pièces vues en original, avis) → A_DECIDER → ACCORDE (décision du DG Finances, montant/durée ajustables, rendez-vous de signature) | REFUSE → EN_COURS (contrat .docx signé et fonds remis en agence, échéancier créé) → SOLDE. Encaissement des échéances par le Secrétariat ou le DAF ; retards dans « À traiter ». Le client suit tout dans Mon espace (étapes, rendez-vous, échéancier). Paramètres dans `server/src/finance.ts` (2 %/mois et 2 % de frais, provisoires).
+
+Prochaine étape : à décider avec la direction (idées : notifications SMS/WhatsApp des rendez-vous et échéances, vrais contenus et tarifs, tableau de bord par branche, module Finances & Logistique interne).

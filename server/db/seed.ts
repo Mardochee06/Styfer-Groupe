@@ -56,7 +56,7 @@ if (n > 0 && !force) {
   await pool.end();
   process.exit(0);
 }
-await pool.query('TRUNCATE vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
+await pool.query('TRUNCATE echeances_pret, prets, vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
 
 // PRNG déterministe pour des données stables d'un chargement à l'autre
 let s = 20270920;

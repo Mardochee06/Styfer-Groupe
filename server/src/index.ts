@@ -23,6 +23,7 @@ import recrutement from './routes/recrutement.js';
 import stage from './routes/stage.js';
 import espace from './routes/espace.js';
 import clients from './routes/clients.js';
+import prets from './routes/prets.js';
 import { gestion as publications, publique as vitrine } from './routes/vitrine.js';
 
 const app = express();
@@ -54,6 +55,7 @@ app.use('/api/demandes', demandes);
 app.use('/api/carrieres', carrieres);
 app.use('/api/integrations', integrations);
 app.use('/api/clients', clients);
+app.use('/api/prets', prets);
 app.use('/api/publications', publications);
 app.use('/api', misc);
 

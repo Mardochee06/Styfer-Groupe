@@ -51,7 +51,7 @@ export const WEB = [
 ];
 
 /** Prêts STYFER Finance (paramètres indicatifs, à confirmer par la direction). */
-export const PRET = { min: 500000, max: 10000000, pas: 100000, durees: [3, 6, 9, 12, 18, 24], tauxMensuel: 0.02, fraisDossier: 0.02 };
+export const PRET = { min: 500000, max: 10000000, pas: 100000, durees: [3, 6, 9, 12, 18, 24], tauxMensuel: 0.02, fraisDossier: 0.02, tauxEndettement: 1 / 3 };
 /** Mensualité constante (amortissement classique). */
 export function simulerPret(montant: number, mois: number) {
   const r = PRET.tauxMensuel;

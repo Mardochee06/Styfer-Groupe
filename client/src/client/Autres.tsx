@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Modal } from '../components/ui';
 import { C } from '../lib/theme';
 import { PRESTATIONS, PRET, RESEAUX, WEB, fcfa, simulerPret } from './data';
+import { DemandePret } from './Pret';
 import { ChampsContact, Envoyer, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
 
 function Choix<T extends string>({ valeurs, valeur, onChange, cols = 2 }: { valeurs: [T, React.ReactNode][]; valeur: T; onChange: (v: T) => void; cols?: number }) {
@@ -133,11 +134,10 @@ Compte : ${compte}${signature(c.contact)}`} demande={{ branche: 'ONLINE', type: 
 
 // ---------- STYFER Finance ----------
 export function Finance() {
-  const c = useContact();
+  const [demande, setDemande] = useState(false);
   const [montant, setMontant] = useState(2000000);
   const [duree, setDuree] = useState(12);
   const s = simulerPret(montant, duree);
-  const msg = `Bonjour STYFER Finance, je souhaite un rendez-vous pour une demande de prêt.\nMontant : ${fcfa(montant)} sur ${duree} mois\nMensualité estimée : ${fcfa(s.mensualite)}${signature(c.contact)}`;
   return (
     <div>
       <Titre surtitre="STYFER Finance" titre="Financez votre projet">De {fcfa(PRET.min)} à {fcfa(PRET.max)}, remboursables en mensualités fixes.</Titre>
@@ -170,7 +170,7 @@ export function Finance() {
           <div className="glass !p-5">
             <div className="mb-3 font-display text-lg font-semibold text-white">Comment ça marche</div>
             <ol className="space-y-3">
-              {[[CalendarClock, 'Simulez et prenez rendez-vous', 'Ici, en deux minutes.'], [FileText, 'Constituez votre dossier', 'Un conseiller étudie votre projet et votre capacité de remboursement.'], [IdCard, 'Signez en agence', 'Contrat remis et expliqué, signature en face à face.'], [Wallet, 'Recevez les fonds', 'Décaissement en agence, puis remboursement par mensualités.']].map(([I, t, d], i) => (
+              {[[CalendarClock, 'Simulez et faites votre demande', 'Ici, en trois minutes.'], [FileText, 'Constituez votre dossier', 'Un conseiller étudie votre projet et votre capacité de remboursement.'], [IdCard, 'Signez en agence', 'Contrat remis et expliqué, signature en face à face.'], [Wallet, 'Recevez les fonds', 'Décaissement en agence, puis remboursement par mensualités.']].map(([I, t, d], i) => (
                 <li key={t as string} className="flex gap-3">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 text-sm font-bold text-white">{i + 1}</span>
                   <div><div className="flex items-center gap-1.5 font-medium text-white">{(() => { const Ic = I as typeof Wallet; return <Ic className="h-4 w-4" style={{ color: C.branche('FINANCE') }} />; })()}{t as string}</div><div className="text-sm text-slate-400">{d as string}</div></div>
@@ -183,12 +183,12 @@ export function Finance() {
             <ul className="space-y-1.5 text-sm text-slate-300">{['Pièce d’identité en cours de validité', 'Justificatif de domicile', 'Justificatif de revenus (bulletins, relevés, activité)', 'Description du projet à financer'].map((t) => <li key={t} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />{t}</li>)}</ul>
           </div>
           <div className="glass space-y-3 !p-5">
-            <ChampsContact {...c} />
-            <Envoyer c={c} message={msg} demande={{ branche: 'FINANCE', type: 'RENDEZ_VOUS', objet: `Demande de prêt : ${fcfa(montant)} sur ${duree} mois`, montant_estime: montant }}>Prendre rendez-vous</Envoyer>
+            <button onClick={() => setDemande(true)} className="flex w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-5 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-600 active:scale-[.97]"><FileText className="h-4 w-4" />Faire ma demande de prêt</button>
             <NoteAgence>La signature du contrat et le décaissement se font uniquement en agence.</NoteAgence>
           </div>
         </div>
       </div>
+      {demande && <DemandePret montant={montant} duree={duree} onClose={() => setDemande(false)} />}
     </div>
   );
 }

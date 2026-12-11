@@ -287,3 +287,47 @@ CREATE TABLE IF NOT EXISTS vitrine_medias (
   data BYTEA NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Espace client, étape 3 : STYFER Finance. Dossier de prêt (demande en ligne, étude en agence, décision
+-- du DG Finances, signature et décaissement en agence) et échéancier des remboursements.
+CREATE TABLE IF NOT EXISTS prets (
+  id SERIAL PRIMARY KEY,
+  client_id INT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  date_demande DATE NOT NULL,
+  montant INT NOT NULL,
+  duree INT NOT NULL,
+  taux_mensuel NUMERIC(5,4) NOT NULL,
+  frais_dossier INT NOT NULL,
+  mensualite INT NOT NULL,
+  projet TEXT NOT NULL,
+  activite TEXT NOT NULL,
+  employeur TEXT,
+  revenus INT NOT NULL,
+  charges INT NOT NULL DEFAULT 0,
+  statut TEXT NOT NULL DEFAULT 'DEMANDE' CHECK (statut IN ('DEMANDE','ETUDE','A_DECIDER','ACCORDE','EN_COURS','SOLDE','REFUSE','ANNULE')),
+  suivi_par TEXT,
+  rdv_le DATE,
+  rdv_heure TEXT,
+  pieces JSONB NOT NULL DEFAULT '{}',
+  avis_etude TEXT,
+  decide_par TEXT,
+  decide_le DATE,
+  motif TEXT,
+  signe_le DATE,
+  decaisse_mode TEXT,
+  annule_par TEXT,
+  maj_le DATE
+);
+CREATE TABLE IF NOT EXISTS echeances_pret (
+  id SERIAL PRIMARY KEY,
+  pret_id INT NOT NULL REFERENCES prets(id) ON DELETE CASCADE,
+  numero INT NOT NULL,
+  date_echeance DATE NOT NULL,
+  montant INT NOT NULL,
+  capital INT NOT NULL,
+  interets INT NOT NULL,
+  paye_le DATE,
+  mode TEXT,
+  encaisse_par TEXT,
+  UNIQUE (pret_id, numero)
+);
