@@ -14,6 +14,7 @@ import Bilan from './pages/Bilan';
 import Formations from './pages/Formations';
 import Entretiens from './pages/Entretiens';
 import Discipline from './pages/Discipline';
+import Demandes from './pages/Demandes';
 import Profil from './pages/Profil';
 import Recrutement from './pages/Recrutement';
 import Stage from './pages/Stage';
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="formations" element={<Formations />} />
         <Route path="entretiens" element={<Entretiens />} />
         <Route path="discipline" element={<Discipline />} />
+        <Route path="demandes" element={<Demandes />} />
         <Route path="profil" element={<Profil />} />
         <Route path="echeances" element={<Echeances />} />
         <Route path="documents" element={<Documents />} />

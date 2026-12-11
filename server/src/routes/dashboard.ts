@@ -61,6 +61,9 @@ r.get('/', async (req, res) => {
        WHERE i.statut = 'EN_COURS' AND p.situation <> 'Sorti'`),
   ]);
 
+  // Demandes internes : analyse et décision (DRH), avis (DAF), notification et archivage (DRH, Secrétariat)
+  const dem = (await q(`SELECT count(*) FILTER (WHERE statut = 'SOUMISE')::int soumises, count(*) FILTER (WHERE statut = 'AVIS_DAF')::int avis,
+       count(*) FILTER (WHERE statut = 'A_DECIDER')::int a_decider, count(*) FILTER (WHERE statut IN ('ACCORDEE','REFUSEE'))::int a_cloturer FROM demandes_internes`))[0];
   // Discipline (DRH seule) : délais de réponse échus, dossiers à instruire, décisions à notifier
   const disc = req.user.role === 'DRH' ? (await q(`SELECT count(*) FILTER (WHERE statut = 'OUVERTE')::int ouvertes,
        count(*) FILTER (WHERE statut = 'EXPLICATIONS' AND date_limite < $1)::int echues,
@@ -103,6 +106,10 @@ r.get('/', async (req, res) => {
     aFaire.push({ cle: 'retards', titre: 'Retards répétés', detail: '3 retards ou plus ce mois · fiche de signalement', n: ps.retards_repetes, lien: '/pointage?vue=retards' });
   if (role === 'DRH' && ps.fiches_ouvertes)
     aFaire.push({ cle: 'retards', titre: ps.fiches_ouvertes > 1 ? 'Fiches de retard à clore' : 'Fiche de retard à clore', detail: 'Explications et suite donnée', n: ps.fiches_ouvertes, lien: '/pointage?vue=retards' });
+  if (req.user.role === 'DRH' && dem.soumises) aFaire.push({ cle: 'demandes', titre: dem.soumises > 1 ? 'Demandes internes à analyser' : 'Demande interne à analyser', detail: 'Circuit 3.7 · avis RH', n: dem.soumises, lien: '/demandes' });
+  if (req.user.role === 'DRH' && dem.a_decider) aFaire.push({ cle: 'demandes', titre: dem.a_decider > 1 ? 'Demandes internes à décider' : 'Demande interne à décider', detail: "Décision de l'autorité habilitée", n: dem.a_decider, lien: '/demandes', urgent: true });
+  if (req.user.role === 'DAF' && dem.avis) aFaire.push({ cle: 'demandes', titre: dem.avis > 1 ? 'Demandes internes : avis attendus' : 'Demande interne : avis attendu', detail: 'Demandes avec un coût', n: dem.avis, lien: '/demandes', urgent: true });
+  if (req.user.role !== 'DAF' && dem.a_cloturer) aFaire.push({ cle: 'demandes', titre: dem.a_cloturer > 1 ? 'Décisions à notifier et archiver' : 'Décision à notifier et archiver', detail: 'Demandes internes', n: dem.a_cloturer, lien: '/demandes' });
   if (disc?.echues) aFaire.push({ cle: 'discipline', titre: disc.echues > 1 ? 'Délais de réponse échus' : 'Délai de réponse échu', detail: "Demandes d'explication · discipline", n: disc.echues, lien: '/discipline', urgent: true });
   if (disc && disc.ouvertes + disc.examen) aFaire.push({ cle: 'discipline', titre: 'Dossiers disciplinaires à instruire', detail: 'Faits signalés ou explications reçues', n: disc.ouvertes + disc.examen, lien: '/discipline' });
   if (disc?.a_notifier) aFaire.push({ cle: 'discipline', titre: disc.a_notifier > 1 ? 'Décisions à notifier' : 'Décision à notifier', detail: 'Discipline · notification par la voie appropriée', n: disc.a_notifier, lien: '/discipline', urgent: true });

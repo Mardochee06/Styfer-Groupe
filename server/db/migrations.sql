@@ -185,3 +185,25 @@ CREATE TABLE IF NOT EXISTS procedures_disciplinaires (
   notifie_le DATE, mode_notification TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Demandes internes (guide missions RH 3.7 A et D) : demande écrite, analyse RH, avis
+-- finances/logistique si la demande a un coût, décision de l'autorité habilitée, exécution et archivage.
+CREATE TABLE IF NOT EXISTS demandes_internes (
+  id SERIAL PRIMARY KEY,
+  date_demande DATE NOT NULL,
+  service TEXT NOT NULL,
+  demandeur TEXT NOT NULL,
+  personne_id INT REFERENCES personnes(id) ON DELETE SET NULL,
+  categorie TEXT NOT NULL,
+  objet TEXT NOT NULL,
+  motif TEXT NOT NULL,
+  pieces TEXT,
+  cout NUMERIC,
+  statut TEXT NOT NULL DEFAULT 'SOUMISE' CHECK (statut IN ('SOUMISE','AVIS_DAF','A_DECIDER','ACCORDEE','REFUSEE','CLOSE')),
+  saisi_par TEXT NOT NULL,
+  avis_rh TEXT, analyse_par TEXT, analyse_le DATE,
+  avis_daf TEXT CHECK (avis_daf IN ('FAVORABLE','DEFAVORABLE')), avis_daf_motif TEXT, avis_daf_le DATE,
+  decision TEXT CHECK (decision IN ('ACCORDEE','REFUSEE')), autorite TEXT, decision_motif TEXT, concertation TEXT, decide_le DATE,
+  execution TEXT, notifie_le DATE, archive_par TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

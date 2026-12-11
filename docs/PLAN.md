@@ -27,13 +27,13 @@ Il complète `CLAUDE.md` (architecture et règles techniques). À mettre à jour
 - **Compte** : page « Mon profil » ; avatar par défaut et photo de profil.
 - **Pièces justificatives numérisées** : scan ou photo par pièce, 4 Mo maximum, stockées en base.
 - **Discipline** (3.9 C) : faits, explications, examen, transmission, décision, notification. Confidentiel, réservé à la DRH.
+- **Demandes internes** (3.7) : fiche de demande, analyse RH, avis Finances obligatoire si coût (matériel, avance, formation), décision de l'autorité habilitée (concertation tracée si avis Finances défavorable), exécution, notification, archivage, export .docx.
 
 ## Partie RH : reste à faire (dans cet ordre)
 
-1. **Demandes internes** (guide 3.7 D) : fiche de demande (matériel, attestation, avance, horaires…). Circuit Secrétariat → RH → DAF si la demande a un coût, avec suivi et réponse.
-2. **Suivi des carrières** (3.9 B) : historique des promotions, changements de poste ou de catégorie et augmentations, lié aux entretiens.
-3. **Plan prévisionnel de recrutement** (3.10 D) : besoins par branche et par trimestre, budget, comparaison avec les recrutements réalisés.
-4. **Plus tard** : notifications par e-mail ou SMS des échéances, tests (Vitest + Supertest) et intégration continue.
+1. **Suivi des carrières** (3.9 B) : historique des promotions, changements de poste ou de catégorie et augmentations, lié aux entretiens.
+2. **Plan prévisionnel de recrutement** (3.10 D) : besoins par branche et par trimestre, budget, comparaison avec les recrutements réalisés.
+3. **Plus tard** : notifications par e-mail ou SMS des échéances, tests (Vitest + Supertest) et intégration continue.
 
 ## Partie client : décidée, à faire après la RH
 
@@ -84,4 +84,4 @@ Une application pour la **clientèle** de STYFER GROUPE, pour réserver et comma
 
 ## Où on en est
 
-Dernière étape terminée : **Discipline**. Prochaine étape : **Demandes internes (3.7 D)**.
+Dernière étape terminée : **Demandes internes (3.7)**. Prochaine étape : **Suivi des carrières (3.9 B)**.
