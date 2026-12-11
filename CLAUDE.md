@@ -2,6 +2,8 @@
 
 Démo d'application RH pour STYFER GROUPE (holding à Brazzaville, 4 branches : Immobilier, Auto, Énergie, Service ; deux directeurs de même niveau : DG RH & Communication, DG Finances & Logistique ; une secrétaire). Objectif : convaincre la direction, puis étendre vers une application complète (finances, branches).
 
+**Avant de reprendre : lire `docs/PLAN.md`** (décisions, règles de travail, étape en cours ; le mettre à jour à chaque étape terminée).
+
 ## Langue et ton
 - Toute l'interface, les messages d'erreur, les commentaires métier et la doc sont **en français**.
 - Montants en FCFA, dates affichées JJ/MM/AAAA, téléphone +242.
