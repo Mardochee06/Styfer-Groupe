@@ -4,7 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ZodError } from 'zod';
-import { requireAuth } from './auth.js';
+import { cloisonner, requireAuth } from './auth.js';
 import { pool, today } from './db.js';
 import absences from './routes/absences.js';
 import auth from './routes/auth.js';
@@ -28,7 +28,7 @@ import messages from './routes/messages.js';
 import branches from './routes/branches.js';
 import logistique from './routes/logistique.js';
 import { planifier } from './notifications.js';
-import { gestion as publications, publique as vitrine } from './routes/vitrine.js';
+import { gestion as publications, publique as vitrine, site } from './routes/vitrine.js';
 
 const app = express();
 // Origines autorisées (séparées par des virgules). Le joker est accepté : https://*.vercel.app
@@ -45,6 +45,7 @@ app.use('/api/auth', auth);
 app.use('/api/vitrine', vitrine); // contenu public de la vitrine
 app.use('/api/espace', espace); // espace client : jeton client distinct
 app.use('/api', requireAuth);
+app.use('/api', cloisonner);
 app.use('/api/dashboard', dashboard);
 app.use('/api/personnes', personnes);
 app.use('/api/presences', presences);
@@ -64,6 +65,7 @@ app.use('/api/messages', messages);
 app.use('/api/branches', branches);
 app.use('/api/logistique', logistique);
 app.use('/api/publications', publications);
+app.use('/api/site', site);
 app.use('/api', misc);
 
 // Déploiement en un seul service : si le front a été compilé (client/dist), l'API le sert aussi.

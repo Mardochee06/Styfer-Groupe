@@ -1,12 +1,12 @@
 -- STYFER GROUPE · Module RH · schéma Postgres
-DROP TABLE IF EXISTS depenses, budgets, flotte, materiels, notifications, echeances_pret, prets, vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs CASCADE;
+DROP TABLE IF EXISTS parametres, depenses, budgets, flotte, materiels, notifications, echeances_pret, prets, vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs CASCADE;
 
 CREATE TABLE utilisateurs (
   id SERIAL PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
   mot_de_passe TEXT NOT NULL,
   nom TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('DRH','DAF','SECRETARIAT')),
+  role TEXT NOT NULL CHECK (role IN ('DRH','DAF','SECRETARIAT','INFORMATIQUE')),
   titre TEXT NOT NULL
 );
 

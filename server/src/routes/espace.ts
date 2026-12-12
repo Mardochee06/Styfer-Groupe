@@ -8,7 +8,8 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { journal, one, q, today } from '../db.js';
-import { PRET, frais, mensualite } from '../finance.js';
+import { frais, mensualite } from '../finance.js';
+import { lire } from '../parametres.js';
 
 const r = Router();
 type Client = { cid: number; nom: string; telephone: string };
@@ -121,18 +122,18 @@ r.get('/prets', async (req, res) => {
 });
 
 r.post('/prets', async (req, res) => {
+  const PRET = await lire('pret');
   const d = z.object({
-    montant: z.number().int().min(PRET.min).max(PRET.max), duree: z.number().int().refine((x) => PRET.durees.includes(x), 'Durée non proposée'),
+    montant: z.number().int().min(PRET.min, `Montant minimum : ${PRET.min.toLocaleString('fr-FR')} FCFA`).max(PRET.max, `Montant maximum : ${PRET.max.toLocaleString('fr-FR')} FCFA`), duree: z.number().int().refine((x) => PRET.durees.includes(x), 'Durée non proposée'),
     projet: z.string().trim().min(10, 'Décrivez votre projet en quelques mots').max(1000), activite: z.string().trim().min(2).max(120),
     employeur: z.string().trim().max(120).nullable().optional(), revenus: z.number().int().min(1, 'Indiquez vos revenus mensuels').max(1e9), charges: z.number().int().min(0).max(1e9).default(0),
   }).parse(req.body);
-  if (d.montant % 50000) return res.status(400).json({ error: 'Le montant se choisit par tranches de 50 000 FCFA' });
   const ouvert = await one(`SELECT 1 FROM prets WHERE client_id = $1 AND statut IN ('DEMANDE','ETUDE','A_DECIDER','ACCORDE')`, [client(req).cid]);
   if (ouvert) return res.status(409).json({ error: 'Vous avez déjà une demande de prêt en cours : suivez-la dans Mon espace' });
-  const m = mensualite(d.montant, d.duree);
+  const m = mensualite(d.montant, d.duree, PRET.tauxMensuel);
   const row = await one(`INSERT INTO prets (client_id, date_demande, montant, duree, taux_mensuel, frais_dossier, mensualite, projet, activite, employeur, revenus, charges, maj_le)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$2) RETURNING id, 'STYFER-FIN-' || lpad(id::text, 4, '0') AS ref`,
-    [client(req).cid, today(), d.montant, d.duree, PRET.tauxMensuel, frais(d.montant), m, d.projet, d.activite, d.employeur || null, d.revenus, d.charges]);
+    [client(req).cid, today(), d.montant, d.duree, PRET.tauxMensuel, frais(d.montant, PRET.fraisDossier), m, d.projet, d.activite, d.employeur || null, d.revenus, d.charges]);
   await journal('Finance', `Demande de prêt ${row.ref} : ${d.montant.toLocaleString('fr-FR')} FCFA sur ${d.duree} mois · ${client(req).nom}`, 'Espace client');
   res.status(201).json(row);
 });

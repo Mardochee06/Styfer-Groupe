@@ -6,6 +6,7 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../auth.js';
 import { journal, one, q, today } from '../db.js';
+import { ecrire as ecrireParam, lire, majInfo, siteSchema } from '../parametres.js';
 
 export const publique = Router();
 export const gestion = Router();
@@ -18,7 +19,9 @@ publique.get('/', async (_req, res) => {
   const rows = await q(`SELECT id, genre, contenu FROM vitrine_elements WHERE publie
      AND (genre <> 'AFFICHE' OR ((debut IS NULL OR debut <= $1) AND (fin IS NULL OR fin >= $1))) ORDER BY ordre, id`, [t]);
   res.set('Cache-Control', 'no-cache');
+  const [pret, site] = await Promise.all([lire('pret'), lire('site')]);
   res.json({
+    pret, site,
     biens: rows.filter((r) => r.genre === 'BIEN').map(forme),
     vehicules: rows.filter((r) => r.genre === 'VEHICULE').map(forme),
     affiches: rows.filter((r) => r.genre === 'AFFICHE').map(forme),
@@ -40,7 +43,7 @@ publique.get('/media/:id', async (req, res) => {
 });
 
 // ---------- Gestion (équipe STYFER) ----------
-const ecrire = requireRole('DRH', 'SECRETARIAT');
+const ecrire = requireRole('INFORMATIQUE'); // le contenu du site relève du Service informatique
 const txt = (max: number) => z.string().trim().max(max);
 const prix = z.number().int().min(0).max(1e11).nullable().optional();
 const medias = z.array(z.string().trim().max(300)).max(12);
@@ -140,3 +143,12 @@ gestion.delete('/:id', ecrire, async (req, res) => {
   res.json({ ok: true });
 });
 
+
+// ---------- Contenu du site (Service informatique) : coordonnées et tarifs affichés ----------
+export const site = Router();
+site.get('/', async (_req, res) => res.json({ site: await lire('site'), maj: await majInfo('site') }));
+site.put('/', requireRole('INFORMATIQUE'), async (req, res) => {
+  const s = siteSchema.parse(req.body);
+  await ecrireParam('site', s, req.user.nom, 'Contenu du site mis à jour (coordonnées et tarifs)');
+  res.json(s);
+});

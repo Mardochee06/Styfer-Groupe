@@ -8,7 +8,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { journal, one, q, today } from '../db.js';
-import { PIECES_PRET, PRET, echeancier, frais, mensualite } from '../finance.js';
+import { PIECES_PRET, echeancier, mensualite } from '../finance.js';
+import { ecrire, lire, majInfo, pretSchema } from '../parametres.js';
+import { requireRole } from '../auth.js';
 import { SELECT_PRET, echeancesDe } from './espace.js';
 import { msg, notifier } from '../notifications.js';
 
@@ -20,7 +22,15 @@ const heure = z.string().regex(/^\d{2}:\d{2}$/, 'Heure invalide');
 r.get('/', async (_req, res) => {
   const prets = await q(`${SELECT} ORDER BY CASE p.statut WHEN 'A_DECIDER' THEN 0 WHEN 'DEMANDE' THEN 1 WHEN 'ETUDE' THEN 2 WHEN 'ACCORDE' THEN 3 WHEN 'EN_COURS' THEN 4 ELSE 5 END, p.id DESC`);
   const ech = await echeancesDe(prets.map((p) => p.id));
-  res.json({ today: today(), parametres: PRET, prets: prets.map((p) => ({ ...p, echeances: ech.filter((e) => e.pret_id === p.id) })) });
+  res.json({ today: today(), parametres: await lire('pret'), parametresMaj: await majInfo('pret'), prets: prets.map((p) => ({ ...p, echeances: ech.filter((e) => e.pret_id === p.id) })) });
+});
+
+/** Conditions des prêts (taux, frais, montants, durées) : réglées par le DG Finances, appliquées aux nouvelles demandes. */
+r.put('/parametres', requireRole('DAF'), async (req, res) => {
+  const p = pretSchema.parse(req.body);
+  p.durees = [...new Set(p.durees)].sort((a, b) => a - b);
+  await ecrire('pret', p, req.user.nom, `Conditions des prêts mises à jour : ${(p.tauxMensuel * 100).toLocaleString('fr-FR')} %/mois, frais ${(p.fraisDossier * 100).toLocaleString('fr-FR')} %, ${p.min.toLocaleString('fr-FR')} à ${p.max.toLocaleString('fr-FR')} FCFA`);
+  res.json(p);
 });
 
 r.post('/:id/:action', async (req, res) => {
@@ -62,7 +72,7 @@ r.post('/:id/:action', async (req, res) => {
       if (p.statut !== 'A_DECIDER') return refus('Le dossier n’est pas en attente de décision');
       const x = z.object({
         decision: z.enum(['ACCORDE', 'REFUSE']), motif: z.string().trim().max(1000).optional(),
-        montant: z.number().int().min(PRET.min).max(PRET.max).optional(), duree: z.number().int().refine((d) => PRET.durees.includes(d)).optional(),
+        montant: z.number().int().min(1).max(1e10).optional(), duree: z.number().int().min(1).max(120).optional(),
         rdv_le: jour.optional(), rdv_heure: heure.optional(),
       }).parse(b);
       if (x.decision === 'REFUSE') {
@@ -77,7 +87,7 @@ r.post('/:id/:action', async (req, res) => {
       const montant = x.montant ?? p.montant; const duree = x.duree ?? p.duree;
       await q(`UPDATE prets SET statut = 'ACCORDE', montant = $2, duree = $3, mensualite = $4, frais_dossier = $5, motif = $6, decide_par = $7, decide_le = $8,
         rdv_le = $9, rdv_heure = $10, maj_le = $8 WHERE id = $1`,
-        [p.id, montant, duree, mensualite(montant, duree, Number(p.taux_mensuel)), frais(montant), x.motif || null, qui, t, x.rdv_le, x.rdv_heure]);
+        [p.id, montant, duree, mensualite(montant, duree, Number(p.taux_mensuel)), Math.round(p.frais_dossier * montant / p.montant), x.motif || null, qui, t, x.rdv_le, x.rdv_heure]);
       await journal('Finance', `${p.ref} accordé : ${montant.toLocaleString('fr-FR')} FCFA sur ${duree} mois`, qui);
       await notifier({ cle: `accord-${p.id}`, client_id: p.client_id, type: 'PRET_ACCORDE', ref: p.ref, lien: '/prets', message: msg.pretAccorde(p.client_nom, p.ref, montant, duree, mensualite(montant, duree, Number(p.taux_mensuel)), x.rdv_le, x.rdv_heure) });
       break;

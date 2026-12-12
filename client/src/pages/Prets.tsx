@@ -15,7 +15,8 @@ import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
 
 type P = Record<string, any>;
-type Params = { min: number; max: number; durees: number[]; tauxMensuel: number; fraisDossier: number; tauxEndettement: number };
+type Params = { min: number; max: number; pas: number; durees: number[]; tauxMensuel: number; fraisDossier: number; tauxEndettement: number };
+const pct = (x: number) => `${(Math.round(x * 10000) / 100).toLocaleString('fr-FR')} %`;
 const LIB: Record<string, [string, () => string]> = {
   DEMANDE: ['Nouvelle demande', () => C.amber], ETUDE: ['En étude', () => C.accent], A_DECIDER: ['À décider', () => C.amber], ACCORDE: ['Accordé · à signer', () => C.green],
   EN_COURS: ['En remboursement', () => C.green], SOLDE: ['Soldé', () => C.slate], REFUSE: ['Refusé', () => C.red], ANNULE: ['Annulé', () => C.slate],
@@ -27,7 +28,9 @@ const vue = (p: P) => ['DEMANDE', 'ETUDE', 'A_DECIDER', 'ACCORDE'].includes(p.st
 const retards = (p: P, t: string) => (p.echeances ?? []).filter((e: P) => !e.paye_le && e.date_echeance < t).length;
 
 export default function Prets() {
-  const { data, reload } = useApi<{ today: string; parametres: Params; prets: P[] }>('/prets');
+  const { user } = useAuth();
+  const { data, reload } = useApi<{ today: string; parametres: Params; parametresMaj: { maj_le: string; maj_par: string } | null; prets: P[] }>('/prets');
+  const [conditions, setConditions] = useState(false);
   const [v, setV] = useState<(typeof VUES)[number][0]>('ACTIFS');
   const [sel, setSel] = useState<number | null>(null);
   if (!data) return <Loader />;
@@ -38,6 +41,16 @@ export default function Prets() {
   return (
     <div>
       <PageHeader title="Prêts" subtitle="STYFER Finance · dossiers des clients, de la demande au remboursement" />
+      <div className="glass mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 !p-4 text-sm">
+        <span className="flex items-center gap-2 font-semibold text-white"><Landmark className="h-4 w-4 text-accent-400" />Conditions en vigueur</span>
+        <span className="text-slate-300">Taux <span className="font-semibold text-white">{pct(data.parametres.tauxMensuel)}</span>/mois</span>
+        <span className="text-slate-300">Frais <span className="font-semibold text-white">{pct(data.parametres.fraisDossier)}</span></span>
+        <span className="text-slate-300">{fmtFCFA(data.parametres.min)} à {fmtFCFA(data.parametres.max)}</span>
+        <span className="text-slate-300">{data.parametres.durees.join(', ')} mois</span>
+        {data.parametresMaj && <span className="text-xs text-slate-500">modifiées le {fmtDate(data.parametresMaj.maj_le)} par {data.parametresMaj.maj_par}</span>}
+        {user?.role === 'DAF' && <Button variant="secondary" className="ml-auto !py-1.5 text-xs" onClick={() => setConditions(true)}>Modifier</Button>}
+      </div>
+      {conditions && <Conditions p={data.parametres} onClose={() => setConditions(false)} onDone={() => { setConditions(false); reload(); }} />}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[['Dossiers à traiter', data.prets.filter((x) => vue(x) === 'ACTIFS').length], ['Prêts en cours', encours.length], ['Capital restant dû', fmtFCFA(restant)], ['Échéances en retard', encours.reduce((t, x) => t + retards(x, data.today), 0)]].map(([l, n]) => (
           <div key={l as string} className="glass !p-4"><div className="text-xs text-slate-400">{l}</div><div className="mt-1 font-display text-xl font-bold text-white">{n}</div></div>
@@ -235,6 +248,42 @@ function Dossier({ p, today, params, onClose, onDone }: { p: P; today: string; p
             </div>
           </div>
         )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Réglage des conditions des prêts par le DG Finances : s'applique aux nouvelles demandes et au simulateur de la vitrine. */
+function Conditions({ p, onClose, onDone }: { p: Params; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const [f, setF] = useState({ taux: String(Math.round(p.tauxMensuel * 10000) / 100), frais: String(Math.round(p.fraisDossier * 10000) / 100), min: p.min, max: p.max, pas: p.pas, durees: p.durees.join(', '), endettement: String(Math.round(p.tauxEndettement * 100)) });
+  const [busy, setBusy] = useState(false);
+  const num = (v: string) => Number(v.replace(',', '.'));
+  const exemple = (() => { const r = num(f.taux) / 100; const m = 1000000; const d = 12; return r ? Math.round((m * r) / (1 - (1 + r) ** -d)) : Math.round(m / d); })();
+  const go = async () => {
+    setBusy(true);
+    try {
+      await api('/prets/parametres', { method: 'PUT', body: { tauxMensuel: num(f.taux) / 100, fraisDossier: num(f.frais) / 100, min: f.min, max: f.max, pas: f.pas, tauxEndettement: num(f.endettement) / 100,
+        durees: f.durees.split(/[^0-9]+/).filter(Boolean).map(Number) } });
+      toast('Conditions enregistrées : elles s’appliquent aux nouvelles demandes'); onDone();
+    } catch (e) { toast((e as Error).message, false); } finally { setBusy(false); }
+  };
+  const montant = (k: 'min' | 'max' | 'pas') => ({ inputMode: 'numeric' as const, className: 'input', value: f[k] ? f[k].toLocaleString('fr-FR') : '', onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: Number(e.target.value.replace(/\D/g, '')) || 0 }) });
+  return (
+    <Modal open onClose={onClose} title="Conditions des prêts">
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className="label">Taux d'intérêt (% par mois)</label><input inputMode="decimal" className="input" value={f.taux} onChange={(e) => setF({ ...f, taux: e.target.value })} /></div>
+          <div><label className="label">Frais de dossier (% du montant)</label><input inputMode="decimal" className="input" value={f.frais} onChange={(e) => setF({ ...f, frais: e.target.value })} /></div>
+          <div><label className="label">Montant minimum (FCFA)</label><input {...montant('min')} /></div>
+          <div><label className="label">Montant maximum (FCFA)</label><input {...montant('max')} /></div>
+          <div><label className="label">Pas du curseur (FCFA)</label><input {...montant('pas')} /></div>
+          <div><label className="label">Endettement conseillé (% max)</label><input inputMode="numeric" className="input" value={f.endettement} onChange={(e) => setF({ ...f, endettement: e.target.value })} /></div>
+        </div>
+        <div><label className="label">Durées proposées (mois, séparées par des virgules)</label><input className="input" value={f.durees} onChange={(e) => setF({ ...f, durees: e.target.value })} /></div>
+        <p className="rounded-xl bg-white/[.03] p-3 text-sm text-slate-300">Exemple : 1 000 000 FCFA sur 12 mois → <span className="font-semibold text-white">{fmtFCFA(exemple)}</span> par mois.</p>
+        <p className="text-xs text-slate-500">Les dossiers déjà déposés gardent les conditions du jour de leur demande.</p>
+        <div className="flex gap-2"><Button disabled={busy} onClick={go}>Enregistrer</Button><Button variant="ghost" onClick={onClose}>Annuler</Button></div>
       </div>
     </Modal>
   );

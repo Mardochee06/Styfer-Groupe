@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { ArrowRight, Briefcase, Lock, Mail, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { ArrowRight, Briefcase, Lock, Mail, ShieldCheck, Sparkles, Wallet, Globe } from 'lucide-react';
 import { useState } from 'react';
 import { Button, ThemeToggle } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -12,8 +12,9 @@ const BRANCHES_PHOTO: [string, string, string][] = [
 
 const COMPTES = [
   { email: 'rh@styfer.cg', label: 'DG RH & Communication', desc: 'Pilote le personnel, valide les absences', icon: Briefcase, get color() { return C.accent; } },
-  { email: 'finances@styfer.cg', label: 'DG Finances & Logistique', desc: 'Donne les avis budgétaires', icon: Wallet, get color() { return C.accent; } },
+  { email: 'finances@styfer.cg', label: 'DG Finances & Logistique', desc: 'Avis budgétaires, dépenses et prêts', icon: Wallet, get color() { return C.accent; } },
   { email: 'secretariat@styfer.cg', label: 'Secrétariat', desc: 'Pointage, dossiers et courriers', icon: Mail, get color() { return C.accent; } },
+  { email: 'informatique@styfer.cg', label: 'Service informatique', desc: 'Publications et contenu du site', icon: Globe, get color() { return C.accent; } },
 ];
 
 export default function Login() {

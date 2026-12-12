@@ -52,6 +52,11 @@ if (n > 0 && !force) {
   if (!npe) console.log(`✔ ${await seedCarrieres(pool)} propositions d'évolution ajoutées.`);
   const { rows: [{ nv }] } = await pool.query('SELECT count(*)::int AS nv FROM vitrine_elements');
   if (!nv) console.log(`✔ Vitrine client : ${await seedVitrine(pool)} publications ajoutées.`);
+  const { rows: [{ ni2 }] } = await pool.query("SELECT count(*)::int AS ni2 FROM utilisateurs WHERE role = 'INFORMATIQUE'");
+  if (!ni2) {
+    await pool.query(`INSERT INTO utilisateurs (email, mot_de_passe, nom, role, titre) VALUES ('informatique@styfer.cg', $1, 'Service informatique', 'INFORMATIQUE', 'Chef du service informatique') ON CONFLICT (email) DO NOTHING`, [await bcrypt.hash('styfer2027', 10)]);
+    console.log('✔ Compte Service informatique ajouté (informatique@styfer.cg).');
+  }
   const { rows: [{ ndep }] } = await pool.query('SELECT count(*)::int AS ndep FROM depenses');
   if (!ndep) console.log(`✔ Finances & Logistique : ${await seedLogistique(pool)} éléments ajoutés.`);
   const np28 = await seedPlan(pool);
@@ -59,7 +64,7 @@ if (n > 0 && !force) {
   await pool.end();
   process.exit(0);
 }
-await pool.query('TRUNCATE depenses, budgets, flotte, materiels, notifications, echeances_pret, prets, vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
+await pool.query('TRUNCATE parametres, depenses, budgets, flotte, materiels, notifications, echeances_pret, prets, vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
 
 // PRNG déterministe pour des données stables d'un chargement à l'autre
 let s = 20270920;
@@ -76,7 +81,8 @@ await pool.query(
   `INSERT INTO utilisateurs (email, mot_de_passe, nom, role, titre) VALUES
    ('rh@styfer.cg', $1, 'Direction RH', 'DRH', 'Directeur général chargé des RH et de la communication'),
    ('finances@styfer.cg', $1, 'Direction Finances', 'DAF', 'Directeur général chargé des finances et de la logistique'),
-   ('secretariat@styfer.cg', $1, 'Secrétariat', 'SECRETARIAT', 'Secrétaire de direction')`, [hash]);
+   ('secretariat@styfer.cg', $1, 'Secrétariat', 'SECRETARIAT', 'Secrétaire de direction'),
+   ('informatique@styfer.cg', $1, 'Service informatique', 'INFORMATIQUE', 'Chef du service informatique')`, [hash]);
 
 // ---------- Personnel ----------
 type P = { nom: string; prenom: string; sexe: 'F' | 'M'; branche: string; fonction: string; statut: string; contrat: string; entree: string; fin?: string; salaire: number; encadreur?: string; etab?: string; formation?: string; situation?: string };

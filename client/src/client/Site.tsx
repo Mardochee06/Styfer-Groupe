@@ -10,7 +10,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeToggle } from '../components/ui';
 import { isLight } from '../lib/theme';
 import Accueil from './Accueil';
-import { AGENCE } from './data';
+import { useReglages } from './vitrine';
 import { Auto, VehiculeFiche } from './Auto';
 import { BienFiche, Immobilier } from './Immobilier';
 import { Annonceurs, Finance, Online, Service } from './Autres';
@@ -29,6 +29,7 @@ const NAV = [...TABS.slice(1, 4), { to: '/client/online', label: 'Online' }, TAB
 export default function Site() {
   const loc = useLocation();
   const session = useSession();
+  const { site: AGENCE } = useReglages(); // charge aussi la vitrine (numéro WhatsApp de l'agence)
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   return (
     <div className="min-h-dvh">
@@ -74,7 +75,7 @@ export default function Site() {
           </div>
           <div>
             <div className="font-semibold text-white">Agence STYFER</div>
-            <p className="mt-1">{AGENCE.ville}<br />{AGENCE.horaires}</p>
+            <p className="mt-1">{AGENCE.adresse && <>{AGENCE.adresse}<br /></>}{AGENCE.ville}<br />{AGENCE.horaires}</p>
             <p className="mt-2 text-xs">Paiements, signatures et remises de clés se font en agence.</p>
           </div>
           <div className="flex flex-col items-start gap-3">

@@ -8,7 +8,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Modal } from '../components/ui';
 import { C } from '../lib/theme';
-import { PRET, fcfa, simulerPret } from './data';
+import { fcfa, simulerPret } from './data';
+import { useReglages } from './vitrine';
 import { acceder, espace } from './espace';
 import { ChampsContact, NoteAgence, useContact } from './ui';
 
@@ -21,7 +22,8 @@ export function DemandePret({ montant, duree, onClose }: { montant: number; dure
   const [etape, setEtape] = useState(1);
   const [f, setF] = useState({ projet: '', activite: '', employeur: '', revenus: 0, charges: 0 });
   const [ref, setRef] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const s = simulerPret(montant, duree);
+  const { pret: PRET } = useReglages();
+  const s = simulerPret(montant, duree, PRET);
   const disponible = f.revenus - f.charges;
   const taux = disponible > 0 ? s.mensualite / disponible : 1;
   const envoyer = async () => {

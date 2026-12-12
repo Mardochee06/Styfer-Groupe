@@ -4,10 +4,10 @@
  * tarifs Service, Online et Finance : exemples à confirmer par la direction.
  */
 
-/** Numéro WhatsApp de l'agence (format international sans « + »). Vide : WhatsApp laisse choisir le contact. */
-export const WHATSAPP = (import.meta.env.VITE_STYFER_WHATSAPP as string | undefined)?.replace(/\D/g, '') ?? '';
-export const AGENCE = { ville: 'Brazzaville, République du Congo', horaires: 'Lundi – samedi · 8 h – 18 h' };
-export const wa = (message: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
+/** Numéro WhatsApp de l'agence (format international sans « + ») : réglé dans « Contenu du site », sinon VITE_STYFER_WHATSAPP. */
+let numeroWhatsapp = (import.meta.env.VITE_STYFER_WHATSAPP as string | undefined)?.replace(/\D/g, '') ?? '';
+export const definirWhatsapp = (n?: string | null) => { if (n) numeroWhatsapp = n; };
+export const wa = (message: string) => `https://wa.me/${numeroWhatsapp}?text=${encodeURIComponent(message)}`;
 export const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} FCFA`;
 
 export type BrancheClient = 'IMMOBILIER' | 'AUTO' | 'SERVICE' | 'ONLINE' | 'FINANCE';
@@ -31,31 +31,39 @@ export type Vehicule = {
   id: string; offre: 'ACHAT' | 'LOCATION'; titre: string; categorie: string; prix?: number; prixJour?: number; chauffeurJour?: number;
   annee: number; km?: number; carburant: string; boite: string; places: number; atouts: string[]; photos: string[]; video?: string | null;
 };
-/** Tarifs des prestations STYFER Service (par personne). */
-export const PRESTATIONS = {
-  SECURITE: { nom: 'Agent de sécurité', detail: 'Gardiennage de domicile, commerce ou chantier · en uniforme', tarifs: { JOUR: { jour: 10000, semaine: 55000, mois: 220000 }, NUIT: { jour: 12000, semaine: 65000, mois: 260000 } } },
-  MENAGE: { nom: 'Dame de ménage', detail: 'Ménage, repassage, entretien courant du logement', tarifs: { JOUR: { jour: 8000, semaine: 40000, mois: 120000 } } },
+/** Prestations STYFER Service : libellés fixes ; les tarifs viennent du « Contenu du site ». */
+export const NOMS_PRESTATIONS = {
+  SECURITE: { nom: 'Agent de sécurité', detail: 'Gardiennage de domicile, commerce ou chantier · en uniforme' },
+  MENAGE: { nom: 'Dame de ménage', detail: 'Ménage, repassage, entretien courant du logement' },
 } as const;
 
-export const RESEAUX = [
-  { reseau: 'Instagram', offres: [['1 000 abonnés', 10000], ['5 000 abonnés', 40000], ['1 000 likes', 5000]] },
-  { reseau: 'TikTok', offres: [['1 000 abonnés', 8000], ['10 000 abonnés', 60000], ['10 000 vues', 5000]] },
-  { reseau: 'Snapchat', offres: [['1 000 abonnés', 12000], ['5 000 abonnés', 50000]] },
-  { reseau: 'Facebook', offres: [['1 000 mentions J’aime (page)', 10000], ['5 000 mentions J’aime (page)', 45000]] },
-] as const;
-export const WEB = [
-  { titre: 'Site vitrine', prix: 350000, detail: 'Jusqu’à 5 pages, adapté au téléphone, formulaire de contact, mise en ligne', delai: '2 semaines' },
-  { titre: 'Site e-commerce', prix: 900000, detail: 'Catalogue, panier, paiement Mobile Money, gestion des commandes', delai: '5 semaines' },
-  { titre: 'Application mobile', prix: 2500000, detail: 'Android et iPhone, sur mesure : réservation, commande, fidélité', delai: '8 à 12 semaines' },
-  { titre: 'Gestion des réseaux sociaux', prix: 150000, detail: 'Publications, visuels et statistiques mensuelles', delai: 'par mois' },
-];
+type Tarifs = { jour: number; semaine: number; mois: number };
+/** Coordonnées et tarifs affichés (réglés par le Service informatique) ; valeurs de repli si l'API ne répond pas. */
+export type Site = {
+  whatsapp: string; ville: string; adresse: string; horaires: string;
+  prestations: { SECURITE: { JOUR: Tarifs; NUIT: Tarifs }; MENAGE: { JOUR: Tarifs } };
+  reseaux: { reseau: string; offres: [string, number][] }[];
+  web: { titre: string; prix: number; detail: string; delai: string }[];
+  annonces: { duree: string; prix: number; detail: string }[];
+};
+export const SITE_DEFAUT: Site = {
+  whatsapp: '', ville: 'Brazzaville, République du Congo', adresse: '', horaires: 'Lundi – samedi · 8 h – 18 h',
+  prestations: { SECURITE: { JOUR: { jour: 10000, semaine: 55000, mois: 220000 }, NUIT: { jour: 12000, semaine: 65000, mois: 260000 } }, MENAGE: { JOUR: { jour: 8000, semaine: 40000, mois: 120000 } } },
+  reseaux: [
+    { reseau: 'Instagram', offres: [['1 000 abonnés', 10000], ['5 000 abonnés', 40000], ['1 000 likes', 5000]] },
+    { reseau: 'TikTok', offres: [['1 000 abonnés', 8000], ['10 000 abonnés', 60000], ['10 000 vues', 5000]] },
+  ],
+  web: [{ titre: 'Site vitrine', prix: 350000, detail: 'Jusqu’à 5 pages, adapté au téléphone, formulaire de contact, mise en ligne', delai: '2 semaines' }],
+  annonces: [{ duree: '1 semaine', prix: 25000, detail: 'Idéal pour un concert ou un showcase' }, { duree: '1 mois', prix: 80000, detail: 'Pour une marque ou une promotion' }],
+};
 
-/** Prêts STYFER Finance (paramètres indicatifs, à confirmer par la direction). */
-export const PRET = { min: 500000, max: 10000000, pas: 100000, durees: [3, 6, 9, 12, 18, 24], tauxMensuel: 0.02, fraisDossier: 0.02, tauxEndettement: 1 / 3 };
+/** Conditions des prêts STYFER Finance (réglées par le DG Finances) ; valeurs de repli. */
+export type ParamPret = { min: number; max: number; pas: number; durees: number[]; tauxMensuel: number; fraisDossier: number; tauxEndettement: number };
+export const PRET_DEFAUT: ParamPret = { min: 500000, max: 10000000, pas: 100000, durees: [3, 6, 9, 12, 18, 24], tauxMensuel: 0.02, fraisDossier: 0.02, tauxEndettement: 1 / 3 };
 /** Mensualité constante (amortissement classique). */
-export function simulerPret(montant: number, mois: number) {
-  const r = PRET.tauxMensuel;
-  const mensualite = (montant * r) / (1 - (1 + r) ** -mois);
+export function simulerPret(montant: number, mois: number, p: ParamPret) {
+  const r = p.tauxMensuel;
+  const mensualite = r === 0 ? montant / mois : (montant * r) / (1 - (1 + r) ** -mois);
   const total = mensualite * mois;
-  return { mensualite, total, interets: total - montant, frais: montant * PRET.fraisDossier };
+  return { mensualite, total, interets: total - montant, frais: montant * p.fraisDossier };
 }

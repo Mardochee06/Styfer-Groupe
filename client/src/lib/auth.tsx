@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from './api';
 
-export type User = { id: number; email: string; nom: string; role: 'DRH' | 'DAF' | 'SECRETARIAT'; titre: string; photo?: string | null };
+export type User = { id: number; email: string; nom: string; role: 'DRH' | 'DAF' | 'SECRETARIAT' | 'INFORMATIQUE'; titre: string; photo?: string | null };
 type Ctx = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void; setPhoto: (photo: string | null) => void };
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
 

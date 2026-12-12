@@ -22,6 +22,7 @@ export const ROLES = {
   DRH: 'DG RH & Communication',
   DAF: 'DG Finances & Logistique',
   SECRETARIAT: 'Secrétariat',
+  INFORMATIQUE: 'Service informatique',
 } as const;
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];

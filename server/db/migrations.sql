@@ -397,3 +397,14 @@ CREATE TABLE IF NOT EXISTS materiels (
   date_acquisition DATE,
   etat TEXT NOT NULL DEFAULT 'BON' CHECK (etat IN ('BON','USE','EN_PANNE','REFORME'))
 );
+
+-- Rôle « Service informatique » (contenu du site et publications de la vitrine) et paramètres réglables :
+-- 'pret' (conditions des prêts, DG Finances) et 'site' (coordonnées et tarifs affichés, Service informatique).
+ALTER TABLE utilisateurs DROP CONSTRAINT IF EXISTS utilisateurs_role_check;
+ALTER TABLE utilisateurs ADD CONSTRAINT utilisateurs_role_check CHECK (role IN ('DRH','DAF','SECRETARIAT','INFORMATIQUE'));
+CREATE TABLE IF NOT EXISTS parametres (
+  cle TEXT PRIMARY KEY,
+  valeur JSONB NOT NULL,
+  maj_le DATE,
+  maj_par TEXT
+);

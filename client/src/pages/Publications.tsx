@@ -70,7 +70,7 @@ export default function Publications() {
   const [g, setG] = useState<Genre>('BIEN');
   const [edit, setEdit] = useState<El | 'nouveau' | null>(null);
   if (!data) return <Loader />;
-  const ecrit = user?.role !== 'DAF';
+  const ecrit = user?.role === 'INFORMATIQUE'; // le contenu du site relève du Service informatique
   const liste = data.elements.filter((e) => e.genre === g);
   const onglet = ONGLETS.find((o) => o.g === g)!;
   const agir = async (e: El, action: string) => {

@@ -4,7 +4,8 @@ import { BadgeCheck, CalendarClock, Check, FileText, Globe, IdCard, Megaphone, M
 import { useState } from 'react';
 import { Modal } from '../components/ui';
 import { C } from '../lib/theme';
-import { PRESTATIONS, PRET, RESEAUX, WEB, fcfa, simulerPret } from './data';
+import { NOMS_PRESTATIONS, fcfa, simulerPret } from './data';
+import { useReglages } from './vitrine';
 import { DemandePret } from './Pret';
 import { ChampsContact, Envoyer, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
 
@@ -29,6 +30,8 @@ function Compteur({ valeur, onChange, min = 1, max = 20 }: { valeur: number; onC
 const PERIODES = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois' } as const;
 export function Service() {
   const c = useContact();
+  const { site } = useReglages();
+  const PRESTATIONS = { SECURITE: { ...NOMS_PRESTATIONS.SECURITE, tarifs: site.prestations.SECURITE }, MENAGE: { ...NOMS_PRESTATIONS.MENAGE, tarifs: site.prestations.MENAGE } };
   const [f, setF] = useState<{ type: 'SECURITE' | 'MENAGE'; horaire: 'JOUR' | 'NUIT'; nombre: number; periode: keyof typeof PERIODES; duree: number; debut: string }>({ type: 'SECURITE', horaire: 'JOUR', nombre: 1, periode: 'mois', duree: 1, debut: '' });
   const p = PRESTATIONS[f.type];
   const tarifs = (p.tarifs as Record<string, Record<string, number>>)[f.type === 'MENAGE' ? 'JOUR' : f.horaire];
@@ -78,10 +81,12 @@ export function Service() {
 // ---------- STYFER Online ----------
 export function Online() {
   const c = useContact();
+  const { site } = useReglages();
+  const RESEAUX = site.reseaux; const WEB = site.web;
   const [reseau, setReseau] = useState(0);
   const [commande, setCommande] = useState<{ quoi: string; prix: number } | null>(null);
   const [compte, setCompte] = useState('');
-  const r = RESEAUX[reseau];
+  const r = RESEAUX[Math.min(reseau, RESEAUX.length - 1)];
   return (
     <div>
       <Titre surtitre="STYFER Online" titre="Votre visibilité, notre métier">Abonnés et mentions sur les réseaux, sites internet et applications : on s'occupe de tout.</Titre>
@@ -103,7 +108,7 @@ export function Online() {
         <div className="mb-3 font-display text-lg font-semibold text-white">Sites et applications</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {WEB.map((w, i) => {
-            const I = [Globe, Wallet, Smartphone, Megaphone][i];
+            const I = [Globe, Wallet, Smartphone, Megaphone][i % 4];
             return (
               <div key={w.titre} className="glass flex flex-col !p-5">
                 <I className="h-6 w-6" style={{ color: C.branche('ONLINE') }} />
@@ -135,9 +140,13 @@ Compte : ${compte}${signature(c.contact)}`} demande={{ branche: 'ONLINE', type: 
 // ---------- STYFER Finance ----------
 export function Finance() {
   const [demande, setDemande] = useState(false);
-  const [montant, setMontant] = useState(2000000);
-  const [duree, setDuree] = useState(12);
-  const s = simulerPret(montant, duree);
+  const { pret: PRET } = useReglages();
+  const [choixMontant, setMontant] = useState(2000000);
+  const [choixDuree, setDuree] = useState(12);
+  // Valeurs ramenées dans les conditions en vigueur (réglées par le DG Finances)
+  const montant = Math.min(PRET.max, Math.max(PRET.min, choixMontant));
+  const duree = PRET.durees.includes(choixDuree) ? choixDuree : PRET.durees[Math.floor((PRET.durees.length - 1) / 2)];
+  const s = simulerPret(montant, duree, PRET);
   return (
     <div>
       <Titre surtitre="STYFER Finance" titre="Financez votre projet">De {fcfa(PRET.min)} à {fcfa(PRET.max)}, remboursables en mensualités fixes.</Titre>
@@ -196,11 +205,12 @@ export function Finance() {
 // ---------- Annonceurs ----------
 export function Annonceurs() {
   const c = useContact();
+  const { site } = useReglages();
   return (
     <div>
       <Titre surtitre="Publicité" titre="Diffusez votre affiche chez STYFER">Concerts, showcases, lancements, promotions : votre affiche en tête de l'application, vue par nos clients.</Titre>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[['1 semaine', 25000, 'Idéal pour un concert ou un showcase'], ['2 semaines', 45000, 'Pour installer un événement'], ['1 mois', 80000, 'Pour une marque ou une promotion']].map(([d, p, t]) => (
+        {site.annonces.map(({ duree: d, prix: p, detail: t }) => (
           <div key={d as string} className="glass !p-5">
             <div className="text-sm text-slate-400">{d as string}</div>
             <div className="mt-1 font-display text-2xl font-bold text-white">{fcfa(p as number)}</div>

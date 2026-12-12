@@ -1,9 +1,9 @@
 /** Contenu publié de la vitrine (biens, véhicules, affiches), chargé une fois puis gardé en mémoire. */
 import { useEffect, useState } from 'react';
-import type { Affiche, Bien, Vehicule } from './data';
+import { PRET_DEFAUT, SITE_DEFAUT, definirWhatsapp, type Affiche, type Bien, type ParamPret, type Site, type Vehicule } from './data';
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-export type Vitrine = { biens: Bien[]; vehicules: Vehicule[]; affiches: Affiche[] };
+export type Vitrine = { biens: Bien[]; vehicules: Vehicule[]; affiches: Affiche[]; pret?: ParamPret; site?: Site };
 let cache: Vitrine | null = null;
 let enCours: Promise<Vitrine> | null = null;
 
@@ -12,7 +12,7 @@ export const media = (u?: string | null) => (u && u.startsWith('/api/') ? BASE +
 
 export function chargerVitrine(): Promise<Vitrine> {
   if (cache) return Promise.resolve(cache);
-  enCours ??= fetch(`${BASE}/api/vitrine`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((v: Vitrine) => (cache = v)).finally(() => (enCours = null));
+  enCours ??= fetch(`${BASE}/api/vitrine`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((v: Vitrine) => { definirWhatsapp(v.site?.whatsapp); return (cache = v); }).finally(() => (enCours = null));
   return enCours;
 }
 
@@ -21,4 +21,10 @@ export function useVitrine() {
   const [erreur, setErreur] = useState(false);
   useEffect(() => { if (!cache) chargerVitrine().then(setV).catch(() => setErreur(true)); }, []);
   return { vitrine: v, erreur };
+}
+
+/** Tarifs, coordonnées et conditions des prêts en vigueur (valeurs de repli tant que la vitrine charge). */
+export function useReglages() {
+  const { vitrine } = useVitrine();
+  return { site: vitrine?.site ?? SITE_DEFAUT, pret: vitrine?.pret ?? PRET_DEFAUT, pret_charge: !!vitrine?.pret };
 }

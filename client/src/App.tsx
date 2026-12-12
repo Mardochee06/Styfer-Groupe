@@ -21,6 +21,7 @@ import Prets from './pages/Prets';
 import Messages from './pages/Messages';
 import Branches from './pages/Branches';
 import Logistique from './pages/Logistique';
+import SiteContenu from './pages/SiteContenu';
 import Carrieres from './pages/Carrieres';
 import PlanRecrutement from './pages/PlanRecrutement';
 import Site from './client/Site';
@@ -38,6 +39,18 @@ export default function App() {
     return (
       <Routes>
         <Route path="*" element={<Login />} />
+      </Routes>
+    );
+  // Service informatique : uniquement les publications et le contenu du site
+  if (user.role === 'INFORMATIQUE')
+    return (
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="publications" element={<Publications />} />
+          <Route path="site" element={<SiteContenu />} />
+          <Route path="profil" element={<Profil />} />
+          <Route path="*" element={<Navigate to="/publications" replace />} />
+        </Route>
       </Routes>
     );
   return (

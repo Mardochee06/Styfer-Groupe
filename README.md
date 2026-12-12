@@ -24,6 +24,7 @@ Démo fonctionnelle d'une application de gestion du personnel pour **STYFER GROU
 | `rh@styfer.cg` | DG chargé des RH et de la communication : tout, valide absences et décisions |
 | `finances@styfer.cg` | DG chargé des finances et de la logistique : avis sur les absences et avis budgétaire des recrutements |
 | `secretariat@styfer.cg` | Secrétariat : pointage, dossiers, documents |
+| `informatique@styfer.cg` | Service informatique : publications de la vitrine et contenu du site (tarifs, coordonnées), sans accès aux données RH |
 
 **Scénario de démo conseillé (5 min)** : tableau de bord → registre → dossier d'un stagiaire → pointage du jour (« marquer les restants présents ») → absences (transmettre une demande aux Finances) → se reconnecter en DG Finances et donner l'avis → stage 2027 (évaluer, proposer un recrutement, « Budget OK ») → générer une attestation en PDF/Word.
 

@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -16,6 +16,13 @@ const TABS = [
   { to: '/pointage', label: 'Pointage', icon: ClipboardCheck },
   { to: '/absences', label: 'Absences', icon: UserRoundX, badge: 'absences' },
 ];
+
+// Service informatique : uniquement le site (publications et contenu)
+const TABS_INFO = [
+  { to: '/publications', label: 'Publications', icon: Megaphone, badge: undefined },
+  { to: '/site', label: 'Contenu', icon: Globe, badge: undefined },
+];
+const NAV_INFO = ['/publications', '/site'];
 
 const NAV = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -34,6 +41,7 @@ const NAV = [
   { to: '/prets', label: 'Prêts', icon: Landmark },
   { to: '/messages', label: 'Messages clients', icon: MessageCircle },
   { to: '/publications', label: 'Publications', icon: Megaphone },
+  { to: '/site', label: 'Contenu du site', icon: Globe, roles: ['INFORMATIQUE'] },
   { to: '/demandes', label: 'Demandes internes', icon: Inbox },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock, badge: 'echeances' },
   { to: '/documents', label: 'Documents RH', icon: FileText },
@@ -48,7 +56,9 @@ export default function Layout() {
   const nav = useNavigate();
 
   useEffect(() => setOpen(false), [loc.pathname]);
+  const info = user?.role === 'INFORMATIQUE';
   useEffect(() => {
+    if (info) return;
     api('/dashboard').then((d) => setMeta({ today: d.today, absences: d.kpis.absencesEnAttente, echeances: d.kpis.echeances30 })).catch(() => {});
   }, [loc.pathname]);
 
@@ -66,7 +76,7 @@ export default function Layout() {
           </div>
         </div>
         <nav className={clsx('min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3', rail && 'lg:px-2 xl:px-3')}>
-          {NAV.filter((n) => !('roles' in n) || (n.roles as string[]).includes(user?.role ?? '')).map((n) => {
+          {NAV.filter((n) => info ? NAV_INFO.includes(n.to) : !('roles' in n) || (n.roles as string[]).includes(user?.role ?? '')).map((n) => {
             const count = n.badge === 'absences' ? meta?.absences : n.badge === 'echeances' ? meta?.echeances : 0;
             return (
               <NavLink key={n.to} to={n.to} end={n.to === '/'} title={rail ? n.label : undefined}
@@ -147,7 +157,7 @@ export default function Layout() {
           {/* Actions : simples boutons icônes, sans cadre */}
           <div className="flex items-center gap-0.5">
             <ThemeToggle compact />
-            <button onClick={() => nav('/echeances')} title="Échéances et demandes à traiter"
+            {!info && <button onClick={() => nav('/echeances')} title="Échéances et demandes à traiter"
               className="relative grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white">
               <Bell className="h-5 w-5" />
               {!!meta && meta.absences + meta.echeances > 0 && (
@@ -155,7 +165,7 @@ export default function Layout() {
                   {meta.absences + meta.echeances}
                 </span>
               )}
-            </button>
+            </button>}
             {/* Profil (téléphone et tablette) : l'avatar ouvre la page Mon profil, d'où l'on se déconnecte */}
             <button onClick={() => nav('/profil')} title={user ? `Mon profil · ${user.nom}` : 'Mon profil'}
               className="ml-1 rounded-full transition hover:opacity-90 lg:hidden">
@@ -174,8 +184,8 @@ export default function Layout() {
 
       {/* Barre d'onglets mobile : pilule flottante en verre dépoli */}
       <nav className="tabbar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full border border-white/10 bg-ink-900/80 p-1.5 backdrop-blur-xl lg:hidden">
-        <div className="grid grid-cols-5">
-          {TABS.map((t) => {
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${(info ? TABS_INFO : TABS).length + 1}, minmax(0, 1fr))` }}>
+          {(info ? TABS_INFO : TABS).map((t) => {
             const count = t.badge === 'absences' ? meta?.absences : 0;
             return (
               <NavLink key={t.to} to={t.to} end={t.to === '/'}
@@ -204,5 +214,5 @@ export default function Layout() {
 
 const TITRES: Record<string, string> = {
   '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
-  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
+  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', site: 'Contenu du site', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
 };
