@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { LayoutGrid, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -30,6 +30,7 @@ const NAV = [
   { to: '/carrieres', label: 'Carrières', icon: TrendingUp },
   { to: '/discipline', label: 'Discipline', icon: Scale, roles: ['DRH'] },
   { to: '/clients', label: 'Demandes clients', icon: Handshake },
+  { to: '/logistique', label: 'Finances & Logistique', icon: Wallet },
   { to: '/prets', label: 'Prêts', icon: Landmark },
   { to: '/messages', label: 'Messages clients', icon: MessageCircle },
   { to: '/publications', label: 'Publications', icon: Megaphone },
@@ -203,5 +204,5 @@ export default function Layout() {
 
 const TITRES: Record<string, string> = {
   '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
-  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', branches: 'Branches', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
+  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
 };

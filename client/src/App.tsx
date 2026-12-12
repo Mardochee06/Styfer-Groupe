@@ -20,6 +20,7 @@ import Publications from './pages/Publications';
 import Prets from './pages/Prets';
 import Messages from './pages/Messages';
 import Branches from './pages/Branches';
+import Logistique from './pages/Logistique';
 import Carrieres from './pages/Carrieres';
 import PlanRecrutement from './pages/PlanRecrutement';
 import Site from './client/Site';
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="prets" element={<Prets />} />
         <Route path="messages" element={<Messages />} />
         <Route path="branches" element={<Branches />} />
+        <Route path="logistique" element={<Logistique />} />
         <Route path="carrieres" element={<Carrieres />} />
         <Route path="profil" element={<Profil />} />
         <Route path="echeances" element={<Echeances />} />

@@ -350,3 +350,50 @@ CREATE TABLE IF NOT EXISTS notifications (
   erreur TEXT
 );
 CREATE INDEX IF NOT EXISTS notifications_statut ON notifications(statut);
+
+-- Finances & Logistique (interne, DG Finances & Logistique) : dépenses avec budget mensuel par branche,
+-- flotte de véhicules de l'entreprise, inventaire du matériel.
+CREATE TABLE IF NOT EXISTS depenses (
+  id SERIAL PRIMARY KEY,
+  date_demande DATE NOT NULL,
+  branche TEXT NOT NULL,
+  categorie TEXT NOT NULL CHECK (categorie IN ('FOURNITURES','CARBURANT','ENTRETIEN','LOYER','EQUIPEMENT','TRANSPORT','SERVICES','AUTRE')),
+  objet TEXT NOT NULL,
+  fournisseur TEXT,
+  montant INT NOT NULL CHECK (montant > 0),
+  statut TEXT NOT NULL DEFAULT 'DEMANDEE' CHECK (statut IN ('DEMANDEE','APPROUVEE','PAYEE','REJETEE')),
+  demande_par TEXT NOT NULL,
+  decide_par TEXT, decide_le DATE, motif TEXT,
+  paye_le DATE, mode_paiement TEXT, piece_ref TEXT,
+  vehicule_id INT
+);
+CREATE TABLE IF NOT EXISTS budgets (
+  branche TEXT NOT NULL,
+  mois TEXT NOT NULL,            -- AAAA-MM
+  montant INT NOT NULL CHECK (montant >= 0),
+  PRIMARY KEY (branche, mois)
+);
+CREATE TABLE IF NOT EXISTS flotte (
+  id SERIAL PRIMARY KEY,
+  immatriculation TEXT NOT NULL UNIQUE,
+  modele TEXT NOT NULL,
+  branche TEXT NOT NULL,
+  chauffeur_id INT REFERENCES personnes(id) ON DELETE SET NULL,
+  kilometrage INT NOT NULL DEFAULT 0,
+  assurance_fin DATE,
+  controle_fin DATE,
+  vidange_km INT,
+  etat TEXT NOT NULL DEFAULT 'EN_SERVICE' CHECK (etat IN ('EN_SERVICE','AU_GARAGE','HORS_SERVICE')),
+  note TEXT
+);
+CREATE TABLE IF NOT EXISTS materiels (
+  id SERIAL PRIMARY KEY,
+  designation TEXT NOT NULL,
+  categorie TEXT NOT NULL,
+  branche TEXT NOT NULL,
+  affecte_a INT REFERENCES personnes(id) ON DELETE SET NULL,
+  numero_serie TEXT,
+  valeur INT,
+  date_acquisition DATE,
+  etat TEXT NOT NULL DEFAULT 'BON' CHECK (etat IN ('BON','USE','EN_PANNE','REFORME'))
+);

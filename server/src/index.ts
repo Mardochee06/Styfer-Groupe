@@ -26,6 +26,7 @@ import clients from './routes/clients.js';
 import prets from './routes/prets.js';
 import messages from './routes/messages.js';
 import branches from './routes/branches.js';
+import logistique from './routes/logistique.js';
 import { planifier } from './notifications.js';
 import { gestion as publications, publique as vitrine } from './routes/vitrine.js';
 
@@ -61,6 +62,7 @@ app.use('/api/clients', clients);
 app.use('/api/prets', prets);
 app.use('/api/messages', messages);
 app.use('/api/branches', branches);
+app.use('/api/logistique', logistique);
 app.use('/api/publications', publications);
 app.use('/api', misc);
 
@@ -72,7 +74,12 @@ if (existsSync(clientDist)) {
 }
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  if (err instanceof ZodError) return res.status(400).json({ error: 'Données invalides', details: err.issues });
+  if (err instanceof ZodError) {
+    // Message rédigé en français dans le schéma (ex. « Indiquez le montant ») : on le montre tel quel ; sinon message générique
+    const m = err.issues[0]?.message ?? '';
+    const francais = m && !/^(Too|Invalid|Expected|Required|Number must|String must)/i.test(m);
+    return res.status(400).json({ error: francais ? m : 'Données invalides', details: err.issues });
+  }
   if ((err as { type?: string }).type === 'entity.too.large') return res.status(413).json({ error: 'Fichier trop lourd' });
   console.error(err);
   res.status(500).json({ error: 'Erreur serveur' });
