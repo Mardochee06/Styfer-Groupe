@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { Moon, Sun, UserRound, X } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { Eye, EyeOff, Moon, Sun, UserRound, X } from 'lucide-react';
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { branche, initials } from '../lib/constants';
 import { C, isLight, useTheme } from '../lib/theme';
 
@@ -182,4 +182,24 @@ export function UserAvatar({ photo, size = 32, className }: { photo?: string | n
         : <UserRound style={{ width: size * 0.55, height: size * 0.55 }} strokeWidth={1.8} />}
     </span>
   );
+}
+
+/** Champ de mot de passe avec un œil pour afficher ou masquer la saisie. */
+export function MotDePasse({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [voir, setVoir] = useState(false);
+  return (
+    <div className="relative">
+      <input {...props} type={voir ? 'text' : 'password'} className={clsx('input pr-11', className)} />
+      <button type="button" tabIndex={-1} onClick={() => setVoir(!voir)} disabled={props.disabled}
+        aria-label={voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} title={voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+        className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:text-white disabled:opacity-40">
+        {voir ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
+
+/** Signature du développeur, discrète, en pied d'écran. */
+export function Signature({ className }: { className?: string }) {
+  return <p className={clsx('text-center text-[11px] text-slate-500', className)}>Développé par <span className="font-semibold text-slate-400">Chemardo Dev</span></p>;
 }

@@ -81,7 +81,7 @@ export default function Site() {
           </div>
           <div className="flex flex-col items-start gap-3">
             <WhatsAppButton message="Bonjour STYFER, j'ai une question.">Écrire sur WhatsApp</WhatsAppButton>
-            <span className="text-xs text-slate-500">© 2027 STYFER GROUPE</span>
+            <span className="text-xs text-slate-500">© 2027 STYFER GROUPE · Développé par <span className="font-semibold text-slate-400">Chemardo Dev</span></span>
           </div>
         </footer>
       </main>

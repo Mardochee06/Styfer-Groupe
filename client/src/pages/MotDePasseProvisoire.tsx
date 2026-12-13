@@ -1,7 +1,7 @@
 /** Première connexion (ou mot de passe réinitialisé) : le mot de passe provisoire doit être remplacé avant tout accès. */
 import { KeyRound, LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ThemeToggle } from '../components/ui';
+import { Button, ThemeToggle, MotDePasse, Signature } from '../components/ui';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { isLight } from '../lib/theme';
@@ -26,9 +26,9 @@ export default function MotDePasseProvisoire() {
           <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-white"><KeyRound className="h-6 w-6 text-accent-400" />Choisissez votre mot de passe</h1>
           <p className="mt-1 text-sm text-slate-400">Bonjour {user?.nom}. Votre compte a été ouvert avec un mot de passe provisoire : remplacez-le par un mot de passe personnel que vous seul connaissez.</p>
         </div>
-        <input type="password" autoComplete="current-password" className="input" placeholder="Mot de passe provisoire" value={f.actuel} onChange={(e) => setF({ ...f, actuel: e.target.value })} />
-        <input type="password" autoComplete="new-password" className="input" placeholder="Nouveau mot de passe" value={f.nouveau} onChange={(e) => setF({ ...f, nouveau: e.target.value })} />
-        <input type="password" autoComplete="new-password" className="input" placeholder="Confirmer le nouveau mot de passe" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} />
+        <MotDePasse autoComplete="current-password" placeholder="Mot de passe provisoire" value={f.actuel} onChange={(e) => setF({ ...f, actuel: e.target.value })} />
+        <MotDePasse autoComplete="new-password" placeholder="Nouveau mot de passe" value={f.nouveau} onChange={(e) => setF({ ...f, nouveau: e.target.value })} />
+        <MotDePasse autoComplete="new-password" placeholder="Confirmer le nouveau mot de passe" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} />
         <ul className="space-y-1 text-xs">
           {regles.map(([l, v]) => <li key={l} className={v ? 'text-slate-300' : 'text-slate-500'}>{v ? '✓' : '·'} {l}</li>)}
           {f.confirm && f.nouveau !== f.confirm && <li className="text-slate-400">Les deux saisies ne correspondent pas</li>}
@@ -36,6 +36,7 @@ export default function MotDePasseProvisoire() {
         {err && <p className="text-sm text-red-400">{err}</p>}
         <Button className="w-full justify-center py-3" disabled={!ok || busy} onClick={go}>{busy ? 'Enregistrement…' : 'Enregistrer et continuer'}</Button>
         <button onClick={logout} className="flex w-full items-center justify-center gap-1.5 text-sm text-slate-400 hover:text-white"><LogOut className="h-4 w-4" />Se déconnecter</button>
+        <Signature />
       </div>
     </div>
   );

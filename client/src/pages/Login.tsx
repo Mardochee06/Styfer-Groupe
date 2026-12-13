@@ -1,8 +1,8 @@
 import { MODE } from '../lib/mode';
 import { motion } from 'motion/react';
-import { ArrowRight, Briefcase, Lock, Mail, ShieldCheck, Sparkles, Wallet, Globe } from 'lucide-react';
+import { ArrowRight, Briefcase, Lock, Mail, ShieldCheck, Wallet, Globe } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ThemeToggle } from '../components/ui';
+import { Button, ThemeToggle, MotDePasse, Signature } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { C, isLight } from '../lib/theme';
 
@@ -86,7 +86,7 @@ export default function Login() {
             <img src="/logo-styfer.png" alt="STYFER GROUPE" className="relative z-10 h-11" />
             <div className="relative z-10 mt-8 font-display text-2xl font-bold leading-tight">Construire aujourd'hui,<br /><span className="hero-accent">réussir demain.</span></div>
           </div>
-          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-accent-400" /> Espace équipe STYFER</div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Espace équipe STYFER</div>
           <h2 className="font-display text-3xl font-bold text-white">Connexion</h2>
           <p className="mt-1 text-sm text-slate-400">{DEMO ? 'Choisissez un profil de démonstration ou saisissez vos identifiants.' : 'Saisissez vos identifiants STYFER.'}</p>
 
@@ -108,12 +108,13 @@ export default function Login() {
           {!DEMO && <div className="mt-6" />}
           <form onSubmit={submit} className="space-y-3">
             <div className="relative"><Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" /></div>
-            <div className="relative"><Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" /></div>
+            <div className="relative"><Lock className="pointer-events-none absolute left-3 top-2.5 z-10 h-4 w-4 text-slate-500" /><MotDePasse className="pl-9" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" /></div>
             {error && <p className="text-sm text-red-400">{error}</p>}
             <Button className="w-full py-2.5" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
           </form>
           {DEMO && <p className="mt-4 text-center text-xs text-slate-500">Mot de passe de démo : <code className="font-mono text-white">styfer2027</code></p>}
           {MODE === 'complet' && <a href="/client" className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white">Découvrir l'espace client <ArrowRight className="h-4 w-4" /></a>}
+          <Signature className="mt-6" />
         </motion.div>
       </div>
     </div>

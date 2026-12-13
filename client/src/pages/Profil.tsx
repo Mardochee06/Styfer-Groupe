@@ -7,7 +7,7 @@ import { motion } from 'motion/react';
 import { Camera, History, KeyRound, LogOut, Mail, Moon, Palette, ShieldCheck, Sun, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, CardTitle, Empty, Loader } from '../components/ui';
+import { Button, Card, CardTitle, Empty, Loader, MotDePasse, Signature } from '../components/ui';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ROLES } from '../lib/constants';
@@ -116,9 +116,9 @@ export default function Profil() {
           <CardTitle icon={<KeyRound className="h-4 w-4" />}>Sécurité</CardTitle>
           {data?.demo && <p className="mb-3 rounded-xl border border-white/10 p-3 text-xs text-slate-400">Démonstration : les comptes sont partagés, le changement de mot de passe est désactivé.</p>}
           <div className="space-y-2">
-            <input type="password" className="input" placeholder="Mot de passe actuel" disabled={data?.demo} value={mdp.actuel} onChange={(e) => setMdp({ ...mdp, actuel: e.target.value })} />
-            <input type="password" className="input" placeholder="Nouveau mot de passe (8 caractères min.)" disabled={data?.demo} value={mdp.nouveau} onChange={(e) => setMdp({ ...mdp, nouveau: e.target.value })} />
-            <input type="password" className="input" placeholder="Confirmer le nouveau mot de passe" disabled={data?.demo} value={mdp.confirm} onChange={(e) => setMdp({ ...mdp, confirm: e.target.value })} />
+            <MotDePasse placeholder="Mot de passe actuel" disabled={data?.demo} value={mdp.actuel} onChange={(e) => setMdp({ ...mdp, actuel: e.target.value })} />
+            <MotDePasse placeholder="Nouveau mot de passe (8 caractères min.)" disabled={data?.demo} value={mdp.nouveau} onChange={(e) => setMdp({ ...mdp, nouveau: e.target.value })} />
+            <MotDePasse placeholder="Confirmer le nouveau mot de passe" disabled={data?.demo} value={mdp.confirm} onChange={(e) => setMdp({ ...mdp, confirm: e.target.value })} />
             <Button className="w-full justify-center" disabled={data?.demo || !mdp.actuel || mdp.nouveau.length < 8 || !mdp.confirm} onClick={changer}>Changer le mot de passe</Button>
           </div>
         </Card>
@@ -144,6 +144,7 @@ export default function Profil() {
       <button onClick={sortir} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 py-3.5 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white md:hidden">
         <LogOut className="h-4 w-4" /> Se déconnecter
       </button>
+      <Signature className="mt-6 lg:hidden" />
     </div>
   );
 }

@@ -111,4 +111,7 @@ Dernière étape terminée : **espace client, étape 2 (réservations et command
 
 - Production (13/12/2026) : base Neon **styfer-production** (projet `shy-smoke-97480142`, branche `production`, base `styfer`, Francfort) créée et initialisée : tables vides, seul le compte `informatique@styfer.cg` existe (mot de passe provisoire à changer à la première connexion). Restauration à une date : 6 h (offre gratuite).
 
-Prochaine étape : créer sur Render les deux services (gestion et client) avec les variables du README « Mise en service réelle » et la chaîne de connexion de styfer-production, puis première connexion du Service informatique et création des comptes.
+- Production en ligne (13/12/2026) : services Render **styfer-gestion** (https://styfer-gestion.onrender.com, APP_MODE=gestion) et **styfer-client** (https://styfer-client.onrender.com, APP_MODE=client), base styfer-production. Comptes : informatique@styfer.cg (chef du service informatique, mot de passe personnel choisi) et secours.informatique@styfer.cg (secours, mot de passe provisoire).
+- Copilote (aide intégrée gratuite, Gemini en option), signature Chemardo Dev, œil sur les mots de passe.
+
+Prochaine étape : clé Gemini (facultative) à ajouter au service gestion ; création des comptes de la direction et saisie des vraies données.

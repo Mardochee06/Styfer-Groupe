@@ -91,6 +91,13 @@ Sans configuration, les messages aux clients (confirmations, rappels de rendez-v
 
 Le numéro de l'agence affiché sur la vitrine se règle avec `VITE_STYFER_WHATSAPP` (ex. `242061234567`).
 
+### Option : Copilote avec IA (Google Gemini, niveau gratuit)
+Le Copilote (bouton en bas à droite de l'application de gestion) fonctionne sans configuration en **aide intégrée** : il retrouve dans le guide de l'application la rubrique qui répond à la question, et liste les tâches du jour. Pour des réponses rédigées par une IA :
+1. Créer une clé gratuite sur Google AI Studio (aistudio.google.com → *Get API key*).
+2. Dans Render (service **gestion**), ajouter `GEMINI_API_KEY` ; éventuellement `GEMINI_MODEL` (par défaut `gemini-flash-latest`).
+
+Le niveau gratuit limite le nombre de questions par jour et Google peut utiliser les questions pour améliorer ses produits : le Copilote n'envoie ni nom ni donnée du personnel (rôle, page ouverte et intitulés des tâches seulement) et rappelle de ne pas saisir de données personnelles. Si Gemini ne répond pas (quota atteint…), l'aide intégrée prend le relais automatiquement.
+
 ### Option : interface sur Vercel
 Si vous préférez servir l'interface depuis Vercel : **Add New → Project**, dépôt `Styfer-Groupe`, Root Directory `client`, variable `VITE_API_URL` = URL Render. Les domaines `*.vercel.app` sont déjà autorisés par l'API (`CORS_ORIGIN`).
 

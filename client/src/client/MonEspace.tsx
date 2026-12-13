@@ -6,7 +6,7 @@ import clsx from 'clsx';
 import { CalendarCheck, CheckCircle2, LogOut, Smartphone, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Modal } from '../components/ui';
+import { Badge, Modal, MotDePasse } from '../components/ui';
 import { C } from '../lib/theme';
 import { fcfa } from './data';
 import { acceder, ecrireSession, espace } from './espace';
@@ -44,7 +44,7 @@ function Connexion() {
       <Titre surtitre="Mon espace" titre="Suivez vos demandes">Réservations, visites, devis, commandes et rendez-vous : tout au même endroit.</Titre>
       <div className="glass space-y-3 !p-5">
         <div><label className="label">Téléphone</label><input className="input" inputMode="tel" autoComplete="tel" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} placeholder="06 123 45 67" /></div>
-        <div><label className="label">Code personnel</label><input className="input tracking-[0.5em]" type="password" inputMode="numeric" maxLength={4} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="••••" /></div>
+        <div><label className="label">Code personnel</label><MotDePasse className="tracking-[0.5em]" inputMode="numeric" maxLength={4} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="••••" /></div>
         {nouveau && <div><label className="label">Votre nom (création de l'espace)</label><input className="input" value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder="Prénom et nom" /></div>}
         {err && <p className="text-sm" style={{ color: C.red }}>{err}</p>}
         <button disabled={busy || f.code.length !== 4 || f.tel.replace(/\D/g, '').length < 9} onClick={go} className="w-full rounded-full bg-accent-500 px-5 py-3 text-sm font-semibold text-on-accent transition hover:bg-accent-600 disabled:opacity-40">{nouveau ? 'Créer mon espace' : 'Se connecter'}</button>

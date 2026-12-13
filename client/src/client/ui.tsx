@@ -1,4 +1,5 @@
 /** Briques communes de la vitrine client : galerie photo + vidéo, bouton WhatsApp, coordonnées du client. */
+import { MotDePasse } from '../components/ui';
 import clsx from 'clsx';
 import { Building2, CheckCircle2, MessageCircle, Play, Send, UserRound } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -86,7 +87,7 @@ export function ChampsContact({ saisie, maj, session }: ReturnType<typeof useCon
       </div>
       <div>
         <label className="label">Code personnel (4 chiffres)</label>
-        <input className="input tracking-[0.5em]" type="password" inputMode="numeric" autoComplete="current-password" maxLength={4} value={saisie.code} onChange={(e) => maj({ code: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="••••" />
+        <MotDePasse className="tracking-[0.5em]" inputMode="numeric" autoComplete="current-password" maxLength={4} value={saisie.code} onChange={(e) => maj({ code: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="••••" />
         <p className="mt-1 text-xs text-slate-500">Première fois : choisissez un code. Il protège « Mon espace », où vous suivez vos demandes.</p>
       </div>
     </div>

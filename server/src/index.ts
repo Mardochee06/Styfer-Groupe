@@ -26,6 +26,7 @@ import clients from './routes/clients.js';
 import prets from './routes/prets.js';
 import comptes from './routes/comptes.js';
 import moi from './routes/moi.js';
+import copilote from './routes/copilote.js';
 import messages from './routes/messages.js';
 import branches from './routes/branches.js';
 import logistique from './routes/logistique.js';
@@ -87,6 +88,7 @@ if (MODE !== 'client') {
   app.use('/api/site', site);
   app.use('/api/comptes', comptes);
   app.use('/api/moi', moi);
+  app.use('/api/copilote', copilote);
   app.use('/api', misc);
 }
 

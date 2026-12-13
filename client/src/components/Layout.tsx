@@ -1,11 +1,12 @@
 import clsx from 'clsx';
+import Copilote from './Copilote';
 import { AnimatePresence, motion } from 'motion/react';
 import { CalendarDays, KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { ThemeToggle, UserAvatar } from './ui';
+import { ThemeToggle, UserAvatar, Signature } from './ui';
 import { ROLES, fmtLong } from '../lib/constants';
 import { isLight } from '../lib/theme';
 
@@ -135,6 +136,7 @@ export default function Layout() {
             <LogOut className="h-4 w-4" />
           </button>
         </div>
+        <Signature className={clsx('px-4 pb-3 pt-1', rail && 'lg:hidden xl:block')} />
       </div>
     );
   };
@@ -199,6 +201,8 @@ export default function Layout() {
           </AnimatePresence>
         </main>
       </div>
+
+      <Copilote titrePage={TITRES[loc.pathname.split('/')[1] ?? ''] ?? ''} />
 
       {/* Barre d'onglets mobile : pilule flottante en verre dépoli */}
       <nav className="tabbar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full border border-white/10 bg-ink-900/80 p-1.5 backdrop-blur-xl lg:hidden">
