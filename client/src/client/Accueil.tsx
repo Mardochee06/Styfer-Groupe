@@ -27,6 +27,7 @@ function Affiches() {
     const w = (el.children[0] as HTMLElement).offsetWidth + 12;
     setI(Math.round(el.scrollLeft / w));
   };
+  if (!AFFICHES.length) return null; // pas d'affiche en cours : rubrique masquée
   return (
     <section className="mt-6">
       <div className="mb-3 flex items-end justify-between">

@@ -23,8 +23,8 @@ const COMPTES = [
 
 export default function Login() {
   const { login } = useAuth();
-  const [email, setEmail] = useState('rh@styfer.cg');
-  const [password, setPassword] = useState('styfer2027');
+  const [email, setEmail] = useState(DEMO ? 'rh@styfer.cg' : '');
+  const [password, setPassword] = useState(DEMO ? 'styfer2027' : '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -86,7 +86,7 @@ export default function Login() {
             <img src="/logo-styfer.png" alt="STYFER GROUPE" className="relative z-10 h-11" />
             <div className="relative z-10 mt-8 font-display text-2xl font-bold leading-tight">Construire aujourd'hui,<br /><span className="hero-accent">réussir demain.</span></div>
           </div>
-          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-accent-400" /> Espace direction</div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-accent-400" /> Espace équipe STYFER</div>
           <h2 className="font-display text-3xl font-bold text-white">Connexion</h2>
           <p className="mt-1 text-sm text-slate-400">{DEMO ? 'Choisissez un profil de démonstration ou saisissez vos identifiants.' : 'Saisissez vos identifiants STYFER.'}</p>
 
