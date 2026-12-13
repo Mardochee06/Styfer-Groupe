@@ -72,7 +72,7 @@ export default function Dossier() {
             <Row k={stagiaire ? 'Tuteur' : 'Responsable'} v={p.encadreur_nom ? `${p.encadreur_prenom} ${p.encadreur_nom}` : '—'} />
             <Row k="Date d'entrée" v={fmtDate(p.date_entree)} />
             <Row k="Fin prévue" v={fmtDate(p.date_fin)} />
-            <Row k={stagiaire ? 'Gratification' : 'Salaire brut'} v={fmtFCFA(p.salaire)} />
+            {'salaire' in p && <Row k={stagiaire ? 'Gratification' : 'Salaire brut'} v={fmtFCFA(p.salaire)} />}
             {stagiaire && <Row k="Établissement" v={p.etablissement} />}
             {stagiaire && <Row k="Formation" v={p.formation} />}
           </dl>

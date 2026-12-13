@@ -24,6 +24,22 @@ import { seedSuivis } from './suivis.js';
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL?.includes('sslmode=require') ? { rejectUnauthorized: false } : undefined });
 const force = process.argv.includes('--force');
 
+// ---------- Mode production (pas de DEMO_TODAY) : jamais de données fictives ----------
+// On s'assure seulement qu'un compte Service informatique existe pour créer les autres comptes.
+if (!process.env.DEMO_TODAY) {
+  const { rows: [{ ninfo }] } = await pool.query("SELECT count(*)::int AS ninfo FROM utilisateurs WHERE role = 'INFORMATIQUE'");
+  if (!ninfo) {
+    const email = (process.env.ADMIN_EMAIL || 'informatique@styfer.cg').toLowerCase();
+    const L = 'abcdefghjkmnpqrstuvwxyz23456789';
+    const mdp = process.env.ADMIN_PASSWORD || Array.from({ length: 12 }, () => L[Math.floor(Math.random() * L.length)]).join('');
+    await pool.query(`INSERT INTO utilisateurs (email, mot_de_passe, nom, role, titre, doit_changer) VALUES ($1,$2,'Service informatique','INFORMATIQUE','Chef du service informatique', true)
+      ON CONFLICT (email) DO NOTHING`, [email, await bcrypt.hash(mdp, 10)]);
+    console.log(`✔ Mode production : compte administrateur ${email} créé${process.env.ADMIN_PASSWORD ? '' : ` (mot de passe provisoire : ${mdp})`}, à changer à la première connexion.`);
+  } else console.log('ℹ Mode production : aucune donnée de démonstration chargée.');
+  await pool.end();
+  process.exit(0);
+}
+
 const { rows: [{ n }] } = await pool.query('SELECT count(*)::int AS n FROM personnes');
 if (n > 0 && !force) {
   console.log(`ℹ La base contient déjà ${n} personnes : seed ignoré (utilisez --force pour recharger).`);

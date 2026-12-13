@@ -1,3 +1,4 @@
+import { useAuth } from '../lib/auth';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { BRANCHES, BRANCH_KEYS } from '../lib/constants';
@@ -7,6 +8,7 @@ import { Button } from './ui';
 type Props = { personnes: { id: number; nom: string; prenom: string; statut: string }[]; onDone: (id: number) => void };
 
 export default function PersonneForm({ personnes, onDone }: Props) {
+  const { user } = useAuth(); // le salaire est saisi par la Direction RH
   const toast = useToast();
   const [f, setF] = useState<Record<string, string>>({ statut: 'Salarié', type_contrat: 'CDD', branche: 'IMMOBILIER', sexe: 'F', date_entree: '' });
   const [busy, setBusy] = useState(false);
@@ -46,7 +48,7 @@ export default function PersonneForm({ personnes, onDone }: Props) {
           {personnes.filter((p) => p.statut === 'Salarié').map((p) => <option key={p.id} value={p.id}>{p.prenom} {p.nom}</option>)}
         </select>
       </div>
-      <div><label className="label">{stagiaire ? 'Gratification (FCFA)' : 'Salaire brut (FCFA)'}</label><input type="number" className="input" value={f.salaire ?? ''} onChange={set('salaire')} /></div>
+      {user?.role === 'DRH' && <div><label className="label">{stagiaire ? 'Gratification (FCFA)' : 'Salaire brut (FCFA)'}</label><input type="number" className="input" value={f.salaire ?? ''} onChange={set('salaire')} /></div>}
       <p className="text-xs text-slate-500 sm:col-span-2">La référence <b>STYFER-RH-DIP-xxxx</b>, la check-list des pièces et les échéances sont créées automatiquement.</p>
       <div className="flex justify-end sm:col-span-2"><Button disabled={busy}>{busy ? 'Création…' : 'Ouvrir le dossier'}</Button></div>
     </form>

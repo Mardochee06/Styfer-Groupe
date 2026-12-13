@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -21,8 +21,9 @@ const TABS = [
 const TABS_INFO = [
   { to: '/publications', label: 'Publications', icon: Megaphone, badge: undefined },
   { to: '/site', label: 'Contenu', icon: Globe, badge: undefined },
+  { to: '/comptes', label: 'Comptes', icon: KeyRound, badge: undefined },
 ];
-const NAV_INFO = ['/publications', '/site'];
+const NAV_INFO = ['/publications', '/site', '/comptes'];
 
 const NAV = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -42,6 +43,7 @@ const NAV = [
   { to: '/messages', label: 'Messages clients', icon: MessageCircle },
   { to: '/publications', label: 'Publications', icon: Megaphone },
   { to: '/site', label: 'Contenu du site', icon: Globe, roles: ['INFORMATIQUE'] },
+  { to: '/comptes', label: 'Comptes', icon: KeyRound, roles: ['INFORMATIQUE'] },
   { to: '/demandes', label: 'Demandes internes', icon: Inbox },
   { to: '/echeances', label: 'Échéances', icon: CalendarClock, badge: 'echeances' },
   { to: '/documents', label: 'Documents RH', icon: FileText },
@@ -214,5 +216,5 @@ export default function Layout() {
 
 const TITRES: Record<string, string> = {
   '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
-  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', site: 'Contenu du site', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
+  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', site: 'Contenu du site', comptes: 'Comptes', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
 };

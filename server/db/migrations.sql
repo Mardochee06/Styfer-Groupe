@@ -408,3 +408,9 @@ CREATE TABLE IF NOT EXISTS parametres (
   maj_le DATE,
   maj_par TEXT
 );
+
+-- Comptes de l'équipe gérés par le Service informatique : compte actif ou désactivé, mot de passe
+-- provisoire à changer à la première connexion, dernière connexion.
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS actif BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS doit_changer BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS derniere_connexion TIMESTAMPTZ;

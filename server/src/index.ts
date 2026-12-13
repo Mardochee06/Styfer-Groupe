@@ -4,7 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ZodError } from 'zod';
-import { cloisonner, requireAuth } from './auth.js';
+import { cloisonner, confidentialite, requireAuth } from './auth.js';
 import { pool, today } from './db.js';
 import absences from './routes/absences.js';
 import auth from './routes/auth.js';
@@ -24,6 +24,7 @@ import stage from './routes/stage.js';
 import espace from './routes/espace.js';
 import clients from './routes/clients.js';
 import prets from './routes/prets.js';
+import comptes from './routes/comptes.js';
 import messages from './routes/messages.js';
 import branches from './routes/branches.js';
 import logistique from './routes/logistique.js';
@@ -35,6 +36,13 @@ const app = express();
 const origins = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean);
 const allowed = origins.map((o) => new RegExp('^' + o.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]+') + '$'));
 app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowed.some((r) => r.test(origin))) }));
+app.set('trust proxy', 1); // derrière le proxy de Render : vraie adresse IP pour la limite des connexions
+// En-têtes de sécurité de base
+app.use((_req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' });
+  if (process.env.NODE_ENV === 'production') res.set('Strict-Transport-Security', 'max-age=15552000');
+  next();
+});
 app.use(express.json({ limit: '300kb' }));
 
 app.get('/api/health', async (_req, res) => {
@@ -46,6 +54,7 @@ app.use('/api/vitrine', vitrine); // contenu public de la vitrine
 app.use('/api/espace', espace); // espace client : jeton client distinct
 app.use('/api', requireAuth);
 app.use('/api', cloisonner);
+app.use('/api', confidentialite);
 app.use('/api/dashboard', dashboard);
 app.use('/api/personnes', personnes);
 app.use('/api/presences', presences);
@@ -66,6 +75,7 @@ app.use('/api/branches', branches);
 app.use('/api/logistique', logistique);
 app.use('/api/publications', publications);
 app.use('/api/site', site);
+app.use('/api/comptes', comptes);
 app.use('/api', misc);
 
 // Déploiement en un seul service : si le front a été compilé (client/dist), l'API le sert aussi.

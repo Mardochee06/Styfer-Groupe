@@ -75,6 +75,7 @@ r.post('/', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
   const parsed = PersonneSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Champs invalides', details: parsed.error.issues });
   const d = parsed.data;
+  if (req.user.role !== 'DRH') d.salaire = null; // le salaire est saisi par la Direction RH
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -113,7 +114,8 @@ r.post('/', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
 r.patch('/:id', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
   const parsed = PersonneSchema.partial().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Champs invalides', details: parsed.error.issues });
-  const entries = Object.entries(parsed.data).filter(([, v]) => v !== undefined);
+  // Le Secrétariat ne voit pas les salaires : il ne peut donc pas les modifier
+  const entries = Object.entries(parsed.data).filter(([k, v]) => v !== undefined && !(k === 'salaire' && req.user.role !== 'DRH'));
   if (!entries.length) return res.json(await one('SELECT * FROM personnes WHERE id = $1', [req.params.id]));
   const sets = entries.map(([k], i) => `${k} = $${i + 2}`).join(', ');
   const p = await one(`UPDATE personnes SET ${sets} WHERE id = $1 RETURNING *`, [req.params.id, ...entries.map(([, v]) => (v === '' ? null : v))]);

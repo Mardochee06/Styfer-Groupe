@@ -22,6 +22,8 @@ import Messages from './pages/Messages';
 import Branches from './pages/Branches';
 import Logistique from './pages/Logistique';
 import SiteContenu from './pages/SiteContenu';
+import Comptes from './pages/Comptes';
+import MotDePasseProvisoire from './pages/MotDePasseProvisoire';
 import Carrieres from './pages/Carrieres';
 import PlanRecrutement from './pages/PlanRecrutement';
 import Site from './client/Site';
@@ -41,13 +43,16 @@ export default function App() {
         <Route path="*" element={<Login />} />
       </Routes>
     );
-  // Service informatique : uniquement les publications et le contenu du site
+  // Mot de passe provisoire : à remplacer avant tout accès
+  if (user.doitChanger) return <MotDePasseProvisoire />;
+  // Service informatique : uniquement les publications, le contenu du site et les comptes
   if (user.role === 'INFORMATIQUE')
     return (
       <Routes>
         <Route element={<Layout />}>
           <Route path="publications" element={<Publications />} />
           <Route path="site" element={<SiteContenu />} />
+          <Route path="comptes" element={<Comptes />} />
           <Route path="profil" element={<Profil />} />
           <Route path="*" element={<Navigate to="/publications" replace />} />
         </Route>

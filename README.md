@@ -17,7 +17,7 @@ Démo fonctionnelle d'une application de gestion du personnel pour **STYFER GROU
 | **Échéances** | Onglet échéances | Fins de stage, CDD, périodes d'essai, évaluations · en retard / J-7 / J-30 |
 | **Documents RH** | `Bibliothèque des documents RH.docx` | Contrat, convention de stage, décision d'affectation, attestations remplis en un clic, référence unique, export **PDF** (impression) et **Word (.docx)** |
 
-### Comptes de démonstration (mot de passe `styfer2027`)
+### Comptes de démonstration (mot de passe `styfer2027`, démo uniquement)
 
 | Compte | Rôle |
 |---|---|
@@ -93,6 +93,22 @@ Le numéro de l'agence affiché sur la vitrine se règle avec `VITE_STYFER_WHATS
 
 ### Option : interface sur Vercel
 Si vous préférez servir l'interface depuis Vercel : **Add New → Project**, dépôt `Styfer-Groupe`, Root Directory `client`, variable `VITE_API_URL` = URL Render. Les domaines `*.vercel.app` sont déjà autorisés par l'API (`CORS_ORIGIN`).
+
+## Mise en service réelle (base vide, à côté de la démo)
+
+La démo actuelle (`DEMO_TODAY`, données fictives, comptes partagés) reste en place pour les présentations. L'application réelle est un **second service** avec sa **propre base** :
+
+1. **Neon** : créer une nouvelle base (nouveau projet ou nouvelle branche *vide*), copier sa chaîne de connexion.
+2. **Render** : *New → Web Service* sur le même dépôt, mêmes commandes que `render.yaml` (build et start), puis les variables :
+   - `DATABASE_URL` = la nouvelle base ;
+   - `JWT_SECRET` = une longue valeur aléatoire (*Generate*) ;
+   - `NODE_ENV` = `production` ;
+   - `ADMIN_EMAIL` = l'adresse du chef du service informatique, et éventuellement `ADMIN_PASSWORD` (sinon un mot de passe provisoire est affiché dans les journaux du déploiement) ;
+   - **ne pas définir `DEMO_TODAY`** : l'application prend la vraie date et n'installe **aucune donnée fictive**.
+3. Au premier déploiement, seul le compte du Service informatique existe. À la première connexion il choisit son mot de passe, puis crée dans **Comptes** un compte par personne (DG RH, DG Finances, Secrétariat) : chacun reçoit un mot de passe provisoire à remplacer à sa première connexion.
+4. Le Service informatique saisit le **Contenu du site** et les **Publications** ; le DG Finances règle les **conditions des prêts** ; la Direction RH saisit le personnel.
+
+Sécurité en place : mots de passe personnels (8 caractères, lettre et chiffre), limite de 8 tentatives de connexion par 15 minutes, comptes désactivables (effet immédiat), salaires invisibles pour le Secrétariat, discipline réservée à la Direction RH, Service informatique sans accès aux données RH ni financières. Pensez à activer les sauvegardes (restauration à une date) dans Neon.
 
 ## Structure
 

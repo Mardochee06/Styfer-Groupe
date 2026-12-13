@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from './api';
 
-export type User = { id: number; email: string; nom: string; role: 'DRH' | 'DAF' | 'SECRETARIAT' | 'INFORMATIQUE'; titre: string; photo?: string | null };
-type Ctx = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void; setPhoto: (photo: string | null) => void };
+export type User = { id: number; email: string; nom: string; role: 'DRH' | 'DAF' | 'SECRETARIAT' | 'INFORMATIQUE'; titre: string; photo?: string | null; doitChanger?: boolean };
+type Ctx = { user: User | null; loading: boolean; login: (email: string, password: string) => Promise<void>; logout: () => void; setPhoto: (photo: string | null) => void; motDePasseChange: () => void };
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
   const setPhoto = (photo: string | null) => setUser((u) => (u ? { ...u, photo } : u));
-  return <AuthCtx.Provider value={{ user, loading, login, logout, setPhoto }}>{children}</AuthCtx.Provider>;
+  const motDePasseChange = () => setUser((u) => (u ? { ...u, doitChanger: false } : u));
+  return <AuthCtx.Provider value={{ user, loading, login, logout, setPhoto, motDePasseChange }}>{children}</AuthCtx.Provider>;
 }
 export const useAuth = () => useContext(AuthCtx);
