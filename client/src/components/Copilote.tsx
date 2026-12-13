@@ -25,6 +25,14 @@ export default function Copilote({ titrePage }: { titrePage: string }) {
 
   useEffect(() => { if (ouvert && !info) api<{ ia: boolean; suggestions: string[] }>('/copilote').then(setInfo).catch(() => setInfo({ ia: false, suggestions: [] })); }, [ouvert, info]);
   useEffect(() => { fin.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, busy]);
+  // Fermeture : touche Échap, et à chaque changement de page
+  useEffect(() => {
+    if (!ouvert) return;
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setOuvert(false); };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [ouvert]);
+  useEffect(() => { setOuvert(false); }, [loc.pathname]);
 
   const envoyer = async (texte: string) => {
     const q = texte.trim();
@@ -50,12 +58,16 @@ export default function Copilote({ titrePage }: { titrePage: string }) {
       </button>
       <AnimatePresence>
         {ouvert && (
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.2 }}
+          <motion.div key="fond" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOuvert(false)}
+            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" aria-hidden />
+        )}
+        {ouvert && (
+          <motion.div key="panneau" role="dialog" aria-label="Copilote STYFER" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.2 }}
             className="glass fixed inset-x-2 bottom-2 top-16 z-50 flex flex-col !bg-ink-900/95 !p-0 shadow-2xl backdrop-blur-2xl sm:inset-x-auto sm:right-6 sm:top-auto sm:h-[620px] sm:w-[400px] lg:bottom-6">
             <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-accent-500 text-on-accent"><Bot className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1"><div className="font-display font-semibold text-white">Copilote STYFER</div><div className="truncate text-[11px] text-slate-400">{info?.ia ? 'Assistant IA · réponses à vérifier' : 'Aide intégrée · guide de l’application'}</div></div>
-              <button onClick={() => setOuvert(false)} title="Fermer" className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button>
+              <button onClick={() => setOuvert(false)} title="Fermer le Copilote" className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5 hover:text-white"><X className="h-4 w-4" />Fermer</button>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
               {msgs.length === 0 && (
