@@ -2,6 +2,7 @@
  * Publications de la vitrine client : biens immobiliers, véhicules et affiches publicitaires.
  * Ajout, modification, photos et vidéo, mise en ligne ou retrait, ordre d'affichage, période de diffusion des affiches.
  */
+import { lienVitrine } from '../lib/mode';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Car, ExternalLink, Eye, EyeOff, ImagePlus, KeyRound, Megaphone, Pencil, Plus, Star, Trash2, Video, X } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -86,7 +87,7 @@ export default function Publications() {
     <div>
       <PageHeader title="Publications" subtitle="Ce que voient les clients sur la vitrine STYFER">
         <div className="flex gap-2">
-          <a href={onglet.lien} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:text-white"><ExternalLink className="h-4 w-4" />Voir la vitrine</a>
+          <a href={lienVitrine(onglet.lien)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:text-white"><ExternalLink className="h-4 w-4" />Voir la vitrine</a>
           {ecrit && <Button onClick={() => setEdit('nouveau')}><Plus className="h-4 w-4" />Ajouter</Button>}
         </div>
       </PageHeader>

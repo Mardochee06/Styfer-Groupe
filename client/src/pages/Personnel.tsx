@@ -61,7 +61,7 @@ export default function Personnel() {
               <motion.div key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.025, 0.5) }}>
                 <Link to={`/personnel/${p.id}`} className="glass glass-hover group flex h-full flex-col p-4">
                   <div className="flex items-start gap-3">
-                    <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={44} />
+                    <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={44} photo={p.photo_mini} />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold leading-tight text-white group-hover:text-accent-300">{p.prenom} {p.nom}</div>
                       <div className="mt-0.5 line-clamp-2 text-xs text-slate-400">{p.fonction}</div>
@@ -98,7 +98,7 @@ export default function Personnel() {
               {list.map((p) => (
                 <tr key={p.id} onClick={() => nav(`/personnel/${p.id}`)} className="cursor-pointer border-b border-white/5 transition hover:bg-white/5">
                   <td className="px-4 py-2.5 font-mono text-xs text-slate-400">{p.ref}</td>
-                  <td className="px-4 py-2.5"><div className="flex items-center gap-2"><Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={28} /><span className="font-medium text-white">{p.nom} {p.prenom}</span></div></td>
+                  <td className="px-4 py-2.5"><div className="flex items-center gap-2"><Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} photo={p.photo_mini} size={28} /><span className="font-medium text-white">{p.nom} {p.prenom}</span></div></td>
                   <td className="px-4 py-2.5 text-slate-300">{p.fonction}</td>
                   <td className="px-4 py-2.5"><BrancheBadge value={p.branche} /></td>
                   <td className="px-4 py-2.5 text-slate-300">{p.statut}</td>

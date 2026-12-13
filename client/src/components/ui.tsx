@@ -66,8 +66,9 @@ export function BrancheBadge({ value }: { value: string }) {
   return <Badge color={b.color}><span className="h-1.5 w-1.5 rounded-full" style={{ background: b.color }} />{b.short}</Badge>;
 }
 
-export function Avatar({ prenom, nom, brancheKey, size = 40 }: { prenom: string; nom: string; brancheKey: string; size?: number }) {
+export function Avatar({ prenom, nom, brancheKey, size = 40, photo }: { prenom: string; nom: string; brancheKey: string; size?: number; photo?: string | null }) {
   const c = branche(brancheKey).color;
+  if (photo) return <img src={photo} alt={`${prenom} ${nom}`} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size, boxShadow: `0 0 0 1.5px ${c}88` }} />;
   return (
     <div className="relative grid shrink-0 place-items-center rounded-full font-display font-semibold text-white"
       style={{

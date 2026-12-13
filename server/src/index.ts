@@ -25,6 +25,7 @@ import espace from './routes/espace.js';
 import clients from './routes/clients.js';
 import prets from './routes/prets.js';
 import comptes from './routes/comptes.js';
+import moi from './routes/moi.js';
 import messages from './routes/messages.js';
 import branches from './routes/branches.js';
 import logistique from './routes/logistique.js';
@@ -47,36 +48,47 @@ app.use(express.json({ limit: '300kb' }));
 
 app.get('/api/health', async (_req, res) => {
   await pool.query('SELECT 1');
-  res.json({ ok: true, today: today() });
+  res.json({ ok: true, today: today(), mode: process.env.APP_MODE || 'complet' });
 });
-app.use('/api/auth', auth);
-app.use('/api/vitrine', vitrine); // contenu public de la vitrine
-app.use('/api/espace', espace); // espace client : jeton client distinct
-app.use('/api', requireAuth);
-app.use('/api', cloisonner);
-app.use('/api', confidentialite);
-app.use('/api/dashboard', dashboard);
-app.use('/api/personnes', personnes);
-app.use('/api/presences', presences);
-app.use('/api/absences', absences);
-app.use('/api/stage', stage);
-app.use('/api/recrutement', recrutement);
-app.use('/api/bilan', bilan);
-app.use('/api/formations', formations);
-app.use('/api/entretiens', entretiens);
-app.use('/api/discipline', discipline);
-app.use('/api/demandes', demandes);
-app.use('/api/carrieres', carrieres);
-app.use('/api/integrations', integrations);
-app.use('/api/clients', clients);
-app.use('/api/prets', prets);
-app.use('/api/messages', messages);
-app.use('/api/branches', branches);
-app.use('/api/logistique', logistique);
-app.use('/api/publications', publications);
-app.use('/api/site', site);
-app.use('/api/comptes', comptes);
-app.use('/api', misc);
+/**
+ * Séparation des applications (APP_MODE) :
+ *  - 'gestion' : application interne de l'équipe (aucune route du site client) ;
+ *  - 'client'  : site public STYFER (vitrine et espace client uniquement, aucune route de l'équipe) ;
+ *  - non défini : les deux ensemble (démonstration).
+ * Les deux services partagent la même base : une demande faite sur le site arrive dans l'application de gestion.
+ */
+const MODE = process.env.APP_MODE === 'gestion' || process.env.APP_MODE === 'client' ? process.env.APP_MODE : 'complet';
+app.use('/api/vitrine', vitrine); // contenu public de la vitrine (et médias des publications)
+if (MODE !== 'gestion') app.use('/api/espace', espace); // espace client : jeton client distinct
+if (MODE !== 'client') {
+  app.use('/api/auth', auth);
+  app.use('/api', requireAuth);
+  app.use('/api', cloisonner);
+  app.use('/api', confidentialite);
+  app.use('/api/dashboard', dashboard);
+  app.use('/api/personnes', personnes);
+  app.use('/api/presences', presences);
+  app.use('/api/absences', absences);
+  app.use('/api/stage', stage);
+  app.use('/api/recrutement', recrutement);
+  app.use('/api/bilan', bilan);
+  app.use('/api/formations', formations);
+  app.use('/api/entretiens', entretiens);
+  app.use('/api/discipline', discipline);
+  app.use('/api/demandes', demandes);
+  app.use('/api/carrieres', carrieres);
+  app.use('/api/integrations', integrations);
+  app.use('/api/clients', clients);
+  app.use('/api/prets', prets);
+  app.use('/api/messages', messages);
+  app.use('/api/branches', branches);
+  app.use('/api/logistique', logistique);
+  app.use('/api/publications', publications);
+  app.use('/api/site', site);
+  app.use('/api/comptes', comptes);
+  app.use('/api/moi', moi);
+  app.use('/api', misc);
+}
 
 // Déploiement en un seul service : si le front a été compilé (client/dist), l'API le sert aussi.
 const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
@@ -100,7 +112,9 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 const port = Number(process.env.PORT) || 4000;
 // Rappels WhatsApp (rendez-vous, échéances) : au démarrage puis toutes les heures
 const planification = () => planifier().catch((e) => console.error('Planification des messages :', e.message));
-setTimeout(planification, 5000);
-setInterval(planification, 60 * 60 * 1000);
+if (MODE !== 'client') { // une seule planification : celle de l'application de gestion
+  setTimeout(planification, 5000);
+  setInterval(planification, 60 * 60 * 1000);
+}
 
 app.listen(port, () => console.log(`API STYFER RH prête sur http://localhost:${port} (date du jour : ${today()})`));

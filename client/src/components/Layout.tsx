@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { CalendarDays, KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -24,6 +24,21 @@ const TABS_INFO = [
   { to: '/comptes', label: 'Comptes', icon: KeyRound, badge: undefined },
 ];
 const NAV_INFO = ['/publications', '/site', '/comptes'];
+// Personnel STYFER : son espace uniquement
+const TABS_EMP = [
+  { to: '/', label: 'Accueil', icon: LayoutDashboard, badge: undefined },
+  { to: '/presences', label: 'Présences', icon: ClipboardCheck, badge: undefined },
+  { to: '/conges', label: 'Congés', icon: CalendarDays, badge: undefined },
+  { to: '/demandes', label: 'Demandes', icon: Inbox, badge: undefined },
+];
+const NAV_EMP = [
+  { to: '/', label: 'Mon espace', icon: LayoutDashboard },
+  { to: '/presences', label: 'Mes présences', icon: ClipboardCheck },
+  { to: '/conges', label: 'Congés et absences', icon: CalendarDays },
+  { to: '/demandes', label: 'Mes demandes', icon: Inbox },
+  { to: '/parcours', label: 'Mon parcours', icon: TrendingUp },
+  { to: '/fiche', label: 'Ma fiche', icon: Users },
+];
 
 const NAV = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -59,8 +74,9 @@ export default function Layout() {
 
   useEffect(() => setOpen(false), [loc.pathname]);
   const info = user?.role === 'INFORMATIQUE';
+  const emp = user?.role === 'EMPLOYE';
   useEffect(() => {
-    if (info) return;
+    if (info || emp) return;
     api('/dashboard').then((d) => setMeta({ today: d.today, absences: d.kpis.absencesEnAttente, echeances: d.kpis.echeances30 })).catch(() => {});
   }, [loc.pathname]);
 
@@ -78,7 +94,7 @@ export default function Layout() {
           </div>
         </div>
         <nav className={clsx('min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3', rail && 'lg:px-2 xl:px-3')}>
-          {NAV.filter((n) => info ? NAV_INFO.includes(n.to) : !('roles' in n) || (n.roles as string[]).includes(user?.role ?? '')).map((n) => {
+          {(emp ? NAV_EMP : NAV.filter((n) => info ? NAV_INFO.includes(n.to) : !('roles' in n) || (n.roles as string[]).includes(user?.role ?? ''))).map((n: { to: string; label: string; icon: typeof Users; badge?: string }) => {
             const count = n.badge === 'absences' ? meta?.absences : n.badge === 'echeances' ? meta?.echeances : 0;
             return (
               <NavLink key={n.to} to={n.to} end={n.to === '/'} title={rail ? n.label : undefined}
@@ -145,7 +161,7 @@ export default function Layout() {
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/5 bg-ink-900/60 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl md:px-8">
           <img src={isLight() ? '/icon-styfer-light.png' : '/icon-styfer.png'} alt="STYFER" className="h-8 lg:hidden" />
           <div className="min-w-0 leading-tight lg:hidden">
-            <div className="truncate font-display text-sm font-bold text-white">{TITRES[loc.pathname.split('/')[1] ?? ''] ?? 'STYFER RH'}</div>
+            <div className="truncate font-display text-sm font-bold text-white">{(emp && ({ '': 'Mon espace', demandes: 'Mes demandes' } as Record<string, string>)[loc.pathname.split('/')[1] ?? '']) || TITRES[loc.pathname.split('/')[1] ?? ''] || 'STYFER RH'}</div>
             {meta && <div className="truncate text-[11px] capitalize text-slate-400">{fmtLong(meta.today)}</div>}
           </div>
           <div className="flex-1" />
@@ -159,7 +175,7 @@ export default function Layout() {
           {/* Actions : simples boutons icônes, sans cadre */}
           <div className="flex items-center gap-0.5">
             <ThemeToggle compact />
-            {!info && <button onClick={() => nav('/echeances')} title="Échéances et demandes à traiter"
+            {!info && !emp && <button onClick={() => nav('/echeances')} title="Échéances et demandes à traiter"
               className="relative grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white">
               <Bell className="h-5 w-5" />
               {!!meta && meta.absences + meta.echeances > 0 && (
@@ -186,8 +202,8 @@ export default function Layout() {
 
       {/* Barre d'onglets mobile : pilule flottante en verre dépoli */}
       <nav className="tabbar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full border border-white/10 bg-ink-900/80 p-1.5 backdrop-blur-xl lg:hidden">
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${(info ? TABS_INFO : TABS).length + 1}, minmax(0, 1fr))` }}>
-          {(info ? TABS_INFO : TABS).map((t) => {
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${(emp ? TABS_EMP : info ? TABS_INFO : TABS).length + 1}, minmax(0, 1fr))` }}>
+          {(emp ? TABS_EMP : info ? TABS_INFO : TABS).map((t) => {
             const count = t.badge === 'absences' ? meta?.absences : 0;
             return (
               <NavLink key={t.to} to={t.to} end={t.to === '/'}
@@ -216,5 +232,5 @@ export default function Layout() {
 
 const TITRES: Record<string, string> = {
   '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
-  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', site: 'Contenu du site', comptes: 'Comptes', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
+  stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', site: 'Contenu du site', comptes: 'Comptes', presences: 'Mes présences', conges: 'Congés et absences', parcours: 'Mon parcours', fiche: 'Ma fiche', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
 };

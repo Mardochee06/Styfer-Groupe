@@ -2,6 +2,7 @@
  * Contenu du site (Service informatique) : coordonnées de l'agence et tarifs affichés sur la vitrine
  * (STYFER Service, formules Online, offres web, publicité). Les biens, véhicules et affiches se gèrent dans « Publications ».
  */
+import { lienVitrine } from '../lib/mode';
 import { ExternalLink, Globe, Megaphone, MessageCircle, Plus, Save, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Card, CardTitle, Loader, PageHeader } from '../components/ui';
@@ -56,7 +57,7 @@ export default function SiteContenu() {
   return (
     <div className="pb-20">
       <PageHeader title="Contenu du site" subtitle={data.maj ? `Dernière mise à jour le ${fmtDate(data.maj.maj_le)} par ${data.maj.maj_par}` : 'Coordonnées et tarifs affichés sur la vitrine STYFER'}>
-        <a href="/client" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:text-white"><ExternalLink className="h-4 w-4" />Voir la vitrine</a>
+        <a href={lienVitrine()} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:text-white"><ExternalLink className="h-4 w-4" />Voir la vitrine</a>
       </PageHeader>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>

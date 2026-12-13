@@ -1,5 +1,10 @@
+import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { ArrowLeft, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, FileText, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
+import { useState } from 'react';
+import { api } from '../lib/api';
+import { photoDepuisFichier } from '../lib/photo';
+import { useToast } from '../lib/toast';
+import { ArrowLeft, Camera, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, FileText, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { MouvementsCard, SortieCard } from '../components/SortieDossier';
@@ -41,7 +46,7 @@ export default function Dossier() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-ink-700/70 to-ink-900/50 p-5 md:p-6">
         {!isLight() && <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full blur-[90px]" style={{ background: `${color}40` }} />}
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
-          <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={88} />
+          <PhotoPersonne p={p} canEdit={canEdit} onDone={reload} />
           <div className="flex-1">
             <div className="font-mono text-xs tracking-wider text-slate-400">{p.ref}</div>
             <h1 className="font-display text-2xl font-bold text-white md:text-3xl">{p.prenom} {p.nom}</h1>
@@ -237,5 +242,32 @@ function FormationsCard({ id }: { id: number }) {
         </div>
       )}
     </Card>
+  );
+}
+
+/** Photo du collaborateur : touchez-la pour en choisir une (téléphone : appareil photo ou galerie). */
+function PhotoPersonne({ p, canEdit, onDone }: { p: any; canEdit: boolean; onDone: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const envoyer = async (f?: File) => {
+    if (!f) return;
+    setBusy(true);
+    try { await api(`/personnes/${p.id}/photo`, { method: 'PUT', body: await photoDepuisFichier(f) }); toast('Photo enregistrée'); onDone(); }
+    catch (e) { toast((e as Error).message, false); } finally { setBusy(false); }
+  };
+  const retirer = async () => {
+    try { await api(`/personnes/${p.id}/photo`, { method: 'PUT', body: { photo: null } }); toast('Photo retirée'); onDone(); } catch (e) { toast((e as Error).message, false); }
+  };
+  const avatar = <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={88} photo={p.photo ?? p.photo_mini} />;
+  if (!canEdit) return avatar;
+  return (
+    <div className="flex shrink-0 flex-col items-start gap-1.5">
+      <label className={clsx('relative cursor-pointer rounded-full', busy && 'animate-pulse')} title="Changer la photo">
+        {avatar}
+        <span className="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-full bg-accent-500 text-on-accent shadow"><Camera className="h-3.5 w-3.5" /></span>
+        <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => envoyer(e.target.files?.[0])} />
+      </label>
+      {p.photo && <button onClick={retirer} className="text-xs text-slate-400 hover:text-white">Retirer la photo</button>}
+    </div>
   );
 }

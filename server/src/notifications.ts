@@ -10,7 +10,7 @@
  */
 import { journal, one, q, today } from './db.js';
 
-const URL_ESPACE = `${(process.env.PUBLIC_URL || 'https://styfer-rh.onrender.com').replace(/\/$/, '')}/client/espace`;
+const URL_ESPACE = `${(process.env.CLIENT_URL || process.env.PUBLIC_URL || 'https://styfer-rh.onrender.com').replace(/\/$/, '')}/client/espace`;
 export const apiConfiguree = () => !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID && process.env.WHATSAPP_TEMPLATE);
 const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ')} FCFA`;
 const jj = (d: string) => d.split('-').reverse().join('/');

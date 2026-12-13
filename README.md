@@ -94,21 +94,24 @@ Le numéro de l'agence affiché sur la vitrine se règle avec `VITE_STYFER_WHATS
 ### Option : interface sur Vercel
 Si vous préférez servir l'interface depuis Vercel : **Add New → Project**, dépôt `Styfer-Groupe`, Root Directory `client`, variable `VITE_API_URL` = URL Render. Les domaines `*.vercel.app` sont déjà autorisés par l'API (`CORS_ORIGIN`).
 
-## Mise en service réelle (base vide, à côté de la démo)
+## Mise en service réelle (deux services séparés, base vide, à côté de la démo)
 
-La démo actuelle (`DEMO_TODAY`, données fictives, comptes partagés) reste en place pour les présentations. L'application réelle est un **second service** avec sa **propre base** :
+La démo actuelle (`DEMO_TODAY`, données fictives, comptes partagés) reste en place pour les présentations. La production comprend **deux services Render** branchés sur **la même base Neon**, sans aucun chevauchement :
 
-1. **Neon** : créer une nouvelle base (nouveau projet ou nouvelle branche *vide*), copier sa chaîne de connexion.
-2. **Render** : *New → Web Service* sur le même dépôt, mêmes commandes que `render.yaml` (build et start), puis les variables :
-   - `DATABASE_URL` = la nouvelle base ;
-   - `JWT_SECRET` = une longue valeur aléatoire (*Generate*) ;
-   - `NODE_ENV` = `production` ;
-   - `ADMIN_EMAIL` = l'adresse du chef du service informatique, et éventuellement `ADMIN_PASSWORD` (sinon un mot de passe provisoire est affiché dans les journaux du déploiement) ;
-   - **ne pas définir `DEMO_TODAY`** : l'application prend la vraie date et n'installe **aucune donnée fictive**.
-3. Au premier déploiement, seul le compte du Service informatique existe. À la première connexion il choisit son mot de passe, puis crée dans **Comptes** un compte par personne (DG RH, DG Finances, Secrétariat) : chacun reçoit un mot de passe provisoire à remplacer à sa première connexion.
-4. Le Service informatique saisit le **Contenu du site** et les **Publications** ; le DG Finances règle les **conditions des prêts** ; la Direction RH saisit le personnel.
+| Service | `APP_MODE` / `VITE_APP_MODE` | Contenu |
+|---|---|---|
+| Application de gestion (équipe) | `gestion` | Toute l'application interne ; aucune page ni route du site client, aucun profil de démo |
+| Site client (public) | `client` | Vitrine, Mon espace, prêts ; aucune connexion ni route de l'équipe |
 
-Sécurité en place : mots de passe personnels (8 caractères, lettre et chiffre), limite de 8 tentatives de connexion par 15 minutes, comptes désactivables (effet immédiat), salaires invisibles pour le Secrétariat, discipline réservée à la Direction RH, Service informatique sans accès aux données RH ni financières. Pensez à activer les sauvegardes (restauration à une date) dans Neon.
+Une demande faite sur le site client arrive dans l'application de gestion (même base).
+
+1. **Neon** : une nouvelle base vide ; copier sa chaîne de connexion.
+2. **Render · gestion** : *New → Web Service* sur ce dépôt, commandes de `render.yaml` (build et start), variables : `DATABASE_URL`, `JWT_SECRET` (*Generate*), `NODE_ENV=production`, `APP_MODE=gestion`, `VITE_APP_MODE=gestion`, `VITE_SITE_CLIENT_URL` (adresse du site client), `CLIENT_URL` (même adresse, pour les liens des messages WhatsApp), `ADMIN_EMAIL` (chef du service informatique), éventuellement `ADMIN_PASSWORD`. **Pas de `DEMO_TODAY`.**
+3. **Render · client** : un second service identique avec `DATABASE_URL` (la même), `JWT_SECRET` (la même valeur que le service gestion), `NODE_ENV=production`, `APP_MODE=client`, `VITE_APP_MODE=client`. **Pas de `DEMO_TODAY`.**
+4. Au premier déploiement du service gestion, seul le compte Service informatique existe (mot de passe provisoire dans les journaux du déploiement si `ADMIN_PASSWORD` n'est pas fourni). À la première connexion, il choisit son mot de passe puis crée dans **Comptes** : les directions, le Secrétariat et un compte **Personnel STYFER** par collaborateur (rattaché à sa fiche du registre). Chacun remplace son mot de passe provisoire à la première connexion.
+5. La Direction RH saisit le personnel (avec photo) ; le Service informatique saisit le contenu du site et les publications ; le DG Finances règle les conditions des prêts.
+
+Sécurité en place : mots de passe personnels (8 caractères, lettre et chiffre), limite de 8 tentatives de connexion par 15 minutes, comptes désactivables (effet immédiat), salaires invisibles pour le Secrétariat, discipline réservée à la Direction RH, Service informatique sans accès aux données RH ni financières, Personnel STYFER limité à sa propre fiche. Activez les sauvegardes (restauration à une date) dans Neon.
 
 ## Structure
 

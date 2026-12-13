@@ -104,7 +104,7 @@ export default function Documents() {
             <div className="max-h-[380px] space-y-1 overflow-y-auto pr-1">
               {eligibles.map((p) => (
                 <button key={p.id} onClick={() => choisir(p.id)} className={clsx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition', pid === p.id ? 'bg-accent-400/15 ring-1 ring-accent-400/40' : 'hover:bg-white/5')}>
-                  <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={32} />
+                  <Avatar prenom={p.prenom} nom={p.nom} brancheKey={p.branche} size={32} photo={p.photo_mini} />
                   <div className="min-w-0 flex-1"><div className="text-sm leading-tight text-white">{p.prenom} {p.nom}</div><div className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{p.fonction}</div></div>
                   {pid === p.id && <CheckCircle2 className="h-4 w-4 text-accent-400" />}
                 </button>

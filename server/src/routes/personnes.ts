@@ -25,7 +25,7 @@ r.get('/', async (req, res) => {
        AND ($3::text IS NULL OR p.statut = $3)
      ORDER BY p.id`,
     [search || null, branche || null, statut || null, today()]);
-  res.json(rows);
+  res.json(rows.map(({ photo: _p, ...x }) => x)); // la liste n'envoie que la vignette (photo_mini)
 });
 
 r.get('/:id', async (req, res) => {
@@ -109,6 +109,18 @@ r.post('/', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+/** Photo de la personne : image JPEG/PNG/WebP réduite par le navigateur (data URL), ou null pour la retirer. */
+export const photoSchema = z.string().max(200_000, 'Photo trop lourde').regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Image invalide').nullable();
+export const miniSchema = z.string().max(20_000, 'Vignette trop lourde').regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Image invalide');
+r.put('/:id/photo', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
+  const photo = photoSchema.parse(req.body?.photo);
+  const mini = photo ? miniSchema.parse(req.body?.mini) : null;
+  const p = await one('UPDATE personnes SET photo = $2, photo_mini = $3 WHERE id = $1 RETURNING prenom, nom', [req.params.id, photo, mini]);
+  if (!p) return res.status(404).json({ error: 'Personne introuvable' });
+  await journal('Dossiers', `Photo ${photo ? 'ajoutée' : 'retirée'} : ${p.prenom} ${p.nom}`, req.user.nom);
+  res.json({ photo });
 });
 
 r.patch('/:id', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {

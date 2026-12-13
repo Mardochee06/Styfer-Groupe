@@ -1,3 +1,4 @@
+import { MODE } from '../lib/mode';
 import { motion } from 'motion/react';
 import { ArrowRight, Briefcase, Lock, Mail, ShieldCheck, Sparkles, Wallet, Globe } from 'lucide-react';
 import { useState } from 'react';
@@ -9,6 +10,9 @@ const BRANCHES_PHOTO: [string, string, string][] = [
   ['Immobilier', '/branches/immobilier.jpg', 'IMMOBILIER'], ['Auto', '/branches/auto.jpg', 'AUTO'],
   ['Énergie', '/branches/energie.jpg', 'ENERGIE'], ['Service', '/branches/service.jpg', 'SERVICE'],
 ];
+
+/** Démonstration : profils de démo affichés (jamais dans l'application de gestion en production). */
+const DEMO = MODE === 'complet';
 
 const COMPTES = [
   { email: 'rh@styfer.cg', label: 'DG RH & Communication', desc: 'Pilote le personnel, valide les absences', icon: Briefcase, get color() { return C.accent; } },
@@ -84,9 +88,9 @@ export default function Login() {
           </div>
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400"><Sparkles className="h-4 w-4 text-accent-400" /> Espace direction</div>
           <h2 className="font-display text-3xl font-bold text-white">Connexion</h2>
-          <p className="mt-1 text-sm text-slate-400">Choisissez un profil de démonstration ou saisissez vos identifiants.</p>
+          <p className="mt-1 text-sm text-slate-400">{DEMO ? 'Choisissez un profil de démonstration ou saisissez vos identifiants.' : 'Saisissez vos identifiants STYFER.'}</p>
 
-          <div className="mt-6 space-y-2">
+          {DEMO && <><div className="mt-6 space-y-2">
             {COMPTES.map((c) => (
               <button key={c.email} type="button" onClick={() => { setEmail(c.email); submit(undefined, c.email); }}
                 className={`group flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:bg-white/5 ${email === c.email ? 'border-accent-400/50 bg-accent-400/10' : 'border-white/10'}`}>
@@ -100,15 +104,16 @@ export default function Login() {
             ))}
           </div>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-slate-500"><span className="h-px flex-1 bg-white/10" />ou<span className="h-px flex-1 bg-white/10" /></div>
+          <div className="my-6 flex items-center gap-3 text-xs text-slate-500"><span className="h-px flex-1 bg-white/10" />ou<span className="h-px flex-1 bg-white/10" /></div></>}
+          {!DEMO && <div className="mt-6" />}
           <form onSubmit={submit} className="space-y-3">
             <div className="relative"><Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" /></div>
             <div className="relative"><Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" /><input className="input pl-9" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" /></div>
             {error && <p className="text-sm text-red-400">{error}</p>}
             <Button className="w-full py-2.5" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
           </form>
-          <p className="mt-4 text-center text-xs text-slate-500">Mot de passe de démo : <code className="font-mono text-white">styfer2027</code></p>
-          <a href="/client" className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white">Découvrir l'espace client <ArrowRight className="h-4 w-4" /></a>
+          {DEMO && <p className="mt-4 text-center text-xs text-slate-500">Mot de passe de démo : <code className="font-mono text-white">styfer2027</code></p>}
+          {MODE === 'complet' && <a href="/client" className="mt-5 flex items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white">Découvrir l'espace client <ArrowRight className="h-4 w-4" /></a>}
         </motion.div>
       </div>
     </div>

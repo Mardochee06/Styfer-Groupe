@@ -13,12 +13,14 @@ import { C } from '../lib/theme';
 import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
 
-type Compte = { id: number; email: string; nom: string; role: keyof typeof ROLES; titre: string; actif: boolean; doit_changer: boolean; derniere_connexion: string | null };
+type Compte = { id: number; email: string; nom: string; role: keyof typeof ROLES; titre: string; actif: boolean; doit_changer: boolean; derniere_connexion: string | null; personne_ref: string | null };
+type Fiche = { id: number; ref: string; prenom: string; nom: string; branche: string; fonction: string; email: string | null };
 const DESC: Record<string, string> = {
   DRH: 'Tout le personnel, décisions RH, discipline',
   DAF: 'Avis budgétaires, dépenses, prêts, flotte',
   SECRETARIAT: 'Pointage, dossiers, courriers (sans les salaires)',
   INFORMATIQUE: 'Publications, contenu du site, comptes',
+  EMPLOYE: 'Son propre espace : fiche, présences, congés, demandes',
 };
 const quand = (d: string | null) => (d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'jamais');
 
@@ -52,7 +54,7 @@ export default function Comptes() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold text-white">{c.nom}{c.id === user?.id && <span className="text-xs font-normal text-slate-400"> · vous</span>}</div>
                   <div className="truncate text-sm text-slate-400">{c.email}</div>
-                  <div className="truncate text-xs text-slate-500">{c.titre}</div>
+                  <div className="truncate text-xs text-slate-500">{c.titre}{c.personne_ref && <span className="font-mono"> · {c.personne_ref}</span>}</div>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <Badge color={C.accent}>{ROLES[c.role]}</Badge>
@@ -81,7 +83,9 @@ export default function Comptes() {
 
 function CompteModal({ c, soi, onClose, onDone }: { c: Compte | null; soi: boolean; onClose: () => void; onDone: (r?: { nom: string; email: string; provisoire: string }) => void }) {
   const toast = useToast();
-  const [f, setF] = useState({ email: c?.email ?? '', nom: c?.nom ?? '', role: c?.role ?? 'SECRETARIAT', titre: c?.titre ?? '' });
+  const [f, setF] = useState<{ email: string; nom: string; role: keyof typeof ROLES; titre: string; personne_id: number | null }>({ email: c?.email ?? '', nom: c?.nom ?? '', role: c?.role ?? 'EMPLOYE', titre: c?.titre ?? '', personne_id: null });
+  const { data: fiches } = useApi<Fiche[]>(c ? null : '/comptes/personnes');
+  const choisir = (id: number) => { const x = fiches?.find((p) => p.id === id); if (x) setF({ ...f, personne_id: x.id, nom: `${x.prenom} ${x.nom}`, titre: x.fonction, email: f.email || (x.email ?? '') }); };
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
@@ -93,6 +97,15 @@ function CompteModal({ c, soi, onClose, onDone }: { c: Compte | null; soi: boole
   return (
     <Modal open onClose={onClose} title={c ? `Modifier · ${c.nom}` : 'Nouveau compte'}>
       <div className="space-y-3">
+        {!c && f.role === 'EMPLOYE' && (
+          <div><label className="label">Fiche du collaborateur</label>
+            <select className="input" value={f.personne_id ?? ''} onChange={(e) => choisir(Number(e.target.value))}>
+              <option value="">Choisir dans le registre…</option>
+              {fiches?.map((p) => <option key={p.id} value={p.id}>{p.prenom} {p.nom} · {p.fonction}</option>)}
+            </select>
+            {fiches && fiches.length === 0 && <p className="mt-1 text-xs text-slate-500">Tout le personnel en activité a déjà un compte.</p>}
+          </div>
+        )}
         <div><label className="label">Nom affiché</label><input className="input" value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder="Prénom NOM" /></div>
         <div><label className="label">Adresse e-mail (identifiant)</label><input className="input" type="email" disabled={!!c} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="prenom.nom@styfer.cg" /></div>
         <div><label className="label">Fonction</label><input className="input" value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} placeholder="Ex. Secrétaire de direction" /></div>

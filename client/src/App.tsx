@@ -24,9 +24,11 @@ import Logistique from './pages/Logistique';
 import SiteContenu from './pages/SiteContenu';
 import Comptes from './pages/Comptes';
 import MotDePasseProvisoire from './pages/MotDePasseProvisoire';
+import EspacePersonnel from './pages/EspacePersonnel';
 import Carrieres from './pages/Carrieres';
 import PlanRecrutement from './pages/PlanRecrutement';
 import Site from './client/Site';
+import { MODE } from './lib/mode';
 import Profil from './pages/Profil';
 import Recrutement from './pages/Recrutement';
 import Stage from './pages/Stage';
@@ -34,8 +36,10 @@ import Stage from './pages/Stage';
 export default function App() {
   const { user, loading } = useAuth();
   const loc = useLocation();
-  // Espace client : public, accessible sans connexion
-  if (loc.pathname === '/client' || loc.pathname.startsWith('/client/')) return <Routes><Route path="/client/*" element={<Site />} /></Routes>;
+  // Site client : public. Service « client » : uniquement le site ; service « gestion » : jamais le site.
+  const surSite = loc.pathname === '/client' || loc.pathname.startsWith('/client/');
+  if (MODE === 'client') return surSite ? <Routes><Route path="/client/*" element={<Site />} /></Routes> : <Navigate to="/client" replace />;
+  if (surSite && MODE === 'complet') return <Routes><Route path="/client/*" element={<Site />} /></Routes>;
   if (loading) return <Loader />;
   if (!user)
     return (
@@ -45,6 +49,22 @@ export default function App() {
     );
   // Mot de passe provisoire : à remplacer avant tout accès
   if (user.doitChanger) return <MotDePasseProvisoire />;
+  // Personnel STYFER : uniquement son propre espace
+  if (user.role === 'EMPLOYE')
+    return (
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<EspacePersonnel vue="accueil" />} />
+          <Route path="presences" element={<EspacePersonnel vue="presences" />} />
+          <Route path="conges" element={<EspacePersonnel vue="conges" />} />
+          <Route path="demandes" element={<EspacePersonnel vue="demandes" />} />
+          <Route path="parcours" element={<EspacePersonnel vue="parcours" />} />
+          <Route path="fiche" element={<EspacePersonnel vue="fiche" />} />
+          <Route path="profil" element={<Profil />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    );
   // Service informatique : uniquement les publications, le contenu du site et les comptes
   if (user.role === 'INFORMATIQUE')
     return (

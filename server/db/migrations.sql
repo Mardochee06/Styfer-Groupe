@@ -414,3 +414,12 @@ CREATE TABLE IF NOT EXISTS parametres (
 ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS actif BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS doit_changer BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS derniere_connexion TIMESTAMPTZ;
+
+-- Photo du personnel (image réduite par le navigateur, en data URL) et rôle « Personnel STYFER » :
+-- un compte de collaborateur est rattaché à sa fiche du registre et ne voit que ses propres informations.
+ALTER TABLE personnes ADD COLUMN IF NOT EXISTS photo TEXT;
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS personne_id INT REFERENCES personnes(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS utilisateurs_personne ON utilisateurs(personne_id) WHERE personne_id IS NOT NULL;
+ALTER TABLE utilisateurs DROP CONSTRAINT IF EXISTS utilisateurs_role_check;
+ALTER TABLE utilisateurs ADD CONSTRAINT utilisateurs_role_check CHECK (role IN ('DRH','DAF','SECRETARIAT','INFORMATIQUE','EMPLOYE'));
+ALTER TABLE personnes ADD COLUMN IF NOT EXISTS photo_mini TEXT;  -- vignette ~96 px pour les listes

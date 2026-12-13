@@ -168,7 +168,7 @@ export default function Stage() {
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {manquants.map((s: any) => (
                   <button key={s.id} onClick={() => setSuiviFor(s)} className="flex items-center gap-3 rounded-xl border border-amber-400/25 bg-amber-400/5 p-2.5 text-left transition hover:border-amber-400/50">
-                    <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={32} />
+                    <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={32} photo={s.photo_mini} />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm leading-tight text-white">{s.prenom} {s.nom}</div>
                       <div className="mt-0.5 text-[11px] text-slate-500">Tuteur : {s.tuteur_prenom} {s.tuteur_nom}</div>
@@ -201,7 +201,7 @@ export default function Stage() {
             <div className="flex items-center gap-3">
               {rang(s, i)}
               <Link to={`/personnel/${s.id}`} className="flex min-w-0 flex-1 items-center gap-2">
-                <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={36} />
+                <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={36} photo={s.photo_mini} />
                 <div className="min-w-0"><div className="text-sm font-medium leading-tight text-white">{s.prenom} {s.nom}</div><div className="mt-0.5 line-clamp-2 text-xs text-slate-500">{s.formation}</div></div>
               </Link>
               <div className="text-right">
@@ -243,7 +243,7 @@ export default function Stage() {
                   <td className="px-3 py-3">{rang(s, i)}</td>
                   <td className="px-3 py-3">
                     <Link to={`/personnel/${s.id}`} className="flex items-center gap-2 hover:text-accent-300">
-                      <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={34} />
+                      <Avatar prenom={s.prenom} nom={s.nom} brancheKey={s.branche} size={34} photo={s.photo_mini} />
                       <div className="min-w-[150px]"><div className="whitespace-nowrap font-medium text-white">{s.prenom} {s.nom}</div><div className="line-clamp-1 text-xs text-slate-500">{s.formation}</div></div>
                     </Link>
                   </td>

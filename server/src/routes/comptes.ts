@@ -12,7 +12,7 @@ import { journal, one, q } from '../db.js';
 
 const r = Router();
 r.use(requireRole('INFORMATIQUE'));
-const ROLES = ['DRH', 'DAF', 'SECRETARIAT', 'INFORMATIQUE'] as const;
+const ROLES = ['DRH', 'DAF', 'SECRETARIAT', 'INFORMATIQUE', 'EMPLOYE'] as const;
 
 /** Mot de passe provisoire lisible (sans caractères ambigus), communiqué en main propre. */
 function provisoire() {
@@ -22,17 +22,26 @@ function provisoire() {
 }
 
 r.get('/', async (_req, res) => {
-  res.json(await q(`SELECT id, email, nom, role, titre, actif, doit_changer, derniere_connexion FROM utilisateurs ORDER BY actif DESC, role, nom`));
+  res.json(await q(`SELECT u.id, u.email, u.nom, u.role, u.titre, u.actif, u.doit_changer, u.derniere_connexion, u.personne_id, p.ref personne_ref
+    FROM utilisateurs u LEFT JOIN personnes p ON p.id = u.personne_id ORDER BY u.actif DESC, (u.role = 'EMPLOYE'), u.role, u.nom`));
+});
+
+/** Fiches du personnel en activité sans compte (identité minimale, pour rattacher un compte « Personnel STYFER »). */
+r.get('/personnes', async (_req, res) => {
+  res.json(await q(`SELECT p.id, p.ref, p.prenom, p.nom, p.branche, p.fonction, p.email FROM personnes p
+    WHERE p.situation <> 'Sorti' AND NOT EXISTS (SELECT 1 FROM utilisateurs u WHERE u.personne_id = p.id) ORDER BY p.nom, p.prenom`));
 });
 
 r.post('/', async (req, res) => {
   const d = z.object({
     email: z.string().trim().toLowerCase().email('Adresse e-mail invalide'), nom: z.string().trim().min(2, 'Indiquez le nom').max(80),
-    role: z.enum(ROLES), titre: z.string().trim().min(2, 'Indiquez la fonction').max(120),
+    role: z.enum(ROLES), titre: z.string().trim().min(2, 'Indiquez la fonction').max(120), personne_id: z.number().int().nullable().optional(),
   }).parse(req.body);
   if (await one('SELECT 1 FROM utilisateurs WHERE email = $1', [d.email])) return res.status(409).json({ error: 'Un compte existe déjà avec cette adresse' });
+  if (d.role === 'EMPLOYE' && !d.personne_id) return res.status(400).json({ error: 'Choisissez la fiche du collaborateur à rattacher' });
+  if (d.personne_id && await one('SELECT 1 FROM utilisateurs WHERE personne_id = $1', [d.personne_id])) return res.status(409).json({ error: 'Ce collaborateur a déjà un compte' });
   const mdp = provisoire();
-  await q('INSERT INTO utilisateurs (email, mot_de_passe, nom, role, titre, doit_changer) VALUES ($1,$2,$3,$4,$5,true)', [d.email, await bcrypt.hash(mdp, 10), d.nom, d.role, d.titre]);
+  await q('INSERT INTO utilisateurs (email, mot_de_passe, nom, role, titre, doit_changer, personne_id) VALUES ($1,$2,$3,$4,$5,true,$6)', [d.email, await bcrypt.hash(mdp, 10), d.nom, d.role, d.titre, d.personne_id ?? null]);
   await journal('Sécurité', `Compte créé : ${d.nom} (${d.email})`, req.user.nom);
   res.status(201).json({ provisoire: mdp });
 });
@@ -63,6 +72,7 @@ r.post('/:id/:action', async (req, res) => {
     case 'modifier': {
       const d = z.object({ nom: z.string().trim().min(2).max(80), role: z.enum(ROLES), titre: z.string().trim().min(2).max(120) }).parse(req.body);
       if (u.id === req.user.id && d.role !== 'INFORMATIQUE') return res.status(409).json({ error: 'Vous ne pouvez pas changer votre propre rôle' });
+      if (d.role === 'EMPLOYE' && !(await one('SELECT personne_id FROM utilisateurs WHERE id = $1', [u.id]))?.personne_id) return res.status(409).json({ error: 'Un compte Personnel doit être rattaché à une fiche : créez-le depuis « Nouveau compte »' });
       await q('UPDATE utilisateurs SET nom = $2, role = $3, titre = $4 WHERE id = $1', [u.id, d.nom, d.role, d.titre]);
       await journal('Sécurité', `Compte modifié : ${d.nom} (${d.role})`, qui);
       return res.json({ ok: true });

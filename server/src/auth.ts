@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { one } from './db.js';
 
-export type Role = 'DRH' | 'DAF' | 'SECRETARIAT' | 'INFORMATIQUE';
+export type Role = 'DRH' | 'DAF' | 'SECRETARIAT' | 'INFORMATIQUE' | 'EMPLOYE';
 export type User = { id: number; email: string; nom: string; role: Role; titre: string };
 
 // En production (sans date de démonstration), une clé secrète propre est obligatoire
@@ -39,7 +39,10 @@ export async function cloisonner(req: Request, res: Response, next: NextFunction
   if (!u?.actif) return res.status(401).json({ error: 'Compte désactivé ou supprimé' });
   req.user.role = u.role; req.user.nom = u.nom; // un changement de rôle s'applique tout de suite
   if (u.doit_changer) return res.status(403).json({ error: 'Changez d’abord votre mot de passe provisoire', doitChanger: true });
-  if (req.user.role !== 'INFORMATIQUE' || INFORMATIQUE_AUTORISE.some((p) => req.path === p || req.path.startsWith(p + '/'))) return next();
+  const permis = (l: string[]) => l.some((p) => req.path === p || req.path.startsWith(p + '/'));
+  // Personnel STYFER : uniquement son propre espace
+  if (req.user.role === 'EMPLOYE') return permis(['/moi']) ? next() : res.status(403).json({ error: 'Accès réservé à votre espace personnel' });
+  if (req.user.role !== 'INFORMATIQUE' || permis(INFORMATIQUE_AUTORISE)) return next();
   res.status(403).json({ error: 'Accès réservé aux directions et au secrétariat' });
 }
 

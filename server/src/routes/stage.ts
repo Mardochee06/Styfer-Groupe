@@ -17,7 +17,7 @@ r.get('/', async (_req, res) => {
        FROM presences GROUP BY personne_id`),
     q(`SELECT personne_id, semaine, appreciation FROM suivis_hebdo ORDER BY semaine`),
   ]);
-  const list = stagiaires.map((s) => {
+  const list = stagiaires.map(({ photo: _ph, ...s }) => {
     const inter = evals.find((e) => e.personne_id === s.id && e.type === 'INTERMEDIAIRE');
     const finale = evals.find((e) => e.personne_id === s.id && e.type === 'FINALE');
     return {
