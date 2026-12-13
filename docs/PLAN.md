@@ -109,4 +109,6 @@ Dernière étape terminée : **espace client, étape 2 (réservations et command
 - Photo du personnel : sur la fiche (DRH, Secrétariat) ou par le collaborateur ; recadrée 512 px + vignette 96 px (`lib/photo.ts`, colonnes `photo`, `photo_mini`), la liste n'envoie que la vignette.
 - Séparation gestion / site client : `APP_MODE` (serveur) et `VITE_APP_MODE` (front) = `gestion` | `client` ; vide = démo complète. Même base pour les deux services. Liens croisés et profils de démo retirés en mode gestion/client.
 
-Prochaine étape : créer la production (base Neon vide + deux services Render gestion et client, voir README « Mise en service réelle »), puis saisie des vraies données.
+- Production (13/12/2026) : base Neon **styfer-production** (projet `shy-smoke-97480142`, branche `production`, base `styfer`, Francfort) créée et initialisée : tables vides, seul le compte `informatique@styfer.cg` existe (mot de passe provisoire à changer à la première connexion). Restauration à une date : 6 h (offre gratuite).
+
+Prochaine étape : créer sur Render les deux services (gestion et client) avec les variables du README « Mise en service réelle » et la chaîne de connexion de styfer-production, puis première connexion du Service informatique et création des comptes.
