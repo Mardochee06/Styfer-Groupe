@@ -89,7 +89,7 @@ r.post('/', async (req, res) => {
     const rep = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modele())}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cle()! },
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(60_000),
       body: JSON.stringify({
         system_instruction: { parts: [{ text: `${CONSIGNES}\n\n# Contexte\n${contexte}` }] },
         contents: d.messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
@@ -98,7 +98,9 @@ r.post('/', async (req, res) => {
     });
     const j = await rep.json().catch(() => ({}));
     if (!rep.ok) throw new Error(`Gemini ${rep.status} : ${j?.error?.message ?? 'erreur'}`);
-    const texte = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('').trim();
+    // Texte brut : on retire la mise en forme Markdown (gras, titres) que l'interface n'affiche pas
+    const texte = (j?.candidates?.[0]?.content?.parts ?? []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? '').join('')
+      .replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#{1,6}\s+/gm, '').replace(/^\s*[*]\s+/gm, '• ').trim();
     if (!texte) throw new Error(`Gemini : réponse vide (${j?.candidates?.[0]?.finishReason ?? j?.promptFeedback?.blockReason ?? '?'})`);
     res.json({ texte, source: 'ia' });
   } catch (e) {
