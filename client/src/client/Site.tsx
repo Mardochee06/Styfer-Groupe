@@ -9,7 +9,7 @@ import { Car, Fuel, Home, KeyRound, Landmark, Lock, UserRound } from 'lucide-rea
 import { useEffect } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeToggle } from '../components/ui';
-import { isLight } from '../lib/theme';
+import { isLight, useTheme } from '../lib/theme';
 import Accueil from './Accueil';
 import { useReglages } from './vitrine';
 import { Auto, VehiculeFiche } from './Auto';
@@ -36,10 +36,25 @@ const NAV = [
 ];
 
 export default function Site() {
+  useTheme();
   const loc = useLocation();
   const session = useSession();
   const { site: AGENCE } = useReglages(); // charge aussi la vitrine (numéro WhatsApp de l'agence)
-  useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const p = loc.pathname.replace(/\/+$/, '');
+    const titres: Record<string, string> = {
+      '/client': 'STYFER GROUPE · Brazzaville',
+      '/client/immobilier': 'STYFER Immobilier · STYFER GROUPE',
+      '/client/auto': 'STYFER Auto · STYFER GROUPE',
+      '/client/energie': 'STYFER Énergie · Carburant au litre',
+      '/client/service': 'STYFER Service · STYFER GROUPE',
+      '/client/online': 'STYFER Online · STYFER GROUPE',
+      '/client/finance': 'STYFER Finance · STYFER GROUPE',
+      '/client/espace': 'Mon espace · STYFER GROUPE',
+    };
+    document.title = titres[p] ?? 'STYFER GROUPE · Brazzaville';
+  }, [loc.pathname]);
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-white/5 bg-ink-900/70 backdrop-blur-xl">
@@ -97,16 +112,18 @@ export default function Site() {
 
       <nav className="tabbar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full border border-white/10 bg-ink-900/80 p-1.5 backdrop-blur-xl lg:hidden">
         <div className="grid grid-cols-5">
-          {TABS.map((t) => (
-            <NavLink key={t.to} to={t.to} end={t.to === '/client'}
-              className={({ isActive }) => clsx('relative flex flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-medium transition', isActive ? 'text-white' : 'text-slate-400')}>
-              {({ isActive }) => (<>
-                {isActive && <motion.span layoutId="client-tab" className="absolute inset-0 rounded-full bg-accent-400/15 ring-1 ring-accent-400/25" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
-                <t.icon className={clsx('relative h-[22px] w-[22px]', isActive && 'text-accent-400')} />
+          {TABS.map((t) => {
+            const p = loc.pathname.replace(/\/+$/, '');
+            const actif = t.to === '/client' ? p === '/client' : p === t.to || p.startsWith(t.to + '/');
+            return (
+              <NavLink key={t.to} to={t.to} end={t.to === '/client'}
+                className={clsx('relative flex flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-medium transition', actif ? 'text-white' : 'text-slate-400')}>
+                {actif && <motion.span layoutId="client-tab" className="absolute inset-0 rounded-full bg-accent-400/15 ring-1 ring-accent-400/25" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+                <t.icon className={clsx('relative h-[22px] w-[22px]', actif && 'text-accent-400')} />
                 <span className="relative">{t.label}</span>
-              </>)}
-            </NavLink>
-          ))}
+              </NavLink>
+            );
+          })}
         </div>
       </nav>
     </div>

@@ -101,13 +101,13 @@ export default function Energie() {
       {/* Navigation des 3 volets */}
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
         {[
-          ['commandes', `Commandes (${actives.length})`, Truck],
-          ['stock', 'Stock & Approvisionnements', Droplets],
-          ['tarifs', 'Tarifs & Livraison', Settings],
-        ].map(([k, l, I]: any) => (
+          ['commandes', `Commandes (${actives.length})`, `Commandes (${actives.length})`, Truck],
+          ['stock', 'Stock', 'Stock & Approvisionnements', Droplets],
+          ['tarifs', 'Tarifs', 'Tarifs & Livraison', Settings],
+        ].map(([k, court, long, I]: any) => (
           <button key={k} onClick={() => setVue(k)}
-            className={clsx('flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition', vue === k ? 'border-accent-400/50 bg-accent-400/10 text-white' : 'border-white/10 text-slate-400 hover:text-white')}>
-            <I className="h-4 w-4" />{l}
+            className={clsx('flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition sm:gap-2 sm:px-4', vue === k ? 'border-accent-400/50 bg-accent-400/10 text-white' : 'border-white/10 text-slate-400 hover:text-white')}>
+            <I className="h-4 w-4" /><span className="sm:hidden">{court}</span><span className="hidden sm:inline">{long}</span>
           </button>
         ))}
       </div>
@@ -181,7 +181,7 @@ export default function Energie() {
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setMvtModal('ENTREE')}><ArrowDownCircle className="h-4 w-4" />Approvisionnement (+)</Button>
             <Button variant="secondary" onClick={() => setMvtModal('SORTIE_INTERNE')}><ArrowUpCircle className="h-4 w-4" />Sortie interne (−)</Button>
-            <Button variant="ghost" onClick={() => setMvtModal('AJUSTEMENT')}><SlidersHorizontal className="h-4 w-4" />Ajustement inventaire</Button>
+            <Button variant="secondary" onClick={() => setMvtModal('AJUSTEMENT')}><SlidersHorizontal className="h-4 w-4" />Ajustement inventaire</Button>
           </div>
 
           <Card>
@@ -319,9 +319,9 @@ function VenteModal({ data, onClose, onDone }: { data: Data; onClose: () => void
         </div>
 
         {/* Client */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
           <div><label className="label">Nom du client</label><input className="input" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Nom ou entreprise" /></div>
-          <div><label className="label">Téléphone (facultatif au comptoir)</label><input className="input" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="06 123 45 67" /></div>
+          <div><label className="label">Téléphone (facultatif)</label><input className="input" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="06 123 45 67" /></div>
         </div>
 
         {mode === 'LIVRAISON' && (
@@ -604,23 +604,23 @@ function TarifsVue({ data, peutEditer, onDone }: { data: Data; peutEditer: boole
       <Card>
         <CardTitle icon={<Truck className="h-4 w-4" />}>Conditions de livraison</CardTitle>
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div>
               <label className="label">Frais de livraison (FCFA)</label>
               <input disabled={!peutEditer} inputMode="numeric" className="input" value={p.fraisLivraison} onChange={(e) => setP({ ...p, fraisLivraison: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
             </div>
             <div>
-              <label className="label">Offerte dès (litres, 0 = jamais)</label>
+              <label className="label">Offerte dès (L · 0 = jamais)</label>
               <input disabled={!peutEditer} inputMode="numeric" className="input" value={p.seuilLivraisonGratuite} onChange={(e) => setP({ ...p, seuilLivraisonGratuite: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div>
-              <label className="label">Minimum commande en ligne (L)</label>
+              <label className="label">Min. en ligne (L)</label>
               <input disabled={!peutEditer} inputMode="numeric" className="input" value={p.litresMin} onChange={(e) => setP({ ...p, litresMin: Number(e.target.value.replace(/\D/g, '')) || 1 })} />
             </div>
             <div>
-              <label className="label">Maximum commande en ligne (L)</label>
+              <label className="label">Max. en ligne (L)</label>
               <input disabled={!peutEditer} inputMode="numeric" className="input" value={p.litresMax} onChange={(e) => setP({ ...p, litresMax: Number(e.target.value.replace(/\D/g, '')) || 1 })} />
             </div>
           </div>

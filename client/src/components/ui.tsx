@@ -104,7 +104,7 @@ export function Ring({ value, size = 56, stroke = 5, color = C.accent, children 
         <circle cx={size / 2} cy={size / 2} r={r} stroke={isLight() ? 'rgba(15,23,42,.07)' : 'rgba(255,255,255,.08)'} strokeWidth={stroke} fill="none" />
         <motion.circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.min(1, Math.max(0, value))) }}
-          transition={{ duration: 1.2, ease: 'easeOut' }} style={{ filter: isLight() ? undefined : `drop-shadow(0 0 6px ${color})` }} />
+          transition={{ duration: 0.9, ease: 'easeOut' }} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-xs font-semibold">{children}</div>
     </div>
@@ -112,6 +112,12 @@ export function Ring({ value, size = 56, stroke = 5, color = C.accent, children 
 }
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
   return (
     <AnimatePresence>
       {open && (

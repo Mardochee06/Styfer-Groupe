@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
-import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Inbox, Scale, Users, Zap, Handshake, Landmark, MessageCircle, Wallet } from 'lucide-react';
+import { useState } from 'react';
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Fuel, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Inbox, Scale, Users, Zap, Handshake, Landmark, MessageCircle, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, chartTooltip } from '../components/ui';
@@ -37,19 +38,30 @@ const A_FAIRE_ICON: Record<string, { icon: any; color: () => string }> = {
   prets: { icon: Landmark, color: () => C.accent },
   messages: { icon: MessageCircle, color: () => C.accent },
   logistique: { icon: Wallet, color: () => C.accent },
+  energie: { icon: Fuel, color: () => C.accent },
+  'energie-stock': { icon: AlertTriangle, color: () => C.amber },
   carrieres: { icon: TrendingUp, color: () => C.accent },
 };
 
 // Bandeau « À traiter aujourd'hui » : ce qui attend une action, du plus urgent au moins urgent
 function AFaire({ items }: { items: Dash['aFaire'] }) {
+  const [tout, setTout] = useState(false);
   const tries = [...items].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent));
+  const visibles = tout ? tries : tries.slice(0, 6);
   return (
     <Card delay={0.05} className="relative overflow-hidden p-4 md:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-display text-base font-bold text-white md:text-lg">
           <ListChecks className="h-5 w-5 text-accent-400" /> À traiter aujourd'hui
         </h2>
-        {tries.length > 0 && <Badge color={C.accent}>{tries.length} point{tries.length > 1 ? 's' : ''}</Badge>}
+        <div className="flex items-center gap-2">
+          {tries.length > 0 && <Badge color={C.accent}>{tries.length} point{tries.length > 1 ? 's' : ''}</Badge>}
+          {tries.length > 6 && (
+            <button onClick={() => setTout((v) => !v)} className="text-xs font-medium text-slate-400 transition hover:text-white">
+              {tout ? 'Réduire' : `Voir tout (${tries.length})`}
+            </button>
+          )}
+        </div>
       </div>
       {tries.length === 0 ? (
         <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-4 text-sm text-slate-300">
@@ -57,7 +69,7 @@ function AFaire({ items }: { items: Dash['aFaire'] }) {
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {tries.map((it, i) => {
+          {visibles.map((it, i) => {
             const { icon: Icon, color } = A_FAIRE_ICON[it.cle] ?? { icon: Zap, color: () => C.accent };
             const col = color();
             return (
@@ -85,12 +97,11 @@ function AFaire({ items }: { items: Dash['aFaire'] }) {
 
 function Kpi({ icon: Icon, label, value, decimals, suffix, color, hint, to, delay }: any) {
   return (
-    <Card delay={delay} className="glass-hover group relative overflow-hidden p-4">
-      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-30 blur-2xl transition group-hover:opacity-60" style={{ background: color }} />
+    <Card delay={delay} className="glass-hover group relative overflow-hidden p-4 transition-all duration-200 hover:-translate-y-0.5">
       <Link to={to} className="relative block">
         <div className="flex items-center justify-between">
-          <div className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: `${color}1f`, color, boxShadow: `0 0 18px -6px ${color}` }}><Icon className="h-[18px] w-[18px]" /></div>
-          <ArrowRight className="h-4 w-4 text-slate-600 transition group-hover:translate-x-1 group-hover:text-slate-300" />
+          <div className="grid h-9 w-9 place-items-center rounded-xl border border-white/10" style={{ background: `${color}14`, color }}><Icon className="h-[18px] w-[18px]" /></div>
+          <ArrowRight className="h-4 w-4 text-slate-500 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-slate-200" />
         </div>
         <div className="mt-3 font-display text-3xl font-bold text-white"><Counter value={value} decimals={decimals} suffix={suffix} /></div>
         <div className="mt-0.5 text-xs font-medium text-slate-400">{label}</div>

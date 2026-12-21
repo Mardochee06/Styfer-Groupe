@@ -6,6 +6,7 @@
  *  - Composant MesCommandesEnergie pour le suivi dans « Mon espace ».
  */
 import clsx from 'clsx';
+import { motion } from 'motion/react';
 import { Building2, CheckCircle2, Clock, Droplets, Fuel, MapPin, MessageCircle, Minus, Plus, Send, Store, Truck, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -186,11 +187,12 @@ export function Energie() {
                     className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/15 text-white transition hover:bg-white/5 active:scale-95 disabled:opacity-35">
                     <Minus className="h-5 w-5" />
                   </button>
-                  <div className="flex flex-1 items-baseline justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[.03] px-3 py-2">
+                  <div className="flex flex-1 items-baseline justify-center gap-1 rounded-2xl border border-white/10 bg-white/[.03] px-3 py-2">
                     <input
                       inputMode="numeric"
                       aria-label="Nombre de litres"
-                      className="w-24 bg-transparent text-center font-display text-3xl font-bold text-white outline-none"
+                      size={Math.max(2, String(litres).length)}
+                      className="max-w-[5.5rem] bg-transparent text-right font-display text-3xl font-bold text-white outline-none"
                       value={litres}
                       onChange={(e) => {
                         const raw = e.target.value.replace(/\D/g, '');
@@ -230,7 +232,9 @@ export function Energie() {
                   </div>
                   <div className="flex items-baseline justify-between border-t border-white/10 pt-2.5">
                     <span className="text-sm font-medium text-slate-300">Total à régler</span>
-                    <span className="font-display text-2xl font-bold text-white">{fcfa(total)}</span>
+                    <motion.span key={total} initial={{ opacity: 0.5, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="font-display text-2xl font-bold text-white">
+                      {fcfa(total)}
+                    </motion.span>
                   </div>
                   {manquePourGratuit > 0 && (
                     <p className="text-xs text-slate-400">
@@ -286,7 +290,7 @@ export function Energie() {
               {err && <p className="text-sm" style={{ color: C.red }}>{err}</p>}
 
               <button type="button" onClick={commander} disabled={busy || !c.ok || !carb || (mode === 'LIVRAISON' && adresse.trim().length < 3)}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-5 py-3.5 text-sm font-semibold text-on-accent transition hover:bg-accent-600 active:scale-[.98] disabled:opacity-40">
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-5 py-3.5 text-sm font-semibold text-on-accent transition hover:bg-accent-600 active:scale-[.98] disabled:cursor-not-allowed disabled:bg-slate-600/40 disabled:text-slate-300">
                 <Send className="h-4 w-4" />{busy ? 'Enregistrement…' : `Commander · ${fcfa(total)}`}
               </button>
 

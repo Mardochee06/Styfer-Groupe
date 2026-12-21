@@ -52,7 +52,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     current = theme === 'dark' ? 'light' : 'dark'; // mis à jour avant le rendu suivant
     setTheme(current);
   };
-  // La clé force un nouveau rendu complet (graphiques compris) avec la nouvelle palette
-  return <Ctx.Provider value={{ theme, toggle }}><div key={theme} className="contents">{children}</div></Ctx.Provider>;
+  // Pas de remontage complet (zéro flash de chargement) : les composants abonnés à useTheme se mettent à jour instantanément
+  return <Ctx.Provider value={{ theme, toggle }}>{children}</Ctx.Provider>;
 }
 export const useTheme = () => useContext(Ctx);

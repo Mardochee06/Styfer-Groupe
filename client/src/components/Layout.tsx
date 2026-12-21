@@ -8,7 +8,7 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ThemeToggle, UserAvatar, Signature } from './ui';
 import { ROLES, fmtLong } from '../lib/constants';
-import { isLight } from '../lib/theme';
+import { isLight, useTheme } from '../lib/theme';
 
 // Barre d'onglets du téléphone : les 4 écrans les plus utilisés + « Plus » (menu complet)
 const TABS = [
@@ -42,32 +42,33 @@ const NAV_EMP = [
 ];
 
 const NAV = [
-  { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
-  { to: '/branches', label: 'Branches', icon: LayoutGrid },
-  { to: '/personnel', label: 'Personnel', icon: Users },
-  { to: '/pointage', label: 'Pointage', icon: ClipboardCheck },
-  { to: '/absences', label: 'Absences & congés', icon: UserRoundX, badge: 'absences' },
-  { to: '/stage', label: 'Stage 2027', icon: GraduationCap },
-  { to: '/recrutement', label: 'Recrutement', icon: BriefcaseBusiness },
-  { to: '/formations', label: 'Formations', icon: BookOpenCheck },
-  { to: '/entretiens', label: 'Entretiens', icon: MessageSquareText },
-  { to: '/carrieres', label: 'Carrières', icon: TrendingUp },
-  { to: '/discipline', label: 'Discipline', icon: Scale, roles: ['DRH'] },
-  { to: '/clients', label: 'Demandes clients', icon: Handshake },
-  { to: '/energie', label: 'STYFER Énergie', icon: Fuel },
-  { to: '/logistique', label: 'Finances & Logistique', icon: Wallet },
-  { to: '/prets', label: 'Prêts', icon: Landmark },
-  { to: '/messages', label: 'Messages clients', icon: MessageCircle },
-  { to: '/publications', label: 'Publications', icon: Megaphone },
-  { to: '/site', label: 'Contenu du site', icon: Globe, roles: ['INFORMATIQUE'] },
-  { to: '/comptes', label: 'Comptes', icon: KeyRound, roles: ['INFORMATIQUE'] },
-  { to: '/demandes', label: 'Demandes internes', icon: Inbox },
-  { to: '/echeances', label: 'Échéances', icon: CalendarClock, badge: 'echeances' },
-  { to: '/documents', label: 'Documents RH', icon: FileText },
-  { to: '/bilan', label: 'Bilan mensuel', icon: ChartNoAxesCombined },
+  { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, groupe: 'Pilotage' },
+  { to: '/branches', label: 'Branches', icon: LayoutGrid, groupe: 'Pilotage' },
+  { to: '/bilan', label: 'Bilan mensuel', icon: ChartNoAxesCombined, groupe: 'Pilotage' },
+  { to: '/personnel', label: 'Personnel', icon: Users, groupe: 'Ressources humaines' },
+  { to: '/pointage', label: 'Pointage', icon: ClipboardCheck, groupe: 'Ressources humaines' },
+  { to: '/absences', label: 'Absences & congés', icon: UserRoundX, badge: 'absences', groupe: 'Ressources humaines' },
+  { to: '/stage', label: 'Stage 2027', icon: GraduationCap, groupe: 'Ressources humaines' },
+  { to: '/recrutement', label: 'Recrutement', icon: BriefcaseBusiness, groupe: 'Ressources humaines' },
+  { to: '/formations', label: 'Formations', icon: BookOpenCheck, groupe: 'Ressources humaines' },
+  { to: '/entretiens', label: 'Entretiens', icon: MessageSquareText, groupe: 'Ressources humaines' },
+  { to: '/carrieres', label: 'Carrières', icon: TrendingUp, groupe: 'Ressources humaines' },
+  { to: '/discipline', label: 'Discipline', icon: Scale, roles: ['DRH'], groupe: 'Ressources humaines' },
+  { to: '/demandes', label: 'Demandes internes', icon: Inbox, groupe: 'Ressources humaines' },
+  { to: '/echeances', label: 'Échéances', icon: CalendarClock, badge: 'echeances', groupe: 'Ressources humaines' },
+  { to: '/documents', label: 'Documents RH', icon: FileText, groupe: 'Ressources humaines' },
+  { to: '/energie', label: 'STYFER Énergie', icon: Fuel, groupe: 'Clients & Activités' },
+  { to: '/clients', label: 'Demandes clients', icon: Handshake, groupe: 'Clients & Activités' },
+  { to: '/prets', label: 'Prêts', icon: Landmark, groupe: 'Clients & Activités' },
+  { to: '/messages', label: 'Messages clients', icon: MessageCircle, groupe: 'Clients & Activités' },
+  { to: '/publications', label: 'Publications', icon: Megaphone, groupe: 'Clients & Activités' },
+  { to: '/logistique', label: 'Finances & Logistique', icon: Wallet, groupe: 'Finances & Site' },
+  { to: '/site', label: 'Contenu du site', icon: Globe, roles: ['INFORMATIQUE'], groupe: 'Finances & Site' },
+  { to: '/comptes', label: 'Comptes', icon: KeyRound, roles: ['INFORMATIQUE'], groupe: 'Finances & Site' },
 ];
 
 export default function Layout() {
+  useTheme(); // mise à jour fluide du thème sans remontage complet
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [meta, setMeta] = useState<{ today: string; absences: number; echeances: number } | null>(null);
@@ -96,31 +97,43 @@ export default function Layout() {
           </div>
         </div>
         <nav className={clsx('min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3', rail && 'lg:px-2 xl:px-3')}>
-          {(emp ? NAV_EMP : NAV.filter((n) => info ? NAV_INFO.includes(n.to) : !('roles' in n) || (n.roles as string[]).includes(user?.role ?? ''))).map((n: { to: string; label: string; icon: typeof Users; badge?: string }) => {
-            const count = n.badge === 'absences' ? meta?.absences : n.badge === 'echeances' ? meta?.echeances : 0;
-            return (
-              <NavLink key={n.to} to={n.to} end={n.to === '/'} title={rail ? n.label : undefined}
-                className={({ isActive }) => clsx('group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                  rail && 'lg:justify-center lg:px-0 lg:py-2.5 xl:justify-start xl:px-3 xl:py-2',
-                  isActive ? 'text-white' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100')}>
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <motion.span layoutId={rail ? 'nav-active' : 'nav-active-drawer'} className="absolute inset-0 rounded-xl border border-accent-400/30 bg-gradient-to-r from-accent-400/15 to-neon-cyan/5"
-                        style={{ boxShadow: isLight() ? undefined : '0 0 24px -8px rgba(var(--accent-rgb),.6)' }} transition={{ type: 'spring', stiffness: 400, damping: 32 }} />
+          {(() => {
+            const items = emp ? NAV_EMP : NAV.filter((n) => info ? NAV_INFO.includes(n.to) : !('roles' in n) || (n.roles as string[]).includes(user?.role ?? ''));
+            let dernierGroupe = '';
+            return items.map((n: { to: string; label: string; icon: typeof Users; badge?: string; groupe?: string }) => {
+              const count = n.badge === 'absences' ? meta?.absences : n.badge === 'echeances' ? meta?.echeances : 0;
+              const nouveauGroupe = !emp && !info && n.groupe && n.groupe !== dernierGroupe;
+              if (n.groupe) dernierGroupe = n.groupe;
+              return (
+                <div key={n.to}>
+                  {nouveauGroupe && (
+                    <div className={clsx('px-3 pb-1 pt-3.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 first:pt-1', rail && 'lg:hidden xl:block')}>
+                      {n.groupe}
+                    </div>
+                  )}
+                  <NavLink to={n.to} end={n.to === '/'} title={rail ? n.label : undefined}
+                    className={({ isActive }) => clsx('group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                      rail && 'lg:justify-center lg:px-0 lg:py-2.5 xl:justify-start xl:px-3 xl:py-2',
+                      isActive ? 'text-white' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100')}>
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span layoutId={rail ? 'nav-active' : 'nav-active-drawer'} className="absolute inset-0 rounded-xl border border-accent-400/25 bg-accent-400/12"
+                            transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                        )}
+                        <span className="relative">
+                          <n.icon className={clsx('h-[18px] w-[18px]', isActive && 'text-accent-400')} />
+                          {!!count && rail && <span className="absolute -right-2 -top-1.5 hidden h-4 min-w-4 place-items-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-on-accent lg:grid xl:hidden">{count}</span>}
+                        </span>
+                        <span className={clsx('relative flex-1 truncate', label)}>{n.label}</span>
+                        {!!count && <span className={clsx('relative rounded-full bg-accent-400/20 px-2 text-xs font-semibold text-accent-300', label)}>{count}</span>}
+                      </>
                     )}
-                    <span className="relative">
-                      <n.icon className={clsx('h-[18px] w-[18px]', isActive && 'text-accent-400')} />
-                      {/* Pastille sur l'icône en mode rail */}
-                      {!!count && rail && <span className="absolute -right-2 -top-1.5 hidden h-4 min-w-4 place-items-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-on-accent lg:grid xl:hidden">{count}</span>}
-                    </span>
-                    <span className={clsx('relative flex-1 truncate', label)}>{n.label}</span>
-                    {!!count && <span className={clsx('relative rounded-full bg-accent-400/20 px-2 text-xs font-semibold text-accent-300', label)}>{count}</span>}
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
+                  </NavLink>
+                </div>
+              );
+            });
+          })()}
         </nav>
         {/* Compte : une ligne (initiales, nom, déconnexion) */}
         <div className={clsx('m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-2.5 border-t border-white/5 pt-3', rail && 'lg:mx-2 lg:flex-col xl:mx-3 xl:flex-row')}>

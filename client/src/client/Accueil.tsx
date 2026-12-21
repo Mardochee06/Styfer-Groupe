@@ -1,7 +1,7 @@
 /** Accueil de la vitrine : accroche, carrousel d'affiches, branches, engagements. */
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { ArrowRight, Building2, MessageCircle, PlayCircle, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Building2, ChevronLeft, ChevronRight, MessageCircle, PlayCircle, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { C } from '../lib/theme';
@@ -13,29 +13,43 @@ function Affiches() {
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
   const pause = useRef(false);
+  const aller = (n: number) => {
+    const el = ref.current; if (!el || !AFFICHES.length) return;
+    const cible = (n + AFFICHES.length) % AFFICHES.length;
+    const enfant = el.children[cible] as HTMLElement | undefined;
+    if (enfant) el.scrollTo({ left: enfant.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+    setI(cible);
+  };
   // Défilement automatique toutes les 5 s (suspendu quand la personne fait glisser)
   useEffect(() => {
     const t = setInterval(() => {
-      const el = ref.current; if (!el || pause.current) return;
-      const n = (i + 1) % AFFICHES.length;
-      el.scrollTo({ left: (el.children[n] as HTMLElement).offsetLeft - el.offsetLeft, behavior: 'smooth' });
+      if (pause.current || AFFICHES.length < 2) return;
+      aller(i + 1);
     }, 5000);
     return () => clearInterval(t);
   }, [i, AFFICHES.length]);
   const surScroll = () => {
-    const el = ref.current; if (!el) return;
+    const el = ref.current; if (!el || !el.children.length) return;
     const w = (el.children[0] as HTMLElement).offsetWidth + 12;
-    setI(Math.round(el.scrollLeft / w));
+    if (w > 0) setI(Math.min(AFFICHES.length - 1, Math.max(0, Math.round(el.scrollLeft / w))));
   };
   if (!AFFICHES.length) return null; // pas d'affiche en cours : rubrique masquée
   return (
     <section className="mt-6">
-      <div className="mb-3 flex items-end justify-between">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-display text-xl font-bold text-white">À l'affiche</h2>
-        <Link to="/client/annonceurs" className="text-xs text-slate-400 hover:text-white">Diffuser ma pub</Link>
+        <div className="flex items-center gap-2">
+          <Link to="/client/annonceurs" className="text-xs text-slate-400 hover:text-white">Diffuser ma pub</Link>
+          {AFFICHES.length > 1 && (
+            <div className="hidden items-center gap-1 sm:flex">
+              <button type="button" aria-label="Affiche précédente" onClick={() => aller(i - 1)} className="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-slate-300 transition hover:bg-white/5 hover:text-white"><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" aria-label="Affiche suivante" onClick={() => aller(i + 1)} className="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-slate-300 transition hover:bg-white/5 hover:text-white"><ChevronRight className="h-4 w-4" /></button>
+            </div>
+          )}
+        </div>
       </div>
       <div ref={ref} onScroll={surScroll} onPointerDown={() => (pause.current = true)} onPointerUp={() => setTimeout(() => (pause.current = false), 4000)}
-        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {AFFICHES.map((a) => {
           const contenu = (
             <>
@@ -78,7 +92,7 @@ export default function Accueil() {
         <div className="pointer-events-none absolute -right-4 top-10 h-40 w-40 rounded-full border border-white/10" />
         <div className="relative max-w-xl">
           <div className="hero-muted text-xs font-semibold uppercase tracking-[0.25em]">STYFER GROUPE · Brazzaville</div>
-          <h1 className="mt-3 font-display text-[2rem] font-bold leading-[1.1] md:text-5xl">Se loger, rouler, être servi.<br /><span className="hero-accent">Au même endroit.</span></h1>
+          <h1 className="mt-3 font-display text-[1.9rem] font-bold leading-[1.1] md:text-5xl">Se loger, rouler, être&nbsp;servi.<br /><span className="hero-accent">Au même endroit.</span></h1>
           <p className="hero-muted mt-3 text-sm md:text-base">Appartements et terrains, véhicules, carburant au litre, sécurité et ménage, visibilité en ligne et financement de vos projets.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <a href="#services" className="hero-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Découvrir nos services <ArrowRight className="h-4 w-4" /></a>

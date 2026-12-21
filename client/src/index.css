@@ -142,27 +142,29 @@ html.light input, html.light select, html.light textarea { color-scheme: light; 
 
 /* ---------- Pièces vedettes (mêmes couleurs dans les deux thèmes) ---------- */
 @layer components {
-/* Carte d'accueil : dégradé bleu → indigo → violet, texte blanc fixe */
+/* Carte d'accueil : bleu nuit profond et touche or STYFER, texte blanc fixe dans les deux thèmes */
 .hero-gradient {
   color: #fff;
+  border: 1px solid rgba(236, 195, 95, .22);
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.18) 0%, transparent 45%),
-    linear-gradient(125deg, #1d4ed8 0%, #4338ca 52%, #7c3aed 100%);
-  box-shadow: 0 30px 60px -30px rgba(67,56,202,.55);
+    radial-gradient(90% 110% at 100% 0%, rgba(236, 195, 95, .14) 0%, transparent 52%),
+    radial-gradient(70% 90% at 0% 100%, rgba(59, 130, 246, .14) 0%, transparent 55%),
+    linear-gradient(135deg, #0b132b 0%, #111d3c 54%, #16254a 100%);
+  box-shadow: 0 26px 54px -28px rgba(8, 15, 38, .65);
 }
-.hero-muted { color: rgba(255,255,255,.78); }
+.hero-muted { color: rgba(255,255,255,.76); }
 .hero-strong { color: #fff; font-weight: 700; }
-.hero-btn { background: #fff; color: #1e3a8a; }
-.hero-btn:hover { background: #eef2ff; }
-.hero-btn-ghost { border: 1px solid rgba(255,255,255,.35); color: #fff; background: rgba(255,255,255,.08); }
-.hero-btn-ghost:hover { background: rgba(255,255,255,.16); }
+.hero-btn { background: #fff; color: #0b132b; transition: transform .18s ease, background-color .18s ease; }
+.hero-btn:hover { background: #f1f5f9; transform: translateY(-1px); }
+.hero-btn-ghost { border: 1px solid rgba(255,255,255,.28); color: #fff; background: rgba(255,255,255,.06); transition: transform .18s ease, background-color .18s ease; }
+.hero-btn-ghost:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
 /* Tuile photo d'une branche : voile sombre en bas pour la lisibilité du titre */
 .photo-tile { color: #fff; }
 /* Texte posé sur une photo ou une vidéo (blanc fixe dans les deux thèmes) */
 .on-photo { color: #fff; }
 .photo-tile::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(8,12,28,.05) 25%, rgba(8,12,28,.55) 62%, rgba(8,12,28,.88) 100%);
+  background: linear-gradient(180deg, rgba(8,12,28,.12) 15%, rgba(8,12,28,.64) 56%, rgba(8,12,28,.93) 100%);
 }
 }
 @layer components {
@@ -170,9 +172,10 @@ html.light input, html.light select, html.light textarea { color-scheme: light; 
 .login-photo { color: #fff; }
 .login-photo::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(160deg, rgba(29,78,216,.55) 0%, rgba(67,56,202,.45) 45%, rgba(10,14,35,.92) 100%);
+  background: linear-gradient(160deg, rgba(11,19,43,.52) 0%, rgba(15,27,58,.62) 48%, rgba(7,11,26,.94) 100%);
 }
-.hero-accent { color: #c7d2fe; }
+.hero-accent { color: #f2d27a; }
+.font-display { font-variant-numeric: tabular-nums; }
 }
 /* Barre d'onglets flottante : ombre portée (douce en clair) */
 .tabbar { box-shadow: 0 18px 40px -12px rgba(0,0,0,.65); }

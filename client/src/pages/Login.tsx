@@ -4,7 +4,7 @@ import { ArrowRight, Briefcase, Lock, Mail, ShieldCheck, Wallet, Globe } from 'l
 import { useState } from 'react';
 import { Button, ThemeToggle, MotDePasse, Signature } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { C, isLight } from '../lib/theme';
+import { C, isLight, useTheme } from '../lib/theme';
 
 const BRANCHES_PHOTO: [string, string, string][] = [
   ['Immobilier', '/branches/immobilier.jpg', 'IMMOBILIER'], ['Auto', '/branches/auto.jpg', 'AUTO'],
@@ -22,6 +22,7 @@ const COMPTES = [
 ];
 
 export default function Login() {
+  useTheme();
   const { login } = useAuth();
   const [email, setEmail] = useState(DEMO ? 'rh@styfer.cg' : '');
   const [password, setPassword] = useState(DEMO ? 'styfer2027' : '');
