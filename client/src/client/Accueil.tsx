@@ -87,31 +87,31 @@ const ENGAGEMENTS = [
 export default function Accueil() {
   return (
     <div>
-      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="hero-gradient relative overflow-hidden rounded-[28px] p-6 md:p-10">
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="hero-gradient relative overflow-hidden rounded-[28px] p-6 md:p-10">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/15" />
         <div className="pointer-events-none absolute -right-4 top-10 h-40 w-40 rounded-full border border-white/10" />
         <div className="relative max-w-xl">
-          <div className="hero-muted text-xs font-semibold uppercase tracking-[0.25em]">STYFER GROUPE · Brazzaville</div>
-          <h1 className="mt-3 font-display text-[1.9rem] font-bold leading-[1.1] md:text-5xl">Se loger, rouler, être&nbsp;servi.<br /><span className="hero-accent">Au même endroit.</span></h1>
-          <p className="hero-muted mt-3 text-sm md:text-base">Appartements et terrains, véhicules, carburant au litre, sécurité et ménage, visibilité en ligne et financement de vos projets.</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06, duration: 0.35 }} className="hero-muted text-xs font-semibold uppercase tracking-[0.25em]">STYFER GROUPE · Brazzaville</motion.div>
+          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12, duration: 0.4 }} className="mt-3 font-display text-[1.9rem] font-bold leading-[1.1] md:text-5xl">Se loger, rouler, être&nbsp;servi.<br /><span className="hero-accent">Au même endroit.</span></motion.h1>
+          <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18, duration: 0.35 }} className="hero-muted mt-3 text-sm md:text-base">Appartements et terrains, véhicules, carburant au litre, sécurité et ménage, visibilité en ligne et financement de vos projets.</motion.p>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24, duration: 0.35 }} className="mt-5 flex flex-wrap gap-2">
             <a href="#services" className="hero-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Découvrir nos services <ArrowRight className="h-4 w-4" /></a>
             <a href={wa('Bonjour STYFER, je souhaite être conseillé(e).')} target="_blank" rel="noreferrer" className="hero-btn-ghost inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
-          </div>
+          </motion.div>
         </div>
       </motion.section>
 
       <Affiches />
 
       <section id="services" className="mt-10 scroll-mt-20">
-        <h2 className="mb-3 font-display text-xl font-bold text-white">Nos services</h2>
+        <motion.h2 initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.35 }} className="mb-3 font-display text-xl font-bold text-white">Nos services</motion.h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {BRANCHES_CLIENT.map((b, i) => (
-            <motion.div key={b.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+            <motion.div key={b.key} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ delay: i * 0.05, duration: 0.38, ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }}>
               <Link to={b.lien} className="photo-tile group relative block h-44 overflow-hidden rounded-[24px] lg:h-56">
                 <img src={b.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                 <div className="absolute inset-x-0 bottom-0 z-10 p-4">
-                  <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] opacity-75"><span>0{i + 1}</span><span className="h-[3px] w-6 rounded-full" style={{ background: C.branche(b.key) }} /></div>
+                  <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] opacity-75"><span>0{i + 1}</span><span className="h-[3px] w-6 rounded-full transition-all duration-300 group-hover:w-9" style={{ background: C.branche(b.key) }} /></div>
                   <div className="font-display text-lg font-bold uppercase leading-tight tracking-wide">STYFER<br />{b.nom}</div>
                   <div className="mt-1 text-xs opacity-80">{b.accroche}</div>
                 </div>
@@ -122,14 +122,14 @@ export default function Accueil() {
       </section>
 
       <section className="mt-10">
-        <h2 className="mb-3 font-display text-xl font-bold text-white">Nos engagements</h2>
+        <motion.h2 initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.35 }} className="mb-3 font-display text-xl font-bold text-white">Nos engagements</motion.h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {ENGAGEMENTS.map((e) => (
-            <div key={e.titre} className="glass p-5">
+          {ENGAGEMENTS.map((e, i) => (
+            <motion.div key={e.titre} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ delay: i * 0.06, duration: 0.35 }} whileHover={{ y: -2 }} className="glass p-5 transition-colors hover:border-white/15">
               <e.icon className="h-6 w-6" style={{ color: C.accent }} />
               <div className="mt-3 font-semibold text-white">{e.titre}</div>
               <p className="mt-1 text-sm text-slate-400">{e.texte}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </section>

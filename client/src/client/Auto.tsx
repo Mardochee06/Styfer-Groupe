@@ -1,5 +1,6 @@
 /** STYFER Auto : véhicules à louer ou à acheter, fiche avec vidéo, location chiffrée, demande d'essai. */
 import clsx from 'clsx';
+import { motion } from 'motion/react';
 import { ArrowLeft, CalendarCheck, Check, Fuel, Gauge, PlayCircle, Settings2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -17,12 +18,18 @@ export function Auto() {
     <div>
       <Titre surtitre="STYFER Auto" titre="Louez ou achetez en confiance">Véhicules entretenus et contrôlés, avec ou sans chauffeur. Essai et remise des clés en agence.</Titre>
       <div className="mb-5 grid max-w-sm grid-cols-2 gap-1 rounded-full border border-white/10 p-1">
-        {(['LOCATION', 'ACHAT'] as const).map((o) => <button key={o} onClick={() => setOffre(o)} className={clsx('rounded-full py-2 text-sm font-medium transition', offre === o ? 'bg-accent-400/15 text-white ring-1 ring-accent-400/30' : 'text-slate-400')}>{o === 'LOCATION' ? 'Location' : 'Achat'}</button>)}
+        {(['LOCATION', 'ACHAT'] as const).map((o) => (
+          <button key={o} onClick={() => setOffre(o)} className={clsx('relative rounded-full py-2 text-sm font-medium transition', offre === o ? 'text-white' : 'text-slate-400 hover:text-white')}>
+            {offre === o && <motion.span layoutId="auto-offre" className="absolute inset-0 rounded-full bg-accent-400/15 ring-1 ring-accent-400/30" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+            <span className="relative">{o === 'LOCATION' ? 'Location' : 'Achat'}</span>
+          </button>
+        ))}
       </div>
       {erreur ? <ErreurVitrine /> : !vitrine ? <Chargement /> : liste.length === 0 ? <p className="text-sm text-slate-400">Aucune offre dans cette catégorie pour le moment.</p> : (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {liste.map((v) => (
-          <Link key={v.id} to={`/client/auto/${v.id}`} className="glass group block overflow-hidden !p-0">
+        {liste.map((v, i) => (
+          <motion.div key={v.id} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.04, 0.25), duration: 0.32 }} whileHover={{ y: -3 }}>
+          <Link to={`/client/auto/${v.id}`} className="glass group block overflow-hidden !p-0">
             <div className="relative h-48 overflow-hidden">
               <img src={media(v.photos[0])} alt={v.titre} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               {v.video && <span className="on-photo absolute left-3 top-3 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold backdrop-blur"><PlayCircle className="h-3.5 w-3.5" />Vidéo</span>}
@@ -38,6 +45,7 @@ export function Auto() {
               <div className="mt-3 font-display text-lg font-bold text-white">{v.prix ? fcfa(v.prix) : `${fcfa(v.prixJour!)} / jour`}</div>
             </div>
           </Link>
+          </motion.div>
         ))}
       </div>
       )}

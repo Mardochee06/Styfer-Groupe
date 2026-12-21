@@ -6,7 +6,7 @@
  *  - Composant MesCommandesEnergie pour le suivi dans « Mon espace ».
  */
 import clsx from 'clsx';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Building2, CheckCircle2, Clock, Droplets, Fuel, MapPin, MessageCircle, Minus, Plus, Send, Store, Truck, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -90,21 +90,23 @@ export function Energie() {
 
       {/* Bascule Commande au litre / Approvisionnement sur mesure */}
       <div className="mb-5 flex gap-2">
-        <button onClick={() => { setOnglet('LITRE'); setOk(null); }}
-          className={clsx('flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition', onglet === 'LITRE' ? 'border-accent-400/50 bg-accent-400/10 text-white' : 'border-white/10 text-slate-400 hover:text-white')}>
-          <Fuel className="h-4 w-4" />Commander au litre
-        </button>
-        <button onClick={() => setOnglet('PRO')}
-          className={clsx('flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition', onglet === 'PRO' ? 'border-accent-400/50 bg-accent-400/10 text-white' : 'border-white/10 text-slate-400 hover:text-white')}>
-          <Building2 className="h-4 w-4" />Approvisionnement pro
-        </button>
+        {([['LITRE', 'Commander au litre', Fuel], ['PRO', 'Approvisionnement pro', Building2]] as const).map(([k, l, I]) => (
+          <button key={k} onClick={() => { setOnglet(k); if (k === 'LITRE') setOk(null); }}
+            className={clsx('relative flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition', onglet === k ? 'border-transparent text-white' : 'border-white/10 text-slate-400 hover:text-white')}>
+            {onglet === k && <motion.span layoutId="energie-onglet" className="absolute inset-0 rounded-full border border-accent-400/50 bg-accent-400/12" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+            <I className="relative h-4 w-4" /><span className="relative">{l}</span>
+          </button>
+        ))}
       </div>
 
+      <AnimatePresence mode="wait">
       {onglet === 'LITRE' ? (
         ok ? (
-          <div className="glass mx-auto max-w-xl space-y-4 !p-6">
+          <motion.div key="ok" initial={{ opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="glass mx-auto max-w-xl space-y-4 !p-6">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0" style={{ color: C.green }} />
+              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.08 }}>
+                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0" style={{ color: C.green }} />
+              </motion.div>
               <div>
                 <div className="font-display text-lg font-bold text-white">Commande enregistrée · {ok.ref}</div>
                 <p className="mt-1 text-sm text-slate-300">
@@ -122,9 +124,9 @@ export function Energie() {
               </Link>
             </div>
             <button onClick={() => { setOk(null); setNotes(''); }} className="w-full text-center text-xs text-slate-400 hover:text-white">Passer une autre commande</button>
-          </div>
+          </motion.div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_1fr]">
+          <motion.div key="litre" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }} className="grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_1fr]">
             {/* Colonne gauche : Mode (Livraison / Retrait) + Choix carburant + Quantité au litre */}
             <div className="space-y-4">
               {/* 1. Mode de réception en haut : Livraison ou Retrait */}
@@ -236,10 +238,22 @@ export function Energie() {
                       {fcfa(total)}
                     </motion.span>
                   </div>
-                  {manquePourGratuit > 0 && (
-                    <p className="text-xs text-slate-400">
-                      Ajoutez <strong className="text-white">{manquePourGratuit} L</strong> pour profiter de la livraison offerte (dès {energie.seuilLivraisonGratuite} L).
-                    </p>
+                  {mode === 'LIVRAISON' && energie.seuilLivraisonGratuite > 0 && (
+                    <div className="pt-1">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <motion.div
+                          className="h-full rounded-full"
+                          animate={{ width: `${Math.min(100, Math.round((qte / energie.seuilLivraisonGratuite) * 100))}%` }}
+                          transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+                          style={{ background: gratuite ? C.green : C.accent }}
+                        />
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-400">
+                        {gratuite
+                          ? <span style={{ color: C.green }}>Livraison offerte débloquée (dès {energie.seuilLivraisonGratuite} L)</span>
+                          : <>Ajoutez <strong className="text-white">{manquePourGratuit} L</strong> pour profiter de la livraison offerte (dès {energie.seuilLivraisonGratuite} L).</>}
+                      </p>
+                    </div>
                   )}
                 </div>
               </div>
@@ -298,11 +312,11 @@ export function Energie() {
                 Le règlement se fait en espèces ou Mobile Money à la livraison (ou au retrait en agence). Aucun paiement n’est débité en ligne.
               </NoteAgence>
             </div>
-          </div>
+          </motion.div>
         )
       ) : (
         /* Onglet 2 : Approvisionnement pro / sur mesure */
-        <div className="glass mx-auto max-w-2xl space-y-4 !p-5 md:!p-6">
+        <motion.div key="pro" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }} className="glass mx-auto max-w-2xl space-y-4 !p-5 md:!p-6">
           <div>
             <div className="font-display text-lg font-semibold text-white">Approvisionnement selon vos besoins</div>
             <p className="mt-1 text-sm text-slate-400">Entreprises, hôtels, chantiers, groupes électrogènes ou flottes : indiquez vos volumes et votre rythme, nous établissons un devis dédié.</p>
@@ -352,8 +366,9 @@ export function Energie() {
             Demander un devis d’approvisionnement
           </Envoyer>
           <NoteAgence>Un responsable STYFER Énergie vous recontacte pour convenir des tarifs gros volumes et du planning de livraison.</NoteAgence>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

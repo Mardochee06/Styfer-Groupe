@@ -1,5 +1,6 @@
 /** STYFER Immobilier : liste des biens, fiche avec visite vidéo, demande de visite et réservation. */
 import clsx from 'clsx';
+import { motion } from 'motion/react';
 import { ArrowLeft, BedDouble, CalendarCheck, Check, Crown, Eye, MapPin, Maximize2, PlayCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -21,13 +22,17 @@ export function Immobilier() {
       <Titre surtitre="STYFER Immobilier" titre="Trouvez votre prochain chez-vous">Visitez en vidéo, demandez une visite ou réservez : suivez vos demandes dans Mon espace.</Titre>
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
         {FILTRES.map(([k, l]) => (
-          <button key={k} onClick={() => setF(k)} className={clsx('shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition', f === k ? 'border-accent-400/50 bg-accent-400/10 text-white' : 'border-white/10 text-slate-400 hover:text-white')}>{l}</button>
+          <button key={k} onClick={() => setF(k)} className={clsx('relative shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition', f === k ? 'border-transparent text-white' : 'border-white/10 text-slate-400 hover:text-white')}>
+            {f === k && <motion.span layoutId="immo-filtre" className="absolute inset-0 rounded-full border border-accent-400/50 bg-accent-400/12" transition={{ type: 'spring', stiffness: 450, damping: 34 }} />}
+            <span className="relative">{l}</span>
+          </button>
         ))}
       </div>
       {erreur ? <ErreurVitrine /> : !vitrine ? <Chargement /> : liste.length === 0 ? <p className="text-sm text-slate-400">Aucune offre dans cette catégorie pour le moment.</p> : (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {liste.map((b) => (
-          <Link key={b.id} to={`/client/immobilier/${b.id}`} className="glass group block overflow-hidden !p-0">
+        {liste.map((b, i) => (
+          <motion.div key={b.id} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.04, 0.25), duration: 0.32 }} whileHover={{ y: -3 }}>
+          <Link to={`/client/immobilier/${b.id}`} className="glass group block overflow-hidden !p-0">
             <div className="relative h-52 overflow-hidden">
               <img src={media(b.photos[0])} alt={b.titre} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="on-photo absolute left-3 top-3 flex gap-1.5">
@@ -46,6 +51,7 @@ export function Immobilier() {
               <div className="mt-3 font-display text-lg font-bold text-white">{prix(b)}</div>
             </div>
           </Link>
+          </motion.div>
         ))}
       </div>
       )}
