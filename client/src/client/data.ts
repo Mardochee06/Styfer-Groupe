@@ -10,10 +10,11 @@ export const definirWhatsapp = (n?: string | null) => { if (n) numeroWhatsapp = 
 export const wa = (message: string) => `https://wa.me/${numeroWhatsapp}?text=${encodeURIComponent(message)}`;
 export const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} FCFA`;
 
-export type BrancheClient = 'IMMOBILIER' | 'AUTO' | 'SERVICE' | 'ONLINE' | 'FINANCE';
+export type BrancheClient = 'IMMOBILIER' | 'AUTO' | 'ENERGIE' | 'SERVICE' | 'ONLINE' | 'FINANCE';
 export const BRANCHES_CLIENT: { key: BrancheClient; nom: string; accroche: string; photo: string; lien: string }[] = [
   { key: 'IMMOBILIER', nom: 'Immobilier', accroche: 'Appartements, villas et terrains · visite vidéo', photo: '/client/apt-salon.jpg', lien: '/client/immobilier' },
   { key: 'AUTO', nom: 'Auto', accroche: 'Achat et location de véhicules', photo: '/client/4x4.jpg', lien: '/client/auto' },
+  { key: 'ENERGIE', nom: 'Énergie', accroche: 'Vente et livraison de carburant au litre', photo: '/branches/energie.jpg', lien: '/client/energie' },
   { key: 'SERVICE', nom: 'Service', accroche: 'Agents de sécurité et dames de ménage', photo: '/client/securite.jpg', lien: '/client/service' },
   { key: 'ONLINE', nom: 'Online', accroche: 'Réseaux sociaux, sites et applications', photo: '/client/online.jpg', lien: '/client/online' },
   { key: 'FINANCE', nom: 'Finance', accroche: 'Prêts de 500 000 à 10 000 000 FCFA', photo: '/client/finance.jpg', lien: '/client/finance' },
@@ -60,6 +61,22 @@ export const SITE_DEFAUT: Site = {
 /** Conditions des prêts STYFER Finance (réglées par le DG Finances) ; valeurs de repli. */
 export type ParamPret = { min: number; max: number; pas: number; durees: number[]; tauxMensuel: number; fraisDossier: number; tauxEndettement: number };
 export const PRET_DEFAUT: ParamPret = { min: 500000, max: 10000000, pas: 100000, durees: [3, 6, 9, 12, 18, 24], tauxMensuel: 0.02, fraisDossier: 0.02, tauxEndettement: 1 / 3 };
+
+/** Carburants et conditions de livraison STYFER Énergie (valeurs de repli). */
+export type CarburantVitrine = { code: string; nom: string; prix_litre: number; stock_litres: number; actif: boolean };
+export type ParamEnergie = {
+  fraisLivraison: number; seuilLivraisonGratuite: number; litresMin: number; litresMax: number;
+  zonesLivraison: string; delaiMoyen: string; carburants: CarburantVitrine[];
+};
+export const ENERGIE_DEFAUT: ParamEnergie = {
+  fraisLivraison: 2000, seuilLivraisonGratuite: 50, litresMin: 1, litresMax: 1000,
+  zonesLivraison: 'Brazzaville (tous quartiers)', delaiMoyen: 'Sous 1 à 2 heures',
+  carburants: [
+    { code: 'ESSENCE', nom: 'Super (Essence)', prix_litre: 775, stock_litres: 0, actif: true },
+    { code: 'GASOIL', nom: 'Gasoil (Diesel)', prix_litre: 625, stock_litres: 0, actif: true },
+    { code: 'PETROLE', nom: 'Pétrole lampant', prix_litre: 550, stock_litres: 0, actif: true },
+  ],
+};
 /** Mensualité constante (amortissement classique). */
 export function simulerPret(montant: number, mois: number, p: ParamPret) {
   const r = p.tauxMensuel;

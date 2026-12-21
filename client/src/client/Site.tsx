@@ -5,7 +5,7 @@
 import { MODE } from '../lib/mode';
 import clsx from 'clsx';
 import { motion } from 'motion/react';
-import { Car, Home, KeyRound, Landmark, Lock, ShieldCheck, UserRound } from 'lucide-react';
+import { Car, Fuel, Home, KeyRound, Landmark, Lock, UserRound } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeToggle } from '../components/ui';
@@ -13,6 +13,7 @@ import { isLight } from '../lib/theme';
 import Accueil from './Accueil';
 import { useReglages } from './vitrine';
 import { Auto, VehiculeFiche } from './Auto';
+import { Energie } from './Energie';
 import { BienFiche, Immobilier } from './Immobilier';
 import { Annonceurs, Finance, Online, Service } from './Autres';
 import MonEspace from './MonEspace';
@@ -22,10 +23,17 @@ const TABS = [
   { to: '/client', label: 'Accueil', icon: Home },
   { to: '/client/immobilier', label: 'Immobilier', icon: KeyRound },
   { to: '/client/auto', label: 'Auto', icon: Car },
-  { to: '/client/service', label: 'Service', icon: ShieldCheck },
+  { to: '/client/energie', label: 'Énergie', icon: Fuel },
   { to: '/client/finance', label: 'Finance', icon: Landmark },
 ];
-const NAV = [...TABS.slice(1, 4), { to: '/client/online', label: 'Online' }, TABS[4]];
+const NAV = [
+  { to: '/client/immobilier', label: 'Immobilier' },
+  { to: '/client/auto', label: 'Auto' },
+  { to: '/client/energie', label: 'Énergie' },
+  { to: '/client/service', label: 'Service' },
+  { to: '/client/online', label: 'Online' },
+  { to: '/client/finance', label: 'Finance' },
+];
 
 export default function Site() {
   const loc = useLocation();
@@ -60,6 +68,7 @@ export default function Site() {
             <Route path="immobilier/:id" element={<BienFiche />} />
             <Route path="auto" element={<Auto />} />
             <Route path="auto/:id" element={<VehiculeFiche />} />
+            <Route path="energie" element={<Energie />} />
             <Route path="service" element={<Service />} />
             <Route path="online" element={<Online />} />
             <Route path="finance" element={<Finance />} />
@@ -72,7 +81,7 @@ export default function Site() {
         <footer className="mt-14 grid grid-cols-1 gap-5 border-t border-white/10 pt-8 text-sm text-slate-400 md:grid-cols-3">
           <div>
             <img src={isLight() ? '/logo-styfer-light.png' : '/logo-styfer.png'} alt="STYFER GROUPE" className="h-9 w-auto" />
-            <p className="mt-3">Immobilier, Auto, Service, Online et Finance : un seul interlocuteur à Brazzaville.</p>
+            <p className="mt-3">Immobilier, Auto, Énergie, Service, Online et Finance : un seul interlocuteur à Brazzaville.</p>
           </div>
           <div>
             <div className="font-semibold text-white">Agence STYFER</div>

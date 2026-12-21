@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { journal, one, q, today } from '../db.js';
 import { frais, mensualite } from '../finance.js';
 import { lire } from '../parametres.js';
+import { calculerCommande } from './energie.js';
 
 const r = Router();
 type Client = { cid: number; nom: string; telephone: string };
@@ -66,7 +67,7 @@ r.get('/demandes', async (req, res) => {
 
 r.post('/demandes', async (req, res) => {
   const d = z.object({
-    branche: z.enum(['IMMOBILIER', 'AUTO', 'SERVICE', 'ONLINE', 'FINANCE']),
+    branche: z.enum(['IMMOBILIER', 'AUTO', 'ENERGIE', 'SERVICE', 'ONLINE', 'FINANCE']),
     type: z.enum(['VISITE', 'RESERVATION', 'LOCATION', 'ESSAI', 'DEVIS', 'COMMANDE', 'RENDEZ_VOUS']),
     objet: z.string().trim().min(3).max(200), details: z.string().trim().min(3).max(3000),
     montant_estime: z.number().int().min(0).max(1e10).nullable().optional(),
@@ -144,6 +145,52 @@ r.post('/prets/:id/annuler', async (req, res) => {
   if (!['DEMANDE', 'ETUDE', 'A_DECIDER', 'ACCORDE'].includes(p.statut)) return res.status(409).json({ error: 'Ce dossier ne peut plus être annulé en ligne : contactez l’agence' });
   await q(`UPDATE prets SET statut = 'ANNULE', annule_par = 'CLIENT', motif = 'Annulé par le client', maj_le = $2 WHERE id = $1`, [p.id, today()]);
   await journal('Finance', `${p.ref} annulé par le client`, client(req).nom);
+  res.json({ ok: true });
+});
+
+// ---------- STYFER Énergie : commandes de carburant au litre ----------
+const SELECT_ENERGIE = `SELECT id, 'STYFER-EN-' || lpad(id::text, 4, '0') AS ref, date_commande::text date_commande, carburant_code, carburant_nom,
+  litres::float litres, prix_litre, sous_total, mode, frais_livraison, total, adresse, creneau, notes, statut, livreur, mode_paiement,
+  paye_le::text paye_le, message_staff, annule_par, motif_annulation FROM commandes_energie`;
+
+r.get('/energie', async (req, res) => {
+  res.json({ today: today(), commandes: await q(`${SELECT_ENERGIE} WHERE client_id = $1 ORDER BY id DESC`, [client(req).cid]) });
+});
+
+r.post('/energie', async (req, res) => {
+  const p = await lire('energie');
+  const d = z.object({
+    carburant_code: z.string().trim().min(2),
+    litres: z.number().min(p.litresMin, `Quantité minimum : ${p.litresMin} L`).max(p.litresMax, `Quantité maximum en ligne : ${p.litresMax} L (utilisez le devis pro au-delà)`),
+    mode: z.enum(['LIVRAISON', 'RETRAIT']),
+    adresse: z.string().trim().max(250).optional().default(''),
+    creneau: z.string().trim().max(80).optional().default(''),
+    notes: z.string().trim().max(500).optional().default(''),
+  }).parse(req.body);
+  if (d.mode === 'LIVRAISON' && d.adresse.length < 3) return res.status(400).json({ error: 'Indiquez votre quartier ou adresse de livraison' });
+  const carb = await one('SELECT code, nom, prix_litre, actif FROM energie_carburants WHERE code = $1', [d.carburant_code]);
+  if (!carb || !carb.actif) return res.status(400).json({ error: 'Ce carburant n’est pas disponible actuellement' });
+  const ouvertes = await one(`SELECT count(*)::int n FROM commandes_energie WHERE client_id = $1 AND statut IN ('NOUVELLE','CONFIRMEE','EN_LIVRAISON','PRETE')`, [client(req).cid]);
+  if (ouvertes.n >= 5) return res.status(429).json({ error: 'Vous avez déjà 5 commandes carburant en cours' });
+
+  const { sous_total, frais_livraison, total } = calculerCommande(carb.prix_litre, d.litres, d.mode, p);
+  const c = client(req);
+  const t = today();
+  const row = await one(`INSERT INTO commandes_energie
+    (client_id, client_nom, client_tel, date_commande, carburant_code, carburant_nom, litres, prix_litre, sous_total, mode, frais_livraison, total, adresse, creneau, notes, maj_le)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$4)
+    RETURNING id, 'STYFER-EN-' || lpad(id::text, 4, '0') AS ref, total`,
+    [c.cid, c.nom, c.telephone, t, carb.code, carb.nom, d.litres, carb.prix_litre, sous_total, d.mode, frais_livraison, total, d.adresse || null, d.creneau || null, d.notes || null]);
+  await journal('Énergie', `Commande client ${row.ref} : ${d.litres} L de ${carb.nom} (${d.mode === 'LIVRAISON' ? 'livraison' : 'retrait'}, ${total.toLocaleString('fr-FR')} FCFA) · ${c.nom}`, 'Espace client');
+  res.status(201).json(row);
+});
+
+r.post('/energie/:id/annuler', async (req, res) => {
+  const c = await one(`SELECT id, statut, 'STYFER-EN-' || lpad(id::text, 4, '0') AS ref FROM commandes_energie WHERE id = $1 AND client_id = $2`, [req.params.id, client(req).cid]);
+  if (!c) return res.status(404).json({ error: 'Commande introuvable' });
+  if (!['NOUVELLE', 'CONFIRMEE'].includes(c.statut)) return res.status(409).json({ error: 'Cette commande est déjà en livraison ou clôturée : contactez l’agence' });
+  await q(`UPDATE commandes_energie SET statut = 'ANNULEE', annule_par = 'CLIENT', motif_annulation = 'Annulée par le client', maj_le = $2 WHERE id = $1`, [c.id, today()]);
+  await journal('Énergie', `${c.ref} annulée par le client`, client(req).nom);
   res.json({ ok: true });
 });
 

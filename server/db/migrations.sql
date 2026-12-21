@@ -423,3 +423,70 @@ CREATE UNIQUE INDEX IF NOT EXISTS utilisateurs_personne ON utilisateurs(personne
 ALTER TABLE utilisateurs DROP CONSTRAINT IF EXISTS utilisateurs_role_check;
 ALTER TABLE utilisateurs ADD CONSTRAINT utilisateurs_role_check CHECK (role IN ('DRH','DAF','SECRETARIAT','INFORMATIQUE','EMPLOYE'));
 ALTER TABLE personnes ADD COLUMN IF NOT EXISTS photo_mini TEXT;  -- vignette ~96 px pour les listes
+
+-- STYFER Énergie : vente et livraison de carburant au litre, approvisionnement sur mesure, stock et mouvements.
+ALTER TABLE demandes_clients DROP CONSTRAINT IF EXISTS demandes_clients_branche_check;
+ALTER TABLE demandes_clients ADD CONSTRAINT demandes_clients_branche_check CHECK (branche IN ('IMMOBILIER','AUTO','ENERGIE','SERVICE','ONLINE','FINANCE'));
+
+CREATE TABLE IF NOT EXISTS energie_carburants (
+  code TEXT PRIMARY KEY,
+  nom TEXT NOT NULL,
+  prix_litre INT NOT NULL CHECK (prix_litre >= 0),
+  stock_litres NUMERIC(10,1) NOT NULL DEFAULT 0 CHECK (stock_litres >= 0),
+  seuil_alerte INT NOT NULL DEFAULT 200 CHECK (seuil_alerte >= 0),
+  actif BOOLEAN NOT NULL DEFAULT true,
+  ordre INT NOT NULL DEFAULT 0,
+  maj_le DATE,
+  maj_par TEXT
+);
+INSERT INTO energie_carburants (code, nom, prix_litre, stock_litres, seuil_alerte, actif, ordre) VALUES
+  ('ESSENCE', 'Super (Essence)', 775, 0, 250, true, 1),
+  ('GASOIL', 'Gasoil (Diesel)', 625, 0, 300, true, 2),
+  ('PETROLE', 'Pétrole lampant', 550, 0, 150, true, 3)
+ON CONFLICT (code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS commandes_energie (
+  id SERIAL PRIMARY KEY,
+  client_id INT REFERENCES clients(id) ON DELETE SET NULL,
+  client_nom TEXT NOT NULL,
+  client_tel TEXT NOT NULL,
+  date_commande DATE NOT NULL,
+  carburant_code TEXT NOT NULL REFERENCES energie_carburants(code),
+  carburant_nom TEXT NOT NULL,
+  litres NUMERIC(10,1) NOT NULL CHECK (litres > 0),
+  prix_litre INT NOT NULL CHECK (prix_litre >= 0),
+  sous_total INT NOT NULL CHECK (sous_total >= 0),
+  mode TEXT NOT NULL CHECK (mode IN ('LIVRAISON','RETRAIT')),
+  frais_livraison INT NOT NULL DEFAULT 0 CHECK (frais_livraison >= 0),
+  total INT NOT NULL CHECK (total >= 0),
+  adresse TEXT,
+  creneau TEXT,
+  notes TEXT,
+  statut TEXT NOT NULL DEFAULT 'NOUVELLE' CHECK (statut IN ('NOUVELLE','CONFIRMEE','EN_LIVRAISON','PRETE','LIVREE','ANNULEE')),
+  livreur TEXT,
+  mode_paiement TEXT CHECK (mode_paiement IN ('ESPECES','MOBILE_MONEY','VIREMENT')),
+  paye_le DATE,
+  message_staff TEXT,
+  annule_par TEXT,
+  motif_annulation TEXT,
+  traite_par TEXT,
+  maj_le DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS commandes_energie_client ON commandes_energie(client_id);
+
+CREATE TABLE IF NOT EXISTS energie_mouvements (
+  id SERIAL PRIMARY KEY,
+  date_mvt DATE NOT NULL,
+  carburant_code TEXT NOT NULL REFERENCES energie_carburants(code),
+  type TEXT NOT NULL CHECK (type IN ('ENTREE','SORTIE_COMMANDE','SORTIE_INTERNE','AJUSTEMENT')),
+  litres NUMERIC(10,1) NOT NULL,
+  cout_unitaire INT,
+  montant_total INT,
+  fournisseur TEXT,
+  reference TEXT,
+  commande_id INT REFERENCES commandes_energie(id) ON DELETE SET NULL,
+  note TEXT,
+  auteur TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

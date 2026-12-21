@@ -3,7 +3,7 @@
  * (personnel et présence, activité clients, publications de la vitrine, prêts pour STYFER Finance).
  */
 import clsx from 'clsx';
-import { AlertTriangle, ArrowRight, BriefcaseBusiness, FolderOpen, Handshake, Landmark, LayoutGrid, Megaphone, UserRoundX, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BriefcaseBusiness, FolderOpen, Fuel, Handshake, Landmark, LayoutGrid, Megaphone, UserRoundX, Users } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardTitle, Empty, Loader, PageHeader } from '../components/ui';
@@ -16,7 +16,8 @@ type RH = { effectif: number; parStatut: Record<string, number>; masseSalariale:
   aujourdhui: Record<string, number>; absencesAttente: number; postesOuverts: number; dossiersIncomplets: number; serie: { semaine: string; taux: number }[] };
 type Clients = { total: number; recentes: number; parStatut: Record<string, number>; parType: Record<string, number>; montantConfirme: number; publications: { genre: string; enLigne: number; total: number } | null };
 type Finance = { parStatut: Record<string, { n: number; montant: number }>; capital_restant: number; interets_attendus: number; encaisse_mois: number; attendu_mois: number; retards: number; montant_retard: number };
-type B = { branche: string; rh: RH | null; clients: Clients | null; finance: Finance | null };
+type EnergieBr = { actives: number; nouvelles: number; livrees_mois: number; litres_mois: number; ca_mois: number; stock_bas: number; carburants: { code: string; nom: string; prix_litre: number; stock_litres: number; seuil_alerte: number }[] };
+type B = { branche: string; rh: RH | null; clients: Clients | null; finance: Finance | null; energie: EnergieBr | null };
 
 const NOMS: Record<string, string> = { IMMOBILIER: 'Immobilier', AUTO: 'Auto', ENERGIE: 'Énergie', SERVICE: 'Service', ONLINE: 'Online', FINANCE: 'Finance', DIRECTION: 'Direction' };
 const TYPES: Record<string, string> = { VISITE: 'Visites', RESERVATION: 'Réservations', LOCATION: 'Locations', ESSAI: 'Essais', DEVIS: 'Devis', COMMANDE: 'Commandes', RENDEZ_VOUS: 'Rendez-vous' };
@@ -66,7 +67,7 @@ function Ensemble({ branches, choisir }: { branches: B[]; choisir: (k: string) =
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {branches.map((x) => {
-          const alerte = (x.rh && (x.rh.absencesAttente || x.rh.dossiersIncomplets)) || (x.clients && ouvertes(x.clients)) || (x.finance && x.finance.retards);
+          const alerte = (x.rh && (x.rh.absencesAttente || x.rh.dossiersIncomplets)) || (x.clients && ouvertes(x.clients)) || (x.finance && x.finance.retards) || (x.energie && (x.energie.nouvelles || x.energie.stock_bas));
           return (
             <button key={x.branche} onClick={() => choisir(x.branche)} className="glass relative overflow-hidden !p-4 text-left transition hover:bg-white/[.04]">
               <span className="absolute inset-x-0 top-0 h-1" style={{ background: C.branche(x.branche) }} />
@@ -226,6 +227,27 @@ function Detail({ b }: { b: B }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {([['DEMANDE', 'Demandes'], ['ETUDE', 'En étude'], ['A_DECIDER', 'À décider'], ['ACCORDE', 'À signer'], ['REFUSE', 'Refusés']] as [string, string][]).map(([k, l]) => (
               <span key={k} className="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300">{l} · <span className="font-semibold text-white">{finance.parStatut[k]?.n ?? 0}</span></span>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {b.energie && (
+        <Card>
+          <CardTitle icon={<Fuel className="h-4 w-4" />} action={<Link to="/energie" className="flex items-center gap-1 text-xs text-slate-400 hover:text-white">Gérer Énergie <ArrowRight className="h-3.5 w-3.5" /></Link>}>Activité carburant & stocks</CardTitle>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {([['Commandes actives', b.energie.actives, `${b.energie.nouvelles} nouvelle(s)`, b.energie.nouvelles > 0],
+              ['Volume vendu (mois)', `${virgule(b.energie.litres_mois)} L`, `${b.energie.livrees_mois} commande(s)`, false],
+              ['Encaissé (mois)', fmtFCFA(b.energie.ca_mois), 'carburant + livraisons', false],
+              ['Alertes stock', b.energie.stock_bas, b.energie.stock_bas ? 'approvisionnement requis' : 'niveaux normaux', b.energie.stock_bas > 0]] as [string, string | number, string, boolean][]).map(([l, v, s, al]) => (
+              <div key={l} className="rounded-2xl border border-white/10 p-3" style={al ? { borderColor: `${C.amber}66` } : undefined}><div className="text-xs text-slate-400">{l}</div><div className="mt-0.5 font-display text-xl font-bold text-white">{v}</div><div className="text-xs text-slate-500">{s}</div></div>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {b.energie.carburants.map((c) => (
+              <span key={c.code} className="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300" style={c.stock_litres <= c.seuil_alerte ? { borderColor: `${C.amber}66` } : undefined}>
+                {c.nom} · <span className="font-semibold text-white">{virgule(c.stock_litres)} L</span> ({fmtFCFA(c.prix_litre)}/L)
+              </span>
             ))}
           </div>
         </Card>

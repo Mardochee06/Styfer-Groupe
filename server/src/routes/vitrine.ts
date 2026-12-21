@@ -19,9 +19,15 @@ publique.get('/', async (_req, res) => {
   const rows = await q(`SELECT id, genre, contenu FROM vitrine_elements WHERE publie
      AND (genre <> 'AFFICHE' OR ((debut IS NULL OR debut <= $1) AND (fin IS NULL OR fin >= $1))) ORDER BY ordre, id`, [t]);
   res.set('Cache-Control', 'no-cache');
-  const [pret, site] = await Promise.all([lire('pret'), lire('site')]);
+  const [pret, site, energieParam, carburants] = await Promise.all([
+    lire('pret'),
+    lire('site'),
+    lire('energie'),
+    q(`SELECT code, nom, prix_litre, stock_litres::float stock_litres, actif FROM energie_carburants WHERE actif ORDER BY ordre, code`),
+  ]);
   res.json({
     pret, site,
+    energie: { ...energieParam, carburants },
     biens: rows.filter((r) => r.genre === 'BIEN').map(forme),
     vehicules: rows.filter((r) => r.genre === 'VEHICULE').map(forme),
     affiches: rows.filter((r) => r.genre === 'AFFICHE').map(forme),

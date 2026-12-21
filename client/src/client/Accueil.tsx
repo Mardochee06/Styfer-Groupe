@@ -79,7 +79,7 @@ export default function Accueil() {
         <div className="relative max-w-xl">
           <div className="hero-muted text-xs font-semibold uppercase tracking-[0.25em]">STYFER GROUPE · Brazzaville</div>
           <h1 className="mt-3 font-display text-[2rem] font-bold leading-[1.1] md:text-5xl">Se loger, rouler, être servi.<br /><span className="hero-accent">Au même endroit.</span></h1>
-          <p className="hero-muted mt-3 text-sm md:text-base">Appartements et terrains, véhicules, sécurité et ménage, visibilité en ligne et financement de vos projets.</p>
+          <p className="hero-muted mt-3 text-sm md:text-base">Appartements et terrains, véhicules, carburant au litre, sécurité et ménage, visibilité en ligne et financement de vos projets.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <a href="#services" className="hero-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Découvrir nos services <ArrowRight className="h-4 w-4" /></a>
             <a href={wa('Bonjour STYFER, je souhaite être conseillé(e).')} target="_blank" rel="noreferrer" className="hero-btn-ghost inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
@@ -91,10 +91,10 @@ export default function Accueil() {
 
       <section id="services" className="mt-10 scroll-mt-20">
         <h2 className="mb-3 font-display text-xl font-bold text-white">Nos services</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {BRANCHES_CLIENT.map((b, i) => (
-            <motion.div key={b.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={clsx(i === 0 && 'col-span-2 lg:col-span-1')}>
-              <Link to={b.lien} className={clsx('photo-tile group relative block overflow-hidden rounded-[24px]', i === 0 ? 'h-48 lg:h-64' : 'h-44 lg:h-64')}>
+            <motion.div key={b.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+              <Link to={b.lien} className="photo-tile group relative block h-44 overflow-hidden rounded-[24px] lg:h-56">
                 <img src={b.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                 <div className="absolute inset-x-0 bottom-0 z-10 p-4">
                   <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] opacity-75"><span>0{i + 1}</span><span className="h-[3px] w-6 rounded-full" style={{ background: C.branche(b.key) }} /></div>

@@ -10,11 +10,12 @@ import { Badge, Modal, MotDePasse } from '../components/ui';
 import { C } from '../lib/theme';
 import { fcfa } from './data';
 import { acceder, ecrireSession, espace } from './espace';
+import { MesCommandesEnergie } from './Energie';
 import { MesPrets } from './Pret';
 import { NoteAgence, Titre, useSession } from './ui';
 
 type D = Record<string, any>;
-const BR: Record<string, string> = { IMMOBILIER: 'Immobilier', AUTO: 'Auto', SERVICE: 'Service', ONLINE: 'Online', FINANCE: 'Finance' };
+const BR: Record<string, string> = { IMMOBILIER: 'Immobilier', AUTO: 'Auto', ENERGIE: 'Énergie', SERVICE: 'Service', ONLINE: 'Online', FINANCE: 'Finance' };
 const TY: Record<string, string> = { VISITE: 'Visite', RESERVATION: 'Réservation', LOCATION: 'Location', ESSAI: 'Essai', DEVIS: 'Devis', COMMANDE: 'Commande', RENDEZ_VOUS: 'Rendez-vous' };
 const ST: Record<string, [string, () => string, string]> = {
   NOUVELLE: ['Envoyée', () => C.amber, 'Un conseiller va prendre votre demande en charge.'],
@@ -56,10 +57,10 @@ function Connexion() {
 }
 
 function Suivi() {
-  const [data, setData] = useState<{ today: string; client: { nom: string; telephone: string }; demandes: D[]; prets: D[] } | null>(null);
+  const [data, setData] = useState<{ today: string; client: { nom: string; telephone: string }; demandes: D[]; prets: D[]; energie: D[] } | null>(null);
   const [err, setErr] = useState('');
   const [payer, setPayer] = useState<D | null>(null);
-  const charger = useCallback(() => Promise.all([espace('/demandes'), espace('/prets')]).then(([d, p]) => setData({ ...d, prets: p.prets })).catch((e) => setErr(e.message)), []);
+  const charger = useCallback(() => Promise.all([espace('/demandes'), espace('/prets'), espace('/energie')]).then(([d, p, en]) => setData({ ...d, prets: p.prets, energie: en.commandes })).catch((e) => setErr(e.message)), []);
   useEffect(() => { charger(); }, [charger]);
   const annuler = async (d: D) => {
     if (!confirm(`Annuler la demande ${d.ref} ?`)) return;
@@ -68,6 +69,10 @@ function Suivi() {
   const annulerPret = async (p: D) => {
     if (!confirm(`Annuler la demande de prêt ${p.ref} ?`)) return;
     try { await espace(`/prets/${p.id}/annuler`, { method: 'POST', body: {} }); charger(); } catch (e) { alert((e as Error).message); }
+  };
+  const annulerEnergie = async (c: D) => {
+    if (!confirm(`Annuler la commande ${c.ref} ?`)) return;
+    try { await espace(`/energie/${c.id}/annuler`, { method: 'POST', body: {} }); charger(); } catch (e) { alert((e as Error).message); }
   };
   if (err) return <p className="text-slate-400">{err}</p>;
   if (!data) return <div className="h-40 animate-pulse rounded-3xl bg-white/5" />;
@@ -79,8 +84,9 @@ function Suivi() {
         <div className="min-w-0 flex-1"><Titre surtitre="Mon espace" titre={`Bonjour ${data.client.nom.split(' ')[0]}`} /></div>
         <button onClick={() => ecrireSession(null)} className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400 hover:text-white"><LogOut className="h-3.5 w-3.5" />Déconnexion</button>
       </div>
+      <MesCommandesEnergie commandes={data.energie} onAnnuler={annulerEnergie} />
       <MesPrets prets={data.prets} today={data.today} onAnnuler={annulerPret} />
-      {data.demandes.length === 0 && data.prets.length === 0 && (
+      {data.demandes.length === 0 && data.prets.length === 0 && data.energie.length === 0 && (
         <div className="glass !p-6 text-center">
           <UserRound className="mx-auto h-8 w-8 text-accent-400" />
           <p className="mt-2 text-sm text-slate-400">Aucune demande pour l'instant.</p>

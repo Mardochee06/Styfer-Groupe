@@ -95,7 +95,7 @@ export function ChampsContact({ saisie, maj, session }: ReturnType<typeof useCon
 }
 export const signature = (c: { nom: string; tel: string }) => `\n\n${c.nom} · ${c.tel}`;
 
-type Demande = { branche: 'IMMOBILIER' | 'AUTO' | 'SERVICE' | 'ONLINE' | 'FINANCE'; type: 'VISITE' | 'RESERVATION' | 'LOCATION' | 'ESSAI' | 'DEVIS' | 'COMMANDE' | 'RENDEZ_VOUS'; objet: string; montant_estime?: number | null; date_souhaitee?: string | null };
+type Demande = { branche: 'IMMOBILIER' | 'AUTO' | 'ENERGIE' | 'SERVICE' | 'ONLINE' | 'FINANCE'; type: 'VISITE' | 'RESERVATION' | 'LOCATION' | 'ESSAI' | 'DEVIS' | 'COMMANDE' | 'RENDEZ_VOUS'; objet: string; montant_estime?: number | null; date_souhaitee?: string | null };
 /**
  * Envoi d'une demande : crée le compte (ou connecte) au besoin, enregistre la demande chez STYFER,
  * puis propose de prévenir aussi un conseiller sur WhatsApp.

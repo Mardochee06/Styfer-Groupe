@@ -1,9 +1,9 @@
 /** Contenu publié de la vitrine (biens, véhicules, affiches), chargé une fois puis gardé en mémoire. */
 import { useEffect, useState } from 'react';
-import { PRET_DEFAUT, SITE_DEFAUT, definirWhatsapp, type Affiche, type Bien, type ParamPret, type Site, type Vehicule } from './data';
+import { ENERGIE_DEFAUT, PRET_DEFAUT, SITE_DEFAUT, definirWhatsapp, type Affiche, type Bien, type ParamEnergie, type ParamPret, type Site, type Vehicule } from './data';
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-export type Vitrine = { biens: Bien[]; vehicules: Vehicule[]; affiches: Affiche[]; pret?: ParamPret; site?: Site };
+export type Vitrine = { biens: Bien[]; vehicules: Vehicule[]; affiches: Affiche[]; pret?: ParamPret; site?: Site; energie?: ParamEnergie };
 let cache: Vitrine | null = null;
 let enCours: Promise<Vitrine> | null = null;
 
@@ -26,5 +26,5 @@ export function useVitrine() {
 /** Tarifs, coordonnées et conditions des prêts en vigueur (valeurs de repli tant que la vitrine charge). */
 export function useReglages() {
   const { vitrine } = useVitrine();
-  return { site: vitrine?.site ?? SITE_DEFAUT, pret: vitrine?.pret ?? PRET_DEFAUT, pret_charge: !!vitrine?.pret };
+  return { site: vitrine?.site ?? SITE_DEFAUT, pret: vitrine?.pret ?? PRET_DEFAUT, pret_charge: !!vitrine?.pret, energie: vitrine?.energie ?? ENERGIE_DEFAUT };
 }

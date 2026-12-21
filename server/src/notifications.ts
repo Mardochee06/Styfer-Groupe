@@ -66,6 +66,14 @@ export const msg = {
     `Bonjour ${prenom(nom)}, après étude, votre demande de prêt ${ref} n'a pas été retenue : ${motif}. Un conseiller STYFER Finance peut vous recevoir pour en parler.`,
   pretSigne: (nom: string, ref: string, montant: number, premiere: string, mens: number) =>
     `Merci ${prenom(nom)}. Votre prêt ${ref} de ${fcfa(montant)} est en place. Première échéance de ${fcfa(mens)} le ${jj(premiere)}. Échéancier : ${URL_ESPACE}`,
+  energieConfirmee: (nom: string, ref: string, carburant: string, litres: number, total: number, mode: string, creneau?: string | null, note?: string | null) =>
+    `Bonjour ${prenom(nom)}, votre commande STYFER Énergie ${ref} (${litres} L de ${carburant} · ${fcfa(total)}) est confirmée (${mode === 'LIVRAISON' ? 'livraison' : 'retrait en agence'}${creneau ? ` · ${creneau}` : ''}).${note ? `\n${note}` : ''}\nSuivi : ${URL_ESPACE}`,
+  energieEnRoute: (nom: string, ref: string, carburant: string, litres: number, livreur: string) =>
+    `Bonjour ${prenom(nom)}, votre commande ${ref} (${litres} L de ${carburant}) est en cours de livraison avec ${livreur}. Merci de préparer le règlement à la réception. STYFER Énergie`,
+  energiePrete: (nom: string, ref: string, carburant: string, litres: number, total: number) =>
+    `Bonjour ${prenom(nom)}, votre commande ${ref} (${litres} L de ${carburant} · ${fcfa(total)}) est prête à être retirée à l'agence STYFER Énergie.`,
+  energieAnnulee: (nom: string, ref: string, motif: string) =>
+    `Bonjour ${prenom(nom)}, votre commande STYFER Énergie ${ref} a été annulée : ${motif}. Nos conseillers restent à votre disposition.`,
 };
 
 /**

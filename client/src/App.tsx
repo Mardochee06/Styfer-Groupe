@@ -21,6 +21,7 @@ import Prets from './pages/Prets';
 import Messages from './pages/Messages';
 import Branches from './pages/Branches';
 import Logistique from './pages/Logistique';
+import Energie from './pages/Energie';
 import SiteContenu from './pages/SiteContenu';
 import Comptes from './pages/Comptes';
 import MotDePasseProvisoire from './pages/MotDePasseProvisoire';
@@ -94,6 +95,7 @@ export default function App() {
         <Route path="discipline" element={<Discipline />} />
         <Route path="demandes" element={<Demandes />} />
         <Route path="clients" element={<DemandesClients />} />
+        <Route path="energie" element={<Energie />} />
         <Route path="publications" element={<Publications />} />
         <Route path="prets" element={<Prets />} />
         <Route path="messages" element={<Messages />} />

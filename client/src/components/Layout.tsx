@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import Copilote from './Copilote';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarDays, KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { CalendarDays, Fuel, KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -54,6 +54,7 @@ const NAV = [
   { to: '/carrieres', label: 'Carrières', icon: TrendingUp },
   { to: '/discipline', label: 'Discipline', icon: Scale, roles: ['DRH'] },
   { to: '/clients', label: 'Demandes clients', icon: Handshake },
+  { to: '/energie', label: 'STYFER Énergie', icon: Fuel },
   { to: '/logistique', label: 'Finances & Logistique', icon: Wallet },
   { to: '/prets', label: 'Prêts', icon: Landmark },
   { to: '/messages', label: 'Messages clients', icon: MessageCircle },

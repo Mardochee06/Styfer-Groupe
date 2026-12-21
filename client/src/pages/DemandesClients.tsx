@@ -14,7 +14,7 @@ import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
 
 type D = Record<string, any>;
-export const BRANCHES_CLIENT: Record<string, string> = { IMMOBILIER: 'Immobilier', AUTO: 'Auto', SERVICE: 'Service', ONLINE: 'Online', FINANCE: 'Finance' };
+export const BRANCHES_CLIENT: Record<string, string> = { IMMOBILIER: 'Immobilier', AUTO: 'Auto', ENERGIE: 'Énergie', SERVICE: 'Service', ONLINE: 'Online', FINANCE: 'Finance' };
 export const TYPES_CLIENT: Record<string, string> = { VISITE: 'Visite', RESERVATION: 'Réservation', LOCATION: 'Location', ESSAI: 'Essai', DEVIS: 'Devis', COMMANDE: 'Commande', RENDEZ_VOUS: 'Rendez-vous' };
 export const STATUT_CLIENT: Record<string, [string, () => string]> = {
   NOUVELLE: ['Nouvelle', () => C.amber], EN_COURS: ['En cours', () => C.accent], CONFIRMEE: ['Confirmée', () => C.green], TERMINEE: ['Terminée', () => C.slate], ANNULEE: ['Annulée', () => C.red],

@@ -8,13 +8,13 @@ import { q, today } from '../db.js';
 
 const r = Router();
 const RH = ['DIRECTION', 'IMMOBILIER', 'AUTO', 'ENERGIE', 'SERVICE'];
-const CLIENTS = ['IMMOBILIER', 'AUTO', 'SERVICE', 'ONLINE']; // Finance : les demandes passent par les dossiers de prêt
+const CLIENTS = ['IMMOBILIER', 'AUTO', 'ENERGIE', 'SERVICE', 'ONLINE']; // Finance : les demandes passent par les dossiers de prêt
 const ORDRE = ['IMMOBILIER', 'AUTO', 'ENERGIE', 'SERVICE', 'ONLINE', 'FINANCE', 'DIRECTION'];
 
 r.get('/', async (req, res) => {
   const t = today();
   const directeur = req.user.role === 'DRH' || req.user.role === 'DAF';
-  const [eff, pres, jour, serie, abs, postes, pieces, dem, types, pubs, prets, ech] = await Promise.all([
+  const [eff, pres, jour, serie, abs, postes, pieces, dem, types, pubs, prets, ech, nrjCmd, nrjStock] = await Promise.all([
     q(`SELECT branche, statut, count(*)::int n, COALESCE(sum(salaire) FILTER (WHERE statut = 'Salarié'), 0)::bigint masse
        FROM personnes WHERE situation <> 'Sorti' GROUP BY 1, 2`),
     q(`SELECT p.branche, count(*) FILTER (WHERE pr.statut IN ('PRESENT','RETARD'))::int presents, count(*) FILTER (WHERE pr.statut = 'RETARD')::int retards,
@@ -40,6 +40,13 @@ r.get('/', async (req, res) => {
               count(*) FILTER (WHERE e.paye_le IS NULL AND e.date_echeance < $1)::int retards,
               COALESCE(sum(e.montant) FILTER (WHERE e.paye_le IS NULL AND e.date_echeance < $1), 0)::bigint montant_retard
        FROM echeances_pret e JOIN prets p ON p.id = e.pret_id WHERE p.statut IN ('EN_COURS','SOLDE')`, [t]),
+    q(`SELECT count(*) FILTER (WHERE statut IN ('NOUVELLE','CONFIRMEE','EN_LIVRAISON','PRETE'))::int actives,
+              count(*) FILTER (WHERE statut = 'NOUVELLE')::int nouvelles,
+              count(*) FILTER (WHERE statut = 'LIVREE' AND to_char(paye_le, 'YYYY-MM') = to_char($1::date, 'YYYY-MM'))::int livrees_mois,
+              COALESCE(sum(litres) FILTER (WHERE statut = 'LIVREE' AND to_char(paye_le, 'YYYY-MM') = to_char($1::date, 'YYYY-MM')), 0)::float litres_mois,
+              COALESCE(sum(total) FILTER (WHERE statut = 'LIVREE' AND to_char(paye_le, 'YYYY-MM') = to_char($1::date, 'YYYY-MM')), 0)::bigint ca_mois
+       FROM commandes_energie`, [t]),
+    q(`SELECT code, nom, prix_litre, stock_litres::float stock_litres, seuil_alerte FROM energie_carburants WHERE actif ORDER BY ordre, code`),
   ]);
 
   const pubParBranche: Record<string, string> = { BIEN: 'IMMOBILIER', VEHICULE: 'AUTO', AFFICHE: 'ONLINE' };
@@ -71,7 +78,16 @@ r.get('/', async (req, res) => {
       parStatut: Object.fromEntries(prets.map((x) => [x.statut, { n: x.n, montant: Number(x.montant) }])),
       ...Object.fromEntries(Object.entries(ech[0]).map(([k, v]) => [k, Number(v)])),
     } : null;
-    return { branche: b, rh, clients, finance };
+    const energie = b === 'ENERGIE' ? {
+      actives: nrjCmd[0].actives,
+      nouvelles: nrjCmd[0].nouvelles,
+      livrees_mois: nrjCmd[0].livrees_mois,
+      litres_mois: Number(nrjCmd[0].litres_mois),
+      ca_mois: Number(nrjCmd[0].ca_mois),
+      stock_bas: nrjStock.filter((c) => c.stock_litres <= c.seuil_alerte).length,
+      carburants: nrjStock,
+    } : null;
+    return { branche: b, rh, clients, finance, energie };
   });
   res.json({ today: t, branches });
 });

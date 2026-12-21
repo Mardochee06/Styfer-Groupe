@@ -30,6 +30,7 @@ import copilote from './routes/copilote.js';
 import messages from './routes/messages.js';
 import branches from './routes/branches.js';
 import logistique from './routes/logistique.js';
+import energie from './routes/energie.js';
 import { planifier } from './notifications.js';
 import { gestion as publications, publique as vitrine, site } from './routes/vitrine.js';
 
@@ -84,6 +85,7 @@ if (MODE !== 'client') {
   app.use('/api/messages', messages);
   app.use('/api/branches', branches);
   app.use('/api/logistique', logistique);
+  app.use('/api/energie', energie);
   app.use('/api/publications', publications);
   app.use('/api/site', site);
   app.use('/api/comptes', comptes);

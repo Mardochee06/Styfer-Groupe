@@ -53,7 +53,25 @@ export const SITE_DEFAUT: ParamSite = {
   annonces: [{ duree: '1 semaine', prix: 25000, detail: 'Idéal pour un concert ou un showcase' }, { duree: '2 semaines', prix: 45000, detail: 'Pour installer un événement' }, { duree: '1 mois', prix: 80000, detail: 'Pour une marque ou une promotion' }],
 };
 
-const DEFAUTS = { pret: PRET_DEFAUT, site: SITE_DEFAUT };
+export const energieSchema = z.object({
+  fraisLivraison: z.number().int().min(0, 'Frais de livraison invalides').max(500000),
+  seuilLivraisonGratuite: z.number().int().min(0).max(100000),
+  litresMin: z.number().int().min(1, 'Minimum 1 litre').max(1000),
+  litresMax: z.number().int().min(1).max(50000),
+  zonesLivraison: z.string().trim().min(2, 'Indiquez la zone de livraison').max(200),
+  delaiMoyen: z.string().trim().min(2, 'Indiquez le délai moyen').max(120),
+}).refine((e) => e.litresMax >= e.litresMin, { message: 'Le maximum de litres doit dépasser le minimum' });
+export type ParamEnergie = z.infer<typeof energieSchema>;
+export const ENERGIE_DEFAUT: ParamEnergie = {
+  fraisLivraison: 2000,
+  seuilLivraisonGratuite: 50,
+  litresMin: 1,
+  litresMax: 1000,
+  zonesLivraison: 'Brazzaville (tous quartiers)',
+  delaiMoyen: 'Sous 1 à 2 heures',
+};
+
+const DEFAUTS = { pret: PRET_DEFAUT, site: SITE_DEFAUT, energie: ENERGIE_DEFAUT };
 type Cle = keyof typeof DEFAUTS;
 
 export async function lire<K extends Cle>(cle: K): Promise<(typeof DEFAUTS)[K]> {
@@ -64,7 +82,7 @@ export async function lire<K extends Cle>(cle: K): Promise<(typeof DEFAUTS)[K]> 
 export async function ecrire<K extends Cle>(cle: K, valeur: (typeof DEFAUTS)[K], qui: string, libelle: string) {
   await q(`INSERT INTO parametres (cle, valeur, maj_le, maj_par) VALUES ($1,$2,$3,$4)
     ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur, maj_le = EXCLUDED.maj_le, maj_par = EXCLUDED.maj_par`, [cle, valeur, today(), qui]);
-  await journal(cle === 'pret' ? 'Finance' : 'Publications', libelle, qui);
+  await journal(cle === 'pret' ? 'Finance' : cle === 'energie' ? 'Énergie' : 'Publications', libelle, qui);
 }
 
 export const majInfo = (cle: Cle) => one('SELECT maj_le::text maj_le, maj_par FROM parametres WHERE cle = $1', [cle]);
