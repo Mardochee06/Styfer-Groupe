@@ -76,12 +76,14 @@ if (n > 0 && !force) {
   }
   const { rows: [{ ndep }] } = await pool.query('SELECT count(*)::int AS ndep FROM depenses');
   if (!ndep) console.log(`✔ Finances & Logistique : ${await seedLogistique(pool)} éléments ajoutés.`);
+  const { rows: [{ nen }] } = await pool.query('SELECT count(*)::int AS nen FROM energie_mouvements');
+  if (!nen) { await seedEnergie(pool); console.log('✔ STYFER Énergie : stocks et commandes de démonstration ajoutés.'); }
   const np28 = await seedPlan(pool);
   if (np28) console.log(`✔ Plan prévisionnel : ${np28} besoins exprimés pour 2028.`);
   await pool.end();
   process.exit(0);
 }
-await pool.query('TRUNCATE parametres, depenses, budgets, flotte, materiels, notifications, echeances_pret, prets, vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
+await pool.query('TRUNCATE energie_mouvements, commandes_energie, parametres, depenses, budgets, flotte, materiels, notifications, echeances_pret, prets, vitrine_elements, vitrine_medias, demandes_clients, clients, propositions_evolution, demandes_internes, procedures_disciplinaires, pieces_fichiers, integrations, entretiens, feuilles_jour, signalements_retard, sorties, mouvements, formation_participants, formations, bilans, candidatures, postes, suivis_hebdo, journal, documents, decisions, evaluations, absences, presences, echeances, pieces, personnes, utilisateurs RESTART IDENTITY CASCADE');
 
 // PRNG déterministe pour des données stables d'un chargement à l'autre
 let s = 20270920;
