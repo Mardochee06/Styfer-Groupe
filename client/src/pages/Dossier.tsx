@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { photoDepuisFichier } from '../lib/photo';
 import { useToast } from '../lib/toast';
-import { ArrowLeft, Camera, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, FileText, GraduationCap, Mail, MapPin, Phone, UserRoundX } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Camera, BadgeCheck, BookOpenCheck, CalendarCheck, Briefcase, CalendarClock, CheckCircle2, FileText, GraduationCap, Mail, MapPin, Pencil, Phone, Trash2, UserRoundX } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { MouvementsCard, SortieCard } from '../components/SortieDossier';
 import { EntretiensCard } from './Entretiens';
@@ -14,9 +14,9 @@ import { ParcoursCard } from './Carrieres';
 import { IntegrationCard } from '../components/Integration';
 import { PiecesCard } from '../components/Pieces';
 import { Historique } from '../components/SuiviHebdo';
-import { Avatar, Badge, BrancheBadge, Card, CardTitle, Empty, Loader, Ring, chartTooltip } from '../components/ui';
+import { Avatar, Badge, BrancheBadge, Button, Card, CardTitle, Empty, Loader, Modal, Ring, chartTooltip } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { PRESENCE, branche, fmtDate, fmtFCFA } from '../lib/constants';
+import { BRANCHES, BRANCH_KEYS, PRESENCE, branche, fmtDate, fmtFCFA } from '../lib/constants';
 import { useApi } from '../lib/useApi';
 import { ABS_STATUT } from './Absences';
 import { C, isLight } from '../lib/theme';
@@ -25,8 +25,11 @@ const CRIT = [['discipline', 'Discipline'], ['comportement', 'Comportement'], ['
 
 export default function Dossier() {
   const { id } = useParams();
+  const nav = useNavigate();
   const { user } = useAuth();
   const { data: p, reload } = useApi<any>(`/personnes/${id}`);
+  const [edit, setEdit] = useState(false);
+  const [suppr, setSuppr] = useState(false);
   if (!p) return <Loader />;
   const ok = p.pieces.filter((x: any) => x.recu).length;
   const pct = ok / p.pieces.length;
@@ -34,13 +37,24 @@ export default function Dossier() {
   const stagiaire = p.statut === 'Stagiaire';
   const totalPres = Object.values(p.presences as Record<string, number>).reduce((s, n) => s + n, 0);
   const canEdit = user?.role !== 'DAF';
+  const isDRH = user?.role === 'DRH';
 
   const radar = CRIT.map(([k, l]) => ({ critere: l, inter: p.evaluations.find((e: any) => e.type === 'INTERMEDIAIRE')?.[k], finale: p.evaluations.find((e: any) => e.type === 'FINALE')?.[k] }));
   const modeles = stagiaire ? [['CS', 'Convention de stage'], ['AS', 'Attestation de stage'], ['DA', "Décision d'affectation"]] : [['CT', 'Contrat de travail'], ['AT', 'Attestation de travail'], ['DA', "Décision d'affectation"]];
 
   return (
     <div className="space-y-6">
-      <Link to="/personnel" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-accent-300"><ArrowLeft className="h-4 w-4" /> Registre du personnel</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link to="/personnel" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-accent-300"><ArrowLeft className="h-4 w-4" /> Registre du personnel</Link>
+        {canEdit && (
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" className="!px-3.5 !py-1.5 text-xs" onClick={() => setEdit(true)}><Pencil className="h-3.5 w-3.5" />Modifier la fiche</Button>
+            {isDRH && <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => setSuppr(true)}><Trash2 className="h-3.5 w-3.5" style={{ color: C.red }} />Supprimer</Button>}
+          </div>
+        )}
+      </div>
+      {edit && <ModifierDossierModal p={p} isDRH={isDRH} onClose={() => setEdit(false)} onDone={() => { setEdit(false); reload(); }} />}
+      {suppr && <SupprimerDossierModal p={p} onClose={() => setSuppr(false)} onDone={() => nav('/personnel', { replace: true })} />}
 
       {/* En-tête du dossier */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-ink-700/70 to-ink-900/50 p-5 md:p-6">
@@ -269,5 +283,116 @@ function PhotoPersonne({ p, canEdit, onDone }: { p: any; canEdit: boolean; onDon
       </label>
       {p.photo && <button onClick={retirer} className="text-xs text-slate-400 hover:text-white">Retirer la photo</button>}
     </div>
+  );
+}
+
+/** Modification des informations d'un dossier (DRH et Secrétariat ; le salaire reste réservé à la DRH). */
+function ModifierDossierModal({ p, isDRH, onClose, onDone }: { p: any; isDRH: boolean; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const { data: liste } = useApi<any[]>('/personnes');
+  const [f, setF] = useState<Record<string, string>>({
+    nom: p.nom ?? '', prenom: p.prenom ?? '', sexe: p.sexe ?? 'F', date_naissance: p.date_naissance?.slice(0, 10) ?? '',
+    telephone: p.telephone ?? '', email: p.email ?? '', adresse: p.adresse ?? '',
+    branche: p.branche ?? 'IMMOBILIER', fonction: p.fonction ?? '', statut: p.statut ?? 'Salarié',
+    type_contrat: p.type_contrat ?? 'CDD', date_entree: p.date_entree?.slice(0, 10) ?? '',
+    date_fin: p.date_fin?.slice(0, 10) ?? '', encadreur_id: p.encadreur_id ? String(p.encadreur_id) : '',
+    salaire: p.salaire != null ? String(p.salaire) : '', etablissement: p.etablissement ?? '',
+    formation: p.formation ?? '', situation: p.situation ?? 'En activité',
+  });
+  const [busy, setBusy] = useState(false);
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const stagiaire = f.statut === 'Stagiaire';
+
+  const enregistrer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const body: Record<string, unknown> = {
+        nom: f.nom, prenom: f.prenom, sexe: f.sexe, date_naissance: f.date_naissance || null,
+        telephone: f.telephone || null, email: f.email || null, adresse: f.adresse || null,
+        branche: f.branche, fonction: f.fonction, statut: f.statut,
+        type_contrat: stagiaire ? 'Convention de stage' : f.type_contrat,
+        date_entree: f.date_entree, date_fin: f.date_fin || null,
+        encadreur_id: f.encadreur_id ? Number(f.encadreur_id) : null,
+        etablissement: stagiaire ? (f.etablissement || null) : null,
+        formation: stagiaire ? (f.formation || null) : null,
+        situation: f.situation,
+      };
+      if (isDRH) body.salaire = f.salaire ? Number(f.salaire) : null;
+      await api(`/personnes/${p.id}`, { method: 'PATCH', body });
+      toast('Fiche mise à jour');
+      onDone();
+    } catch (err) {
+      toast((err as Error).message, false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal open onClose={onClose} title={`Modifier · ${p.prenom} ${p.nom}`} wide>
+      <form onSubmit={enregistrer} className="grid gap-3.5 sm:grid-cols-2">
+        <div><label className="label">Nom</label><input required className="input" value={f.nom} onChange={set('nom')} /></div>
+        <div><label className="label">Prénom(s)</label><input required className="input" value={f.prenom} onChange={set('prenom')} /></div>
+        <div><label className="label">Sexe</label><select className="input" value={f.sexe} onChange={set('sexe')}><option value="F">Femme</option><option value="M">Homme</option></select></div>
+        <div><label className="label">Date de naissance</label><input type="date" className="input" value={f.date_naissance} onChange={set('date_naissance')} /></div>
+        <div><label className="label">Téléphone</label><input className="input" value={f.telephone} onChange={set('telephone')} placeholder="+242 06 …" /></div>
+        <div><label className="label">E-mail</label><input type="email" className="input" value={f.email} onChange={set('email')} /></div>
+        <div className="sm:col-span-2"><label className="label">Adresse</label><input className="input" value={f.adresse} onChange={set('adresse')} /></div>
+        <div><label className="label">Statut</label><select className="input" value={f.statut} onChange={set('statut')}><option>Salarié</option><option>Stagiaire</option><option>Prestataire</option></select></div>
+        {!stagiaire && <div><label className="label">Contrat</label><select className="input" value={f.type_contrat} onChange={set('type_contrat')}><option>CDI</option><option>CDD</option><option>Prestation</option></select></div>}
+        <div><label className="label">Branche</label><select className="input" value={f.branche} onChange={set('branche')}>{BRANCH_KEYS.map((b) => <option key={b} value={b}>{BRANCHES[b].label}</option>)}</select></div>
+        <div><label className="label">Fonction / poste</label><input required className="input" value={f.fonction} onChange={set('fonction')} /></div>
+        <div><label className="label">Date d'entrée</label><input required type="date" className="input" value={f.date_entree} onChange={set('date_entree')} /></div>
+        <div><label className="label">Date de fin prévue</label><input type="date" className="input" value={f.date_fin} onChange={set('date_fin')} /></div>
+        <div><label className="label">{stagiaire ? 'Tuteur' : 'Responsable direct'}</label>
+          <select className="input" value={f.encadreur_id} onChange={set('encadreur_id')}>
+            <option value="">—</option>
+            {(liste ?? []).filter((x) => x.statut === 'Salarié' && x.id !== p.id).map((x) => <option key={x.id} value={x.id}>{x.prenom} {x.nom}</option>)}
+          </select>
+        </div>
+        <div><label className="label">Situation</label><select className="input" value={f.situation} onChange={set('situation')}><option>En activité</option><option>Suspendu / absent</option><option>Sorti</option></select></div>
+        {isDRH && <div><label className="label">{stagiaire ? 'Gratification (FCFA)' : 'Salaire brut (FCFA)'}</label><input type="number" className="input" value={f.salaire} onChange={set('salaire')} /></div>}
+        {stagiaire && <>
+          <div><label className="label">Établissement</label><input className="input" value={f.etablissement} onChange={set('etablissement')} /></div>
+          <div><label className="label">Formation</label><input className="input" value={f.formation} onChange={set('formation')} /></div>
+        </>}
+        <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
+          <Button type="button" variant="ghost" onClick={onClose}>Annuler</Button>
+          <Button disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** Suppression définitive d'une fiche créée par erreur (Direction RH uniquement). */
+function SupprimerDossierModal({ p, onClose, onDone }: { p: any; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const supprimer = async () => {
+    setBusy(true);
+    try {
+      await api(`/personnes/${p.id}`, { method: 'DELETE' });
+      toast(`Dossier ${p.ref} supprimé`);
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, false);
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open onClose={onClose} title="Supprimer ce dossier ?">
+      <div className="space-y-4 text-sm text-slate-300">
+        <p>Vous allez supprimer définitivement la fiche de <strong className="text-white">{p.prenom} {p.nom}</strong> (<span className="font-mono">{p.ref}</span>) ainsi que ses pièces, pointages et échéances liés.</p>
+        <p className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs text-slate-400">
+          Cette action est réservée aux <strong className="text-white">erreurs de saisie ou doublons</strong>. Pour un collaborateur qui quitte réellement l’entreprise, utilisez plutôt la procédure <strong className="text-white">Sortie du personnel</strong> afin de conserver l’historique.
+        </p>
+        <div className="flex justify-end gap-2 pt-1">
+          <Button variant="ghost" onClick={onClose}>Annuler</Button>
+          <Button variant="danger" disabled={busy} onClick={supprimer}><Trash2 className="h-4 w-4" />{busy ? 'Suppression…' : 'Supprimer définitivement'}</Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

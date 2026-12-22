@@ -3,7 +3,7 @@
  * changement de rôle, désactivation. Le mot de passe provisoire n'est affiché qu'une fois : à remettre en main propre.
  */
 import clsx from 'clsx';
-import { Copy, KeyRound, Pencil, Plus, UserCheck, UserX, Users } from 'lucide-react';
+import { Copy, KeyRound, Pencil, Plus, Trash2, UserCheck, UserX, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button, Empty, Loader, Modal, PageHeader } from '../components/ui';
 import { api } from '../lib/api';
@@ -41,6 +41,14 @@ export default function Comptes() {
       reload();
     } catch (e) { toast((e as Error).message, false); }
   };
+  const supprimer = async (c: Compte) => {
+    if (!confirm(`Supprimer définitivement le compte de ${c.nom} (${c.email}) ? Cette action est réservée aux erreurs de création.`)) return;
+    try {
+      await api(`/comptes/${c.id}`, { method: 'DELETE' });
+      toast('Compte supprimé');
+      reload();
+    } catch (e) { toast((e as Error).message, false); }
+  };
   return (
     <div>
       <PageHeader title="Comptes" subtitle="Accès de l'équipe à l'application STYFER">
@@ -68,6 +76,7 @@ export default function Comptes() {
                 {c.id !== user?.id && (c.actif
                   ? <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => agir(c, 'desactiver')}><UserX className="h-3.5 w-3.5" style={{ color: C.red }} />Désactiver</Button>
                   : <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => agir(c, 'activer')}><UserCheck className="h-3.5 w-3.5" />Réactiver</Button>)}
+                {c.id !== user?.id && <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => supprimer(c)}><Trash2 className="h-3.5 w-3.5" style={{ color: C.red }} />Supprimer</Button>}
               </div>
             </div>
           ))}
@@ -90,7 +99,7 @@ function CompteModal({ c, soi, onClose, onDone }: { c: Compte | null; soi: boole
   const go = async () => {
     setBusy(true);
     try {
-      if (c) { await api(`/comptes/${c.id}/modifier`, { method: 'POST', body: { nom: f.nom, role: f.role, titre: f.titre } }); onDone(); }
+      if (c) { await api(`/comptes/${c.id}/modifier`, { method: 'POST', body: { nom: f.nom, email: f.email, role: f.role, titre: f.titre } }); onDone(); }
       else { const r = await api<{ provisoire: string }>('/comptes', { method: 'POST', body: f }); onDone({ nom: f.nom, email: f.email.toLowerCase().trim(), provisoire: r.provisoire }); }
     } catch (e) { toast((e as Error).message, false); } finally { setBusy(false); }
   };
@@ -107,7 +116,7 @@ function CompteModal({ c, soi, onClose, onDone }: { c: Compte | null; soi: boole
           </div>
         )}
         <div><label className="label">Nom affiché</label><input className="input" value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder="Prénom NOM" /></div>
-        <div><label className="label">Adresse e-mail (identifiant)</label><input className="input" type="email" disabled={!!c} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="prenom.nom@styfer.cg" /></div>
+        <div><label className="label">Adresse e-mail (identifiant)</label><input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="prenom.nom@styfer.cg" /></div>
         <div><label className="label">Fonction</label><input className="input" value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} placeholder="Ex. Secrétaire de direction" /></div>
         <div>
           <label className="label">Rôle</label>

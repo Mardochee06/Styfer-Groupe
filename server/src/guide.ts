@@ -20,7 +20,7 @@ Sur téléphone : barre d'onglets en bas (Accueil, Personnel, Pointage, Absences
 - Personnel STYFER : uniquement son espace (sa fiche, ses présences, ses congés, ses demandes, son parcours).
 
 ## Personnel (registre)
-Menu Personnel : liste filtrable par branche et statut. « Nouvelle personne » ouvre un dossier (référence STYFER-RH-DIP-xxxx, liste des pièces et échéances créées automatiquement). Sur la fiche : identité, contrat, pièces (cocher les pièces reçues, joindre un scan PDF ou photo), photo (toucher l'avatar), absences, évaluations, documents, mouvements, sortie. Le salaire est saisi par la DRH.
+Menu Personnel : liste filtrable par branche et statut. « Nouvelle personne » ouvre un dossier (référence STYFER-RH-DIP-xxxx, liste des pièces et échéances créées automatiquement). Sur la fiche : identité, contrat, pièces (cocher les pièces reçues, joindre un scan PDF ou photo), photo (toucher l'avatar), absences, évaluations, documents, mouvements, sortie. Le bouton « Modifier la fiche » permet de corriger les informations (DRH et Secrétariat ; le salaire reste saisi par la DRH). En cas d'erreur de saisie ou doublon, la DRH peut supprimer définitivement un dossier avec le bouton « Supprimer » (pour un départ réel, utiliser « Sortie du personnel »).
 
 ## Pointage
 Menu Pointage : chaque jour, marquer présent, retard (heure d'arrivée), absent ou congé ; heure de départ. En fin de journée, « Transmettre la fiche » ; la DRH la vise. Onglet Retards : 3 retards ou plus dans le mois appellent une fiche de signalement (explications, suite donnée), close par la DRH.

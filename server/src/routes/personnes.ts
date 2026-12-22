@@ -131,7 +131,34 @@ r.patch('/:id', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {
   if (!entries.length) return res.json(await one('SELECT * FROM personnes WHERE id = $1', [req.params.id]));
   const sets = entries.map(([k], i) => `${k} = $${i + 2}`).join(', ');
   const p = await one(`UPDATE personnes SET ${sets} WHERE id = $1 RETURNING *`, [req.params.id, ...entries.map(([, v]) => (v === '' ? null : v))]);
+  if (!p) return res.status(404).json({ error: 'Personne introuvable' });
+  await journal('Dossiers', `Fiche modifiée : ${p.prenom} ${p.nom} (${p.ref})`, req.user.nom);
   res.json(p);
+});
+
+/** Suppression définitive d'un dossier créé par erreur (Direction RH uniquement). Pour un départ réel, utiliser la sortie du personnel. */
+r.delete('/:id', requireRole('DRH'), async (req, res) => {
+  const id = Number(req.params.id);
+  const p = await one('SELECT id, ref, nom, prenom FROM personnes WHERE id = $1', [id]);
+  if (!p) return res.status(404).json({ error: 'Personne introuvable' });
+  const compte = await one(`SELECT email FROM utilisateurs WHERE personne_id = $1 AND actif`, [id]);
+  if (compte) {
+    return res.status(409).json({ error: `Un compte Personnel STYFER actif (${compte.email}) est rattaché à cette fiche : demandez d’abord au Service informatique de le désactiver ou le supprimer.` });
+  }
+  const cx = await pool.connect();
+  try {
+    await cx.query('BEGIN');
+    await cx.query('UPDATE personnes SET encadreur_id = NULL WHERE encadreur_id = $1', [id]);
+    await cx.query('DELETE FROM personnes WHERE id = $1', [id]);
+    await cx.query('COMMIT');
+  } catch (e) {
+    await cx.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    cx.release();
+  }
+  await journal('Dossiers', `Dossier supprimé (erreur de saisie) : ${p.prenom} ${p.nom} (${p.ref})`, req.user.nom);
+  res.json({ ok: true });
 });
 
 r.patch('/pieces/:pieceId', requireRole('DRH', 'SECRETARIAT'), async (req, res) => {

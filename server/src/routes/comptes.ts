@@ -70,15 +70,37 @@ r.post('/:id/:action', async (req, res) => {
       return res.json({ ok: true });
     }
     case 'modifier': {
-      const d = z.object({ nom: z.string().trim().min(2).max(80), role: z.enum(ROLES), titre: z.string().trim().min(2).max(120) }).parse(req.body);
+      const d = z.object({
+        nom: z.string().trim().min(2).max(80),
+        email: z.string().trim().toLowerCase().email('Adresse e-mail invalide').optional(),
+        role: z.enum(ROLES),
+        titre: z.string().trim().min(2).max(120),
+      }).parse(req.body);
       if (u.id === req.user.id && d.role !== 'INFORMATIQUE') return res.status(409).json({ error: 'Vous ne pouvez pas changer votre propre rôle' });
       if (d.role === 'EMPLOYE' && !(await one('SELECT personne_id FROM utilisateurs WHERE id = $1', [u.id]))?.personne_id) return res.status(409).json({ error: 'Un compte Personnel doit être rattaché à une fiche : créez-le depuis « Nouveau compte »' });
-      await q('UPDATE utilisateurs SET nom = $2, role = $3, titre = $4 WHERE id = $1', [u.id, d.nom, d.role, d.titre]);
+      if (d.email && d.email !== u.email && await one('SELECT 1 FROM utilisateurs WHERE email = $1 AND id <> $2', [d.email, u.id])) {
+        return res.status(409).json({ error: 'Un autre compte utilise déjà cette adresse e-mail' });
+      }
+      await q('UPDATE utilisateurs SET nom = $2, email = COALESCE($3, email), role = $4, titre = $5 WHERE id = $1', [u.id, d.nom, d.email ?? null, d.role, d.titre]);
       await journal('Sécurité', `Compte modifié : ${d.nom} (${d.role})`, qui);
       return res.json({ ok: true });
     }
     default: return res.status(404).json({ error: 'Action inconnue' });
   }
+});
+
+/** Suppression définitive d'un compte créé par erreur (Service informatique uniquement). */
+r.delete('/:id', async (req, res) => {
+  const u = await one('SELECT id, nom, email, role, actif FROM utilisateurs WHERE id = $1', [req.params.id]);
+  if (!u) return res.status(404).json({ error: 'Compte introuvable' });
+  if (u.id === req.user.id) return res.status(409).json({ error: 'Vous ne pouvez pas supprimer votre propre compte' });
+  if (u.role === 'INFORMATIQUE' && u.actif) {
+    const autres = await one(`SELECT count(*)::int n FROM utilisateurs WHERE role = 'INFORMATIQUE' AND actif AND id <> $1`, [u.id]);
+    if (!autres.n) return res.status(409).json({ error: 'Il faut garder au moins un compte Service informatique actif' });
+  }
+  await q('DELETE FROM utilisateurs WHERE id = $1', [u.id]);
+  await journal('Sécurité', `Compte supprimé : ${u.nom} (${u.email})`, req.user.nom);
+  res.json({ ok: true });
 });
 
 export default r;
