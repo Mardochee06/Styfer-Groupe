@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { Eye, EyeOff, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { branche, initials } from '../lib/constants';
 import { C, isLight, useTheme } from '../lib/theme';
 
@@ -118,7 +119,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 grid place-items-end overflow-y-auto bg-ink-950/70 backdrop-blur-sm sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
@@ -133,7 +134,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
