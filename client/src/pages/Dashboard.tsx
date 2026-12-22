@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Fuel, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, Sparkles, TrendingUp, UserRoundX, Inbox, Scale, Users, Zap, Handshake, Landmark, MessageCircle, Wallet } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Fuel, ListChecks, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen, GraduationCap, NotebookPen, Sparkles, TrendingUp, UserRoundX, Inbox, Scale, Users, Zap, Handshake, Landmark, MessageCircle, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Avatar, Badge, BrancheBadge, Card, CardTitle, Counter, Loader, Ring, chartTooltip } from '../components/ui';
@@ -40,6 +40,7 @@ const A_FAIRE_ICON: Record<string, { icon: any; color: () => string }> = {
   logistique: { icon: Wallet, color: () => C.accent },
   energie: { icon: Fuel, color: () => C.accent },
   'energie-stock': { icon: AlertTriangle, color: () => C.amber },
+  rapports: { icon: NotebookPen, color: () => C.accent },
   carrieres: { icon: TrendingUp, color: () => C.accent },
 };
 

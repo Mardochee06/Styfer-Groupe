@@ -78,6 +78,8 @@ r.get('/', async (req, res) => {
   const nrj = (await q(`SELECT (SELECT count(*) FROM commandes_energie WHERE statut = 'NOUVELLE')::int nouvelles,
        (SELECT count(*) FROM commandes_energie WHERE statut IN ('CONFIRMEE','EN_LIVRAISON','PRETE'))::int en_cours,
        (SELECT count(*) FROM energie_carburants WHERE actif AND stock_litres <= seuil_alerte)::int stock_bas`))[0];
+  // Rapports journaliers de fin de journée soumis et en attente de visa (DRH et Secrétariat)
+  const rap = (await q(`SELECT count(*) FILTER (WHERE statut = 'SOUMIS')::int a_viser FROM rapports_journaliers`))[0];
   // Discipline (DRH seule) : délais de réponse échus, dossiers à instruire, décisions à notifier
   const disc = req.user.role === 'DRH' ? (await q(`SELECT count(*) FILTER (WHERE statut = 'OUVERTE')::int ouvertes,
        count(*) FILTER (WHERE statut = 'EXPLICATIONS' AND date_limite < $1)::int echues,
@@ -123,6 +125,7 @@ r.get('/', async (req, res) => {
   if (role !== 'DAF' && cli.nouvelles) aFaire.push({ cle: 'clients', titre: cli.nouvelles > 1 ? 'Demandes clients à prendre en charge' : 'Demande client à prendre en charge', detail: 'Visites, réservations, devis, commandes', n: cli.nouvelles, lien: '/clients', urgent: true });
   if (nrj.nouvelles) aFaire.push({ cle: 'energie', titre: nrj.nouvelles > 1 ? 'Commandes carburant à confirmer' : 'Commande carburant à confirmer', detail: 'STYFER Énergie · livraison ou retrait', n: nrj.nouvelles, lien: '/energie', urgent: true });
   if (nrj.stock_bas) aFaire.push({ cle: 'energie-stock', titre: nrj.stock_bas > 1 ? 'Carburants en stock bas' : 'Carburant en stock bas', detail: 'STYFER Énergie · prévoir un approvisionnement', n: nrj.stock_bas, lien: '/energie?vue=stock', urgent: true });
+  if (role !== 'DAF' && rap.a_viser) aFaire.push({ cle: 'rapports', titre: rap.a_viser > 1 ? 'Rapports journaliers à viser' : 'Rapport journalier à viser', detail: 'Comptes rendus de fin de journée du personnel', n: rap.a_viser, lien: '/rapports' });
   if (role !== 'DAF' && fin.demandes) aFaire.push({ cle: 'prets', titre: fin.demandes > 1 ? 'Demandes de prêt à étudier' : 'Demande de prêt à étudier', detail: 'STYFER Finance · rendez-vous d’étude', n: fin.demandes, lien: '/prets' });
   if (role === 'DAF' && fin.a_decider) aFaire.push({ cle: 'prets', titre: fin.a_decider > 1 ? 'Prêts à décider' : 'Prêt à décider', detail: 'STYFER Finance · dossiers étudiés', n: fin.a_decider, lien: '/prets', urgent: true });
   if (role !== 'DRH' && fin.retards) aFaire.push({ cle: 'prets', titre: fin.retards > 1 ? 'Échéances de prêt en retard' : 'Échéance de prêt en retard', detail: 'STYFER Finance · relancer le client', n: fin.retards, lien: '/prets', urgent: true });

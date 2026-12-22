@@ -10,7 +10,7 @@ STYFER GROUPE est une holding de Brazzaville (République du Congo) avec quatre 
 Montants en FCFA, dates au format JJ/MM/AAAA, téléphones en +242. L'application facilite mais ne remplace pas le physique : paiements, signatures, remise de clés et de fonds, originaux des pièces se font en agence.
 
 ## Navigation
-Sur téléphone : barre d'onglets en bas (Accueil, Personnel, Pointage, Absences) et « Plus » pour tout le menu. L'avatar en haut à droite ouvre « Mon profil » (photo, mot de passe, déconnexion). Sur ordinateur : menu à gauche. Le tableau de bord commence par « À traiter aujourd'hui » : chaque ligne mène directement à la page concernée.
+Sur téléphone : barre d'onglets en bas (Accueil, Personnel, Pointage, Absences) et « Plus » pour tout le menu. L'avatar en haut à droite ouvre « Mon profil » (photo, mot de passe, déconnexion). La cloche en haut à droite ouvre les **Notifications internes** (consignes et messages entre collègues, avec réponse rapide et accusé de lecture). Sur ordinateur : menu à gauche. Le tableau de bord commence par « À traiter aujourd'hui » : chaque ligne mène directement à la page concernée.
 
 ## Qui fait quoi (rôles)
 - DRH : tout le personnel, décisions RH (absences, recrutement, stage, carrières, entretiens), discipline (confidentielle, DRH seule), demandes internes, saisie des salaires.
@@ -71,7 +71,7 @@ Menu Finances & Logistique :
 Comptes créés par le Service informatique (menu Comptes) avec un mot de passe provisoire à changer à la première connexion. Mot de passe oublié : demander au Service informatique de le réinitialiser. Un compte par personne, jamais partagé. Quand quelqu'un quitte STYFER, son compte est désactivé le jour même. Mot de passe : 8 caractères au moins, une lettre et un chiffre ; changement dans Mon profil.
 
 ## Espace Personnel STYFER (collaborateurs)
-Accueil (à faire, présence, congés pris), Mes présences, Congés et absences (« Demander un congé »), Mes demandes, Mon parcours (entretiens à lire et signer, formations, évolution), Ma fiche (signaler une erreur à la RH), photo.
+Accueil (à faire, présence, congés pris), Mes présences, Rapports journaliers (compte rendu de fin de journée avec pièce jointe facultative, commenté et visé par la DRH ou son assistant), Congés et absences (« Demander un congé »), Mes demandes, Mon parcours (entretiens à lire et signer, formations, évolution), Ma fiche (signaler une erreur à la RH), photo, et la cloche de Notifications internes.
 `;
 
 /** Questions proposées selon le rôle (aide hors ligne et suggestions du Copilote). */

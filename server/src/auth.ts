@@ -29,7 +29,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
  * Le Service informatique ne voit que ce qui touche au site : publications et contenu (tarifs, coordonnées).
  * Il n'a aucun accès aux données du personnel ni aux finances.
  */
-const INFORMATIQUE_AUTORISE = ['/publications', '/site', '/comptes', '/copilote'];
+const INFORMATIQUE_AUTORISE = ['/publications', '/site', '/comptes', '/copilote', '/notifs-internes'];
 /**
  * À chaque requête : compte toujours actif (un compte désactivé perd l'accès immédiatement),
  * mot de passe provisoire changé, puis cloisonnement du Service informatique.
@@ -41,7 +41,7 @@ export async function cloisonner(req: Request, res: Response, next: NextFunction
   if (u.doit_changer) return res.status(403).json({ error: 'Changez d’abord votre mot de passe provisoire', doitChanger: true });
   const permis = (l: string[]) => l.some((p) => req.path === p || req.path.startsWith(p + '/'));
   // Personnel STYFER : uniquement son propre espace
-  if (req.user.role === 'EMPLOYE') return permis(['/moi', '/copilote']) ? next() : res.status(403).json({ error: 'Accès réservé à votre espace personnel' });
+  if (req.user.role === 'EMPLOYE') return permis(['/moi', '/copilote', '/notifs-internes']) ? next() : res.status(403).json({ error: 'Accès réservé à votre espace personnel' });
   if (req.user.role !== 'INFORMATIQUE' || permis(INFORMATIQUE_AUTORISE)) return next();
   res.status(403).json({ error: 'Accès réservé aux directions et au secrétariat' });
 }

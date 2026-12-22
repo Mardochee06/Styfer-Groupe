@@ -22,6 +22,7 @@ import Messages from './pages/Messages';
 import Branches from './pages/Branches';
 import Logistique from './pages/Logistique';
 import Energie from './pages/Energie';
+import Rapports from './pages/Rapports';
 import SiteContenu from './pages/SiteContenu';
 import Comptes from './pages/Comptes';
 import MotDePasseProvisoire from './pages/MotDePasseProvisoire';
@@ -57,6 +58,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<EspacePersonnel vue="accueil" />} />
           <Route path="presences" element={<EspacePersonnel vue="presences" />} />
+          <Route path="rapports" element={<EspacePersonnel vue="rapports" />} />
           <Route path="conges" element={<EspacePersonnel vue="conges" />} />
           <Route path="demandes" element={<EspacePersonnel vue="demandes" />} />
           <Route path="parcours" element={<EspacePersonnel vue="parcours" />} />
@@ -86,6 +88,7 @@ export default function App() {
         <Route path="personnel" element={<Personnel />} />
         <Route path="personnel/:id" element={<Dossier />} />
         <Route path="pointage" element={<Pointage />} />
+        <Route path="rapports" element={<Rapports />} />
         <Route path="absences" element={<Absences />} />
         <Route path="stage" element={<Stage />} />
         <Route path="recrutement" element={<Recrutement />} />

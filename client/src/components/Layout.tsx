@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import Copilote from './Copilote';
+import NotifsCloche from './NotifsCloche';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarDays, Fuel, KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, Bell, BookOpenCheck, MessageSquareText, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
+import { CalendarDays, Fuel, KeyRound, Globe, LayoutGrid, Wallet, Handshake, Landmark, Megaphone, MessageCircle, BookOpenCheck, MessageSquareText, NotebookPen, Scale, Inbox, TrendingUp, BriefcaseBusiness, ChartNoAxesCombined, CalendarClock, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, MoreHorizontal, UserRoundX, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -28,12 +29,13 @@ const NAV_INFO = ['/publications', '/site', '/comptes'];
 // Personnel STYFER : son espace uniquement
 const TABS_EMP = [
   { to: '/', label: 'Accueil', icon: LayoutDashboard, badge: undefined },
-  { to: '/presences', label: 'Présences', icon: ClipboardCheck, badge: undefined },
+  { to: '/rapports', label: 'Rapports', icon: NotebookPen, badge: undefined },
   { to: '/conges', label: 'Congés', icon: CalendarDays, badge: undefined },
   { to: '/demandes', label: 'Demandes', icon: Inbox, badge: undefined },
 ];
 const NAV_EMP = [
   { to: '/', label: 'Mon espace', icon: LayoutDashboard },
+  { to: '/rapports', label: 'Rapports journaliers', icon: NotebookPen },
   { to: '/presences', label: 'Mes présences', icon: ClipboardCheck },
   { to: '/conges', label: 'Congés et absences', icon: CalendarDays },
   { to: '/demandes', label: 'Mes demandes', icon: Inbox },
@@ -47,6 +49,7 @@ const NAV = [
   { to: '/bilan', label: 'Bilan mensuel', icon: ChartNoAxesCombined, groupe: 'Pilotage' },
   { to: '/personnel', label: 'Personnel', icon: Users, groupe: 'Ressources humaines' },
   { to: '/pointage', label: 'Pointage', icon: ClipboardCheck, groupe: 'Ressources humaines' },
+  { to: '/rapports', label: 'Rapports journaliers', icon: NotebookPen, groupe: 'Ressources humaines' },
   { to: '/absences', label: 'Absences & congés', icon: UserRoundX, badge: 'absences', groupe: 'Ressources humaines' },
   { to: '/stage', label: 'Stage 2027', icon: GraduationCap, groupe: 'Ressources humaines' },
   { to: '/recrutement', label: 'Recrutement', icon: BriefcaseBusiness, groupe: 'Ressources humaines' },
@@ -191,15 +194,7 @@ export default function Layout() {
           {/* Actions : simples boutons icônes, sans cadre */}
           <div className="flex items-center gap-0.5">
             <ThemeToggle compact />
-            {!info && !emp && <button onClick={() => nav('/echeances')} title="Échéances et demandes à traiter"
-              className="relative grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/5 hover:text-white">
-              <Bell className="h-5 w-5" />
-              {!!meta && meta.absences + meta.echeances > 0 && (
-                <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-on-accent">
-                  {meta.absences + meta.echeances}
-                </span>
-              )}
-            </button>}
+            <NotifsCloche echeancesCount={!info && !emp && meta ? meta.absences + meta.echeances : 0} />
             {/* Profil (téléphone et tablette) : l'avatar ouvre la page Mon profil, d'où l'on se déconnecte */}
             <button onClick={() => nav('/profil')} title={user ? `Mon profil · ${user.nom}` : 'Mon profil'}
               className="ml-1 rounded-full transition hover:opacity-90 lg:hidden">
@@ -249,6 +244,6 @@ export default function Layout() {
 }
 
 const TITRES: Record<string, string> = {
-  '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', absences: 'Absences & congés',
+  '': 'Tableau de bord', personnel: 'Personnel', pointage: 'Pointage', rapports: 'Rapports journaliers', absences: 'Absences & congés', energie: 'STYFER Énergie',
   stage: 'Stage 2027', recrutement: 'Recrutement', formations: 'Formations', entretiens: "Entretiens d'évaluation", discipline: 'Discipline', demandes: 'Demandes internes', clients: 'Demandes clients', publications: 'Publications', prets: 'Prêts', messages: 'Messages clients', site: 'Contenu du site', comptes: 'Comptes', presences: 'Mes présences', conges: 'Congés et absences', parcours: 'Mon parcours', fiche: 'Ma fiche', branches: 'Branches', logistique: 'Finances & Logistique', carrieres: 'Carrières', echeances: 'Échéances', documents: 'Documents RH', bilan: 'Bilan mensuel', profil: 'Mon profil',
 };

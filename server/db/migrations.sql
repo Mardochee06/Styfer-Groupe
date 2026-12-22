@@ -490,3 +490,37 @@ CREATE TABLE IF NOT EXISTS energie_mouvements (
   auteur TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Notifications internes entre collaborateurs et directions (consignes de travail, rappels, accusé de lecture).
+CREATE TABLE IF NOT EXISTS notifications_internes (
+  id SERIAL PRIMARY KEY,
+  expediteur_id INT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  destinataire_id INT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  objet TEXT NOT NULL,
+  message TEXT NOT NULL,
+  priorite TEXT NOT NULL DEFAULT 'NORMALE' CHECK (priorite IN ('NORMALE','URGENTE')),
+  lu_le TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notifs_internes_dest ON notifications_internes(destinataire_id, lu_le);
+
+-- Rapports journaliers de fin de journée : soumis par le personnel (EMPLOYE), visés/commentés par DRH et Secrétariat.
+CREATE TABLE IF NOT EXISTS rapports_journaliers (
+  id SERIAL PRIMARY KEY,
+  personne_id INT NOT NULL REFERENCES personnes(id) ON DELETE CASCADE,
+  jour DATE NOT NULL,
+  activites TEXT NOT NULL,
+  difficultes TEXT,
+  priorites_demain TEXT,
+  piece_nom TEXT,
+  piece_type TEXT,
+  piece_contenu BYTEA,
+  statut TEXT NOT NULL DEFAULT 'SOUMIS' CHECK (statut IN ('SOUMIS','A_COMPLETER','VISE')),
+  commentaire_direction TEXT,
+  vise_par TEXT,
+  vise_le DATE,
+  soumis_le TIMESTAMPTZ NOT NULL DEFAULT now(),
+  maj_le TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (personne_id, jour)
+);
+CREATE INDEX IF NOT EXISTS rapports_jour_idx ON rapports_journaliers(jour);

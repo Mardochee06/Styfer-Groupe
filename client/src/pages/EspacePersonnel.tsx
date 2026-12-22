@@ -3,11 +3,11 @@
  * ses formations et entretiens, et fait ses démarches (congé, demande interne, prise de connaissance, correction de fiche).
  */
 import clsx from 'clsx';
-import { BookOpenCheck, Briefcase, Camera, CalendarDays, CheckCircle2, ClipboardCheck, FileText, Inbox, MessageSquareText, Plus, Send, TriangleAlert, UserRoundX } from 'lucide-react';
+import { BookOpenCheck, Briefcase, Camera, CalendarDays, CheckCircle2, ClipboardCheck, FileText, Inbox, MessageSquareText, NotebookPen, Paperclip, Plus, Send, Trash2, TriangleAlert, UserRoundX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Badge, BrancheBadge, Button, Card, CardTitle, Empty, Loader, Modal, PageHeader } from '../components/ui';
-import { api } from '../lib/api';
+import { api, apiBlob, apiUpload } from '../lib/api';
 import { PRESENCE, fmtDate, fmtFCFA } from '../lib/constants';
 import { photoDepuisFichier } from '../lib/photo';
 import { C } from '../lib/theme';
@@ -16,7 +16,7 @@ import { useApi } from '../lib/useApi';
 
 type R = Record<string, any>;
 type Data = { today: string; personne: R; pieces: { libelle: string; recu: boolean }[]; presences: R[]; absences: R[]; demandes: R[]; formations: R[]; entretiens: R[]; mouvements: R[]; documents: R[]; echeances: R[]; congesPris: number };
-export type VuePerso = 'accueil' | 'presences' | 'conges' | 'demandes' | 'parcours' | 'fiche';
+export type VuePerso = 'accueil' | 'presences' | 'rapports' | 'conges' | 'demandes' | 'parcours' | 'fiche';
 const ABS: Record<string, [string, () => string]> = {
   SOUMISE: ['Envoyée', () => C.amber], ANALYSE_RH: ['En étude RH', () => C.accent], AVIS_DAF: ['Avis Finances', () => C.accent], AVIS_FAVORABLE: ['En décision', () => C.accent],
   AVIS_DEFAVORABLE: ['En décision', () => C.accent], VALIDEE: ['Acceptée', () => C.green], REFUSEE: ['Refusée', () => C.red],
@@ -28,6 +28,7 @@ const CATS: Record<string, string> = { ATTESTATION: 'Attestation / document', MA
 const TYPE_ENT: Record<string, string> = { PERIODIQUE: 'Entretien périodique', FIN_ESSAI: "Fin de période d'essai", AVANT_RENOUVELLEMENT: 'Avant renouvellement' };
 const TITRES: Record<VuePerso, [string, string]> = {
   accueil: ['Mon espace', 'Vos informations et vos démarches STYFER'], presences: ['Mes présences', 'Pointage des deux derniers mois'],
+  rapports: ['Rapports journaliers', 'Votre compte rendu de fin de journée'],
   conges: ['Congés et absences', 'Vos demandes et leur suivi'], demandes: ['Mes demandes', 'Attestations, matériel, avances, formations…'],
   parcours: ['Mon parcours', 'Formations, entretiens et évolution'], fiche: ['Ma fiche', 'Informations de votre dossier du personnel'],
 };
@@ -46,6 +47,7 @@ export default function EspacePersonnel({ vue }: { vue: VuePerso }) {
       <PageHeader title={titre} subtitle={sous}>{action}</PageHeader>
       {vue === 'accueil' && <Accueil d={data} reload={reload} conge={() => setConge(true)} demande={() => setDemande(true)} />}
       {vue === 'presences' && <Presences d={data} />}
+      {vue === 'rapports' && <RapportsPerso today={data.today} />}
       {vue === 'conges' && <Conges d={data} />}
       {vue === 'demandes' && <Demandes d={data} />}
       {vue === 'parcours' && <Parcours d={data} reload={reload} />}
@@ -345,5 +347,145 @@ function DemandeModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
         <Button disabled={busy} onClick={go}><Send className="h-4 w-4" />Envoyer</Button>
       </div>
     </Modal>
+  );
+}
+
+const RAP_ST: Record<string, [string, () => string]> = {
+  SOUMIS: ['Soumis', () => C.amber],
+  A_COMPLETER: ['À compléter', () => C.red],
+  VISE: ['Visé', () => C.green],
+};
+
+function RapportsPerso({ today }: { today: string }) {
+  const toast = useToast();
+  const { data, reload } = useApi<{ today: string; rapports: R[] }>('/moi/rapports');
+  const [jour, setJour] = useState(today);
+  const [activites, setActivites] = useState('');
+  const [difficultes, setDifficultes] = useState('');
+  const [priorites, setPriorites] = useState('');
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!data) return <Loader />;
+
+  const chargerPourEdition = (r: R) => {
+    setJour(r.jour);
+    setActivites(r.activites ?? '');
+    setDifficultes(r.difficultes ?? '');
+    setPriorites(r.priorites_demain ?? '');
+    setFichier(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const soumettre = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const r = await api<{ id: number }>('/moi/rapports', {
+        method: 'POST',
+        body: { jour, activites, difficultes, priorites_demain: priorites },
+      });
+      if (fichier) {
+        await apiUpload(`/moi/rapports/${r.id}/piece`, fichier, fichier.name);
+      }
+      toast('Rapport journalier envoyé à la direction');
+      setActivites('');
+      setDifficultes('');
+      setPriorites('');
+      setFichier(null);
+      reload();
+    } catch (err) {
+      toast((err as Error).message, false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ouvrirPiece = async (id: number) => {
+    try {
+      const blob = await apiBlob(`/moi/rapports/${id}/piece`);
+      window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+    } catch (e) { toast((e as Error).message, false); }
+  };
+
+  const retirerPiece = async (id: number) => {
+    try { await api(`/moi/rapports/${id}/piece`, { method: 'DELETE' }); toast('Pièce retirée'); reload(); }
+    catch (e) { toast((e as Error).message, false); }
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_1fr]">
+      <Card>
+        <CardTitle icon={<NotebookPen className="h-4 w-4" />}>Envoyer mon rapport de fin de journée</CardTitle>
+        <form onSubmit={soumettre} className="space-y-3.5">
+          <div>
+            <label className="label">Date du rapport</label>
+            <input type="date" required max={today} className="input" value={jour} onChange={(e) => setJour(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Activités réalisées aujourd’hui</label>
+            <textarea required rows={4} className="input" value={activites} onChange={(e) => setActivites(e.target.value)} placeholder="Ce que vous avez accompli aujourd’hui…" />
+          </div>
+          <div>
+            <label className="label">Difficultés / points de blocage (facultatif)</label>
+            <textarea rows={2} className="input" value={difficultes} onChange={(e) => setDifficultes(e.target.value)} placeholder="Matériel, attente client, besoin d’appui…" />
+          </div>
+          <div>
+            <label className="label">Priorités pour demain (facultatif)</label>
+            <textarea rows={2} className="input" value={priorites} onChange={(e) => setPriorites(e.target.value)} placeholder="Ce qui est prévu demain…" />
+          </div>
+          <div>
+            <label className="label">Photo ou justificatif (facultatif · 4 Mo max, PDF ou image)</label>
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/15 px-3.5 py-2.5 text-xs text-slate-300 transition hover:bg-white/[.03]">
+              <Paperclip className="h-4 w-4 text-accent-400" />
+              <span className="min-w-0 flex-1 truncate">{fichier ? fichier.name : 'Joindre une photo ou un PDF (facultatif)'}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => setFichier(e.target.files?.[0] ?? null)} />
+            </label>
+          </div>
+          <Button disabled={busy || activites.trim().length < 5}><Send className="h-4 w-4" />{busy ? 'Envoi…' : 'Envoyer mon rapport'}</Button>
+        </form>
+      </Card>
+
+      <Card>
+        <CardTitle icon={<FileText className="h-4 w-4" />}>Mes rapports envoyés</CardTitle>
+        {data.rapports.length === 0 ? <Empty>Aucun rapport envoyé pour l’instant.</Empty> : (
+          <div className="space-y-3">
+            {data.rapports.map((r) => {
+              const [lib, col] = RAP_ST[r.statut] ?? [r.statut, () => C.slate];
+              return (
+                <div key={r.id} className="rounded-2xl border border-white/10 bg-white/[.02] p-3.5 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-white">{fmtDate(r.jour)}</span>
+                    <Badge color={col()}>{lib}</Badge>
+                  </div>
+                  <p className="mt-1.5 whitespace-pre-line text-slate-300">{r.activites}</p>
+                  {r.difficultes && <p className="mt-1 text-xs text-slate-400"><strong>Difficultés :</strong> {r.difficultes}</p>}
+                  {r.priorites_demain && <p className="mt-1 text-xs text-slate-400"><strong>Demain :</strong> {r.priorites_demain}</p>}
+                  {r.has_piece && (
+                    <div className="mt-2 flex items-center gap-2 text-xs">
+                      <button type="button" onClick={() => ouvrirPiece(r.id)} className="inline-flex items-center gap-1 text-accent-400 hover:underline"><Paperclip className="h-3.5 w-3.5" />{r.piece_nom || 'Pièce jointe'}</button>
+                      {r.statut !== 'VISE' && <button type="button" onClick={() => retirerPiece(r.id)} className="text-slate-500 hover:text-white"><Trash2 className="h-3.5 w-3.5" /></button>}
+                    </div>
+                  )}
+                  {r.commentaire_direction && (
+                    <div className="mt-2.5 rounded-xl border p-2.5 text-xs" style={{ borderColor: `${r.statut === 'A_COMPLETER' ? C.red : C.green}44` }}>
+                      <div className="font-semibold text-white">Retour de {r.vise_par}</div>
+                      <p className="mt-0.5 text-slate-300">{r.commentaire_direction}</p>
+                    </div>
+                  )}
+                  {r.statut !== 'VISE' && (
+                    <div className="mt-2 flex justify-end">
+                      <button type="button" onClick={() => chargerPourEdition(r)} className="text-xs text-accent-400 hover:underline">
+                        {r.statut === 'A_COMPLETER' ? 'Compléter et renvoyer' : 'Modifier'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }

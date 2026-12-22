@@ -5,7 +5,7 @@
  *    prise de connaissance d'un compte rendu d'entretien, signalement d'une erreur sur sa fiche.
  * Les décisions restent celles de la Direction RH et des directions : rien n'est validé automatiquement.
  */
-import { Router, type Request } from 'express';
+import express, { Router, type Request } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../auth.js';
 import { journal, one, q, today } from '../db.js';
@@ -108,6 +108,86 @@ r.put('/photo', async (req, res) => {
   await q('UPDATE personnes SET photo = $2, photo_mini = $3 WHERE id = $1', [p.id, photo, mini]);
   await journal('Dossiers', `Photo mise à jour par ${p.prenom} ${p.nom}`, `${p.prenom} ${p.nom}`);
   res.json({ photo });
+});
+
+// ---------- Rapports journaliers de fin de journée (EMPLOYE) ----------
+const TYPES_PIECE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const MAX_PIECE = 4 * 1024 * 1024;
+
+r.get('/rapports', async (req, res) => {
+  const p = await maFiche(req);
+  if (!p) return res.status(409).json({ error: 'Compte non rattaché à une fiche' });
+  const rapports = await q(`SELECT id, jour::text jour, activites, difficultes, priorites_demain, piece_nom, piece_type,
+      (piece_contenu IS NOT NULL) AS has_piece, statut, commentaire_direction, vise_par, vise_le::text vise_le, soumis_le, maj_le
+    FROM rapports_journaliers WHERE personne_id = $1 ORDER BY jour DESC LIMIT 60`, [p.id]);
+  res.json({ today: today(), rapports });
+});
+
+r.post('/rapports', async (req, res) => {
+  const p = await maFiche(req);
+  if (!p) return res.status(409).json({ error: 'Compte non rattaché à une fiche' });
+  const d = z.object({
+    jour: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide').default(today()),
+    activites: z.string().trim().min(5, 'Décrivez les activités réalisées').max(4000),
+    difficultes: z.string().trim().max(2000).optional().default(''),
+    priorites_demain: z.string().trim().max(2000).optional().default(''),
+  }).parse(req.body);
+  const exist = await one('SELECT id, statut FROM rapports_journaliers WHERE personne_id = $1 AND jour = $2', [p.id, d.jour]);
+  if (exist?.statut === 'VISE') return res.status(409).json({ error: 'Ce rapport est déjà visé par la direction et ne peut plus être modifié' });
+
+  const row = await one(`INSERT INTO rapports_journaliers (personne_id, jour, activites, difficultes, priorites_demain, statut, soumis_le, maj_le)
+    VALUES ($1,$2,$3,$4,$5,'SOUMIS',now(),now())
+    ON CONFLICT (personne_id, jour) DO UPDATE SET activites = EXCLUDED.activites, difficultes = EXCLUDED.difficultes,
+      priorites_demain = EXCLUDED.priorites_demain, statut = 'SOUMIS', maj_le = now()
+    RETURNING id, jour::text jour`, [p.id, d.jour, d.activites, d.difficultes || null, d.priorites_demain || null]);
+
+  const jj = d.jour.split('-').reverse().join('/');
+  await journal('Rapports', `Rapport du ${jj} soumis par ${p.prenom} ${p.nom}`, `${p.prenom} ${p.nom}`);
+
+  // Notifie automatiquement la DRH et le Secrétariat (assistant)
+  const dests = await q(`SELECT id FROM utilisateurs WHERE actif AND role IN ('DRH','SECRETARIAT') AND id <> $1`, [req.user.id]);
+  const extrait = d.activites.length > 160 ? d.activites.slice(0, 160) + '…' : d.activites;
+  for (const u of dests) {
+    await q(`INSERT INTO notifications_internes (expediteur_id, destinataire_id, objet, message, priorite) VALUES ($1,$2,$3,$4,'NORMALE')`,
+      [req.user.id, u.id, `Rapport du ${jj} · ${p.prenom} ${p.nom}`, `${extrait}\n(Consultable dans « Rapports journaliers »)`]);
+  }
+  res.status(201).json(row);
+});
+
+r.put('/rapports/:id/piece', express.raw({ type: () => true, limit: MAX_PIECE }), async (req, res) => {
+  const p = await maFiche(req);
+  if (!p) return res.status(409).json({ error: 'Compte non rattaché à une fiche' });
+  const cur = await one('SELECT id, statut FROM rapports_journaliers WHERE id = $1 AND personne_id = $2', [req.params.id, p.id]);
+  if (!cur) return res.status(404).json({ error: 'Rapport introuvable' });
+  if (cur.statut === 'VISE') return res.status(409).json({ error: 'Rapport déjà visé : modification impossible' });
+  const type = String(req.headers['content-type'] || '').split(';')[0];
+  if (!TYPES_PIECE.includes(type)) return res.status(400).json({ error: 'Format accepté : PDF, JPEG, PNG ou WebP' });
+  const buf = req.body as Buffer;
+  if (!Buffer.isBuffer(buf) || !buf.length) return res.status(400).json({ error: 'Fichier vide' });
+  const nom = decodeURIComponent(String(req.headers['x-nom-fichier'] || 'piece')).slice(0, 150);
+  await q('UPDATE rapports_journaliers SET piece_nom = $2, piece_type = $3, piece_contenu = $4, maj_le = now() WHERE id = $1', [cur.id, nom, type, buf]);
+  res.json({ ok: true });
+});
+
+r.get('/rapports/:id/piece', async (req, res) => {
+  const p = await maFiche(req);
+  if (!p) return res.status(409).json({ error: 'Compte non rattaché à une fiche' });
+  const f = await one('SELECT piece_nom, piece_type, piece_contenu FROM rapports_journaliers WHERE id = $1 AND personne_id = $2', [req.params.id, p.id]);
+  if (!f?.piece_contenu) return res.status(404).json({ error: 'Aucune pièce jointe' });
+  res.setHeader('Content-Type', f.piece_type || 'application/octet-stream');
+  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.piece_nom || 'piece')}`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(f.piece_contenu);
+});
+
+r.delete('/rapports/:id/piece', async (req, res) => {
+  const p = await maFiche(req);
+  if (!p) return res.status(409).json({ error: 'Compte non rattaché à une fiche' });
+  const cur = await one('SELECT id, statut FROM rapports_journaliers WHERE id = $1 AND personne_id = $2', [req.params.id, p.id]);
+  if (!cur) return res.status(404).json({ error: 'Rapport introuvable' });
+  if (cur.statut === 'VISE') return res.status(409).json({ error: 'Rapport déjà visé' });
+  await q('UPDATE rapports_journaliers SET piece_nom = NULL, piece_type = NULL, piece_contenu = NULL, maj_le = now() WHERE id = $1', [cur.id]);
+  res.json({ ok: true });
 });
 
 export default r;
