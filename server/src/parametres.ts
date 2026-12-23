@@ -32,6 +32,16 @@ export const siteSchema = z.object({
   reseaux: z.array(z.object({ reseau: z.string().trim().min(2).max(30), offres: z.array(offre).max(8) })).max(8),
   web: z.array(z.object({ titre: z.string().trim().min(2).max(60), prix: z.number().int().min(0), detail: z.string().trim().max(200), delai: z.string().trim().max(40) })).max(8),
   annonces: z.array(z.object({ duree: z.string().trim().min(2).max(30), prix: z.number().int().min(0), detail: z.string().trim().max(120) })).max(6),
+  photos: z.object({
+    IMMOBILIER: z.string().trim().max(300).optional(),
+    AUTO: z.string().trim().max(300).optional(),
+    ENERGIE: z.string().trim().max(300).optional(),
+    SERVICE: z.string().trim().max(300).optional(),
+    ONLINE: z.string().trim().max(300).optional(),
+    FINANCE: z.string().trim().max(300).optional(),
+    SECURITE: z.string().trim().max(300).optional(),
+    MENAGE: z.string().trim().max(300).optional(),
+  }).optional().default({}),
 });
 export type ParamSite = z.infer<typeof siteSchema>;
 export const SITE_DEFAUT: ParamSite = {
@@ -51,6 +61,7 @@ export const SITE_DEFAUT: ParamSite = {
     { titre: 'Gestion des réseaux sociaux', prix: 150000, detail: 'Publications, visuels et statistiques mensuelles', delai: 'par mois' },
   ],
   annonces: [{ duree: '1 semaine', prix: 25000, detail: 'Idéal pour un concert ou un showcase' }, { duree: '2 semaines', prix: 45000, detail: 'Pour installer un événement' }, { duree: '1 mois', prix: 80000, detail: 'Pour une marque ou une promotion' }],
+  photos: {},
 };
 
 export const energieSchema = z.object({

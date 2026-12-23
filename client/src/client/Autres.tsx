@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Modal } from '../components/ui';
 import { C } from '../lib/theme';
 import { NOMS_PRESTATIONS, fcfa, simulerPret } from './data';
-import { useReglages } from './vitrine';
+import { media, useReglages, useVitrine } from './vitrine';
 import { DemandePret } from './Pret';
 import { ChampsContact, Envoyer, NoteAgence, Titre, WhatsAppButton, signature, useContact } from './ui';
 
@@ -31,28 +31,35 @@ const PERIODES = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois' } as const;
 export function Service() {
   const c = useContact();
   const { site } = useReglages();
+  const { vitrine } = useVitrine();
   const PRESTATIONS = { SECURITE: { ...NOMS_PRESTATIONS.SECURITE, tarifs: site.prestations.SECURITE }, MENAGE: { ...NOMS_PRESTATIONS.MENAGE, tarifs: site.prestations.MENAGE } };
   const [f, setF] = useState<{ type: 'SECURITE' | 'MENAGE'; horaire: 'JOUR' | 'NUIT'; nombre: number; periode: keyof typeof PERIODES; duree: number; debut: string }>({ type: 'SECURITE', horaire: 'JOUR', nombre: 1, periode: 'mois', duree: 1, debut: '' });
+  const [profilId, setProfilId] = useState<string | null>(null);
+  const agents = (vitrine?.agents ?? []).filter((a) => a.metier === f.type);
+  const profil = agents.find((a) => a.id === profilId) ?? null;
   const p = PRESTATIONS[f.type];
   const tarifs = (p.tarifs as Record<string, Record<string, number>>)[f.type === 'MENAGE' ? 'JOUR' : f.horaire];
   const total = tarifs[f.periode] * f.nombre * f.duree;
   const unite = f.periode === 'jour' ? 'jour' : f.periode === 'semaine' ? 'semaine' : 'mois';
-  const msg = `Bonjour STYFER Service, je souhaite ${f.nombre} ${p.nom.toLowerCase()}${f.nombre > 1 ? 's' : ''}${f.type === 'SECURITE' ? ` (${f.horaire === 'NUIT' ? 'de nuit' : 'de jour'})` : ''}.\nDurée : ${f.duree} ${unite}${f.duree > 1 && unite !== 'mois' ? 's' : ''} · à partir du ${f.debut ? f.debut.split('-').reverse().join('/') : 'jour qui vous convient'}\nDevis estimé : ${fcfa(total)}${signature(c.contact)}`;
+  const msg = `Bonjour STYFER Service, je souhaite ${f.nombre} ${p.nom.toLowerCase()}${f.nombre > 1 ? 's' : ''}${f.type === 'SECURITE' ? ` (${f.horaire === 'NUIT' ? 'de nuit' : 'de jour'})` : ''}${profil ? `\nProfil souhaité : ${profil.titre}` : ''}.\nDurée : ${f.duree} ${unite}${f.duree > 1 && unite !== 'mois' ? 's' : ''} · à partir du ${f.debut ? f.debut.split('-').reverse().join('/') : 'jour qui vous convient'}\nDevis estimé : ${fcfa(total)}${signature(c.contact)}`;
   return (
     <div>
       <Titre surtitre="STYFER Service" titre="Sécurité et ménage, sans souci">Du personnel vérifié, formé et encadré par STYFER, à la journée, à la semaine ou au mois.</Titre>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-3">
-          {(Object.keys(PRESTATIONS) as ('SECURITE' | 'MENAGE')[]).map((k) => (
-            <button key={k} onClick={() => setF({ ...f, type: k })} className={clsx('glass flex w-full items-center gap-4 !p-4 text-left transition', f.type === k && 'ring-2 ring-accent-400/50')}>
-              <img src={k === 'SECURITE' ? '/client/securite.jpg' : '/client/menage.jpg'} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
-              <div className="min-w-0">
-                <div className="font-display text-lg font-semibold text-white">{PRESTATIONS[k].nom}</div>
-                <div className="text-sm text-slate-400">{PRESTATIONS[k].detail}</div>
-                <div className="mt-1 text-sm font-semibold text-white">dès {fcfa(Object.values(PRESTATIONS[k].tarifs)[0].jour)} / jour</div>
-              </div>
-            </button>
-          ))}
+          {(Object.keys(PRESTATIONS) as ('SECURITE' | 'MENAGE')[]).map((k) => {
+            const imgSrc = site.photos?.[k] ? media(site.photos[k]) : (k === 'SECURITE' ? '/client/securite.jpg' : '/client/menage.jpg');
+            return (
+              <button key={k} onClick={() => { setF({ ...f, type: k }); setProfilId(null); }} className={clsx('glass flex w-full items-center gap-4 !p-4 text-left transition', f.type === k && 'ring-2 ring-accent-400/50')}>
+                <img src={imgSrc} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
+                <div className="min-w-0">
+                  <div className="font-display text-lg font-semibold text-white">{PRESTATIONS[k].nom}</div>
+                  <div className="text-sm text-slate-400">{PRESTATIONS[k].detail}</div>
+                  <div className="mt-1 text-sm font-semibold text-white">dès {fcfa(Object.values(PRESTATIONS[k].tarifs)[0].jour)} / jour</div>
+                </div>
+              </button>
+            );
+          })}
           <div className="glass !p-5">
             <div className="mb-3 flex items-center gap-2 font-semibold text-white"><BadgeCheck className="h-5 w-5" style={{ color: C.branche('SERVICE') }} />Vérifié STYFER</div>
             <ul className="space-y-2 text-sm text-slate-300">
@@ -62,6 +69,12 @@ export function Service() {
         </div>
         <div className="glass space-y-4 !p-5">
           <div className="font-display text-lg font-semibold text-white">Devis instantané</div>
+          {profil && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-accent-400/40 bg-accent-400/10 px-3.5 py-2 text-xs text-white">
+              <span>Profil sélectionné : <strong>{profil.titre}</strong></span>
+              <button type="button" onClick={() => setProfilId(null)} className="text-slate-300 underline hover:text-white">Retirer</button>
+            </div>
+          )}
           {f.type === 'SECURITE' && <Choix valeur={f.horaire} onChange={(horaire) => setF({ ...f, horaire })} valeurs={[['JOUR', <span className="flex items-center justify-center gap-1.5"><Sun className="h-4 w-4" />Jour</span>], ['NUIT', <span className="flex items-center justify-center gap-1.5"><Moon className="h-4 w-4" />Nuit</span>]]} />}
           <div className="flex items-center justify-between gap-3"><span className="text-sm text-slate-300">Nombre de personnes</span><Compteur valeur={f.nombre} onChange={(nombre) => setF({ ...f, nombre })} max={10} /></div>
           <Choix cols={3} valeur={f.periode} onChange={(periode) => setF({ ...f, periode, duree: 1 })} valeurs={Object.entries(PERIODES) as [keyof typeof PERIODES, string][]} />
@@ -70,10 +83,52 @@ export function Service() {
           <div className="flex items-baseline justify-between rounded-2xl border border-white/10 p-4"><span className="text-sm text-slate-400">Devis estimé</span><span className="font-display text-2xl font-bold text-white">{fcfa(total)}</span></div>
           {f.periode === 'mois' && <p className="flex items-center gap-1.5 text-xs text-slate-400"><RefreshCcw className="h-3.5 w-3.5" />Contrat mensuel renouvelable, sans engagement au-delà.</p>}
           <ChampsContact {...c} />
-          <Envoyer c={c} message={msg} demande={{ branche: 'SERVICE', type: 'DEVIS', objet: `${f.nombre} ${p.nom.toLowerCase()}${f.nombre > 1 ? 's' : ''}${f.type === 'SECURITE' ? (f.horaire === 'NUIT' ? ' de nuit' : ' de jour') : ''} · ${f.duree} ${unite}${f.duree > 1 && unite !== 'mois' ? 's' : ''}`, montant_estime: total, date_souhaitee: f.debut || null }}>Commander</Envoyer>
+          <Envoyer c={c} message={msg} demande={{ branche: 'SERVICE', type: 'DEVIS', objet: `${f.nombre} ${p.nom.toLowerCase()}${f.nombre > 1 ? 's' : ''}${f.type === 'SECURITE' ? (f.horaire === 'NUIT' ? ' de nuit' : ' de jour') : ''}${profil ? ` (${profil.titre})` : ''} · ${f.duree} ${unite}${f.duree > 1 && unite !== 'mois' ? 's' : ''}`, montant_estime: total, date_souhaitee: f.debut || null }}>Commander</Envoyer>
           <NoteAgence>Le contrat de prestation est signé en agence avant la première intervention.</NoteAgence>
         </div>
       </div>
+
+      {agents.length > 0 && (
+        <section className="mt-8">
+          <div className="mb-3 flex items-end justify-between gap-2">
+            <div>
+              <h2 className="font-display text-xl font-bold text-white">Nos profils vérifiés · {f.type === 'SECURITE' ? 'Sécurité' : 'Ménage'}</h2>
+              <p className="text-xs text-slate-400">Touchez un profil pour le présélectionner dans votre demande.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {agents.map((a) => {
+              const choisi = profilId === a.id;
+              return (
+                <div key={a.id} className={clsx('glass flex flex-col overflow-hidden !p-0 transition', choisi && 'ring-2 ring-accent-400/60')}>
+                  <div className="relative h-56 overflow-hidden bg-black/20">
+                    <img src={media(a.photo)} alt={a.titre} loading="lazy" className="h-full w-full object-cover" />
+                    <span className="on-photo absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+                      <BadgeCheck className="h-3.5 w-3.5" style={{ color: C.branche('SERVICE') }} />Vérifié STYFER
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-4">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="font-display text-lg font-semibold text-white">{a.titre}</div>
+                      {a.experience && <span className="shrink-0 text-xs text-slate-400">{a.experience}</span>}
+                    </div>
+                    <p className="mt-1.5 flex-1 text-sm text-slate-300">{a.presentation}</p>
+                    {a.atouts && a.atouts.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {a.atouts.map((at) => <span key={at} className="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-slate-300">{at}</span>)}
+                      </div>
+                    )}
+                    <button type="button" onClick={() => setProfilId(choisi ? null : a.id)}
+                      className={clsx('mt-4 w-full rounded-full py-2.5 text-sm font-semibold transition', choisi ? 'bg-accent-500 text-on-accent' : 'border border-white/15 text-white hover:bg-white/5')}>
+                      {choisi ? 'Profil sélectionné ✓' : 'Choisir ce profil'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

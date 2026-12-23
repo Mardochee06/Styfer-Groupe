@@ -3,9 +3,10 @@
  * (STYFER Service, formules Online, offres web, publicité). Les biens, véhicules et affiches se gèrent dans « Publications ».
  */
 import { lienVitrine } from '../lib/mode';
-import { ExternalLink, Globe, Megaphone, MessageCircle, Plus, Save, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
+import { ExternalLink, Globe, ImagePlus, Megaphone, MessageCircle, Plus, RotateCcw, Save, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Card, CardTitle, Loader, PageHeader } from '../components/ui';
+import { media } from '../client/vitrine';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/constants';
 import { C } from '../lib/theme';
@@ -19,7 +20,35 @@ type Site = {
   reseaux: { reseau: string; offres: [string, number][] }[];
   web: { titre: string; prix: number; detail: string; delai: string }[];
   annonces: { duree: string; prix: number; detail: string }[];
+  photos?: Record<string, string>;
 };
+
+const PHOTOS_VITRINE: { cle: string; label: string; defaut: string }[] = [
+  { cle: 'IMMOBILIER', label: 'Accueil · Immobilier', defaut: '/client/apt-salon.jpg' },
+  { cle: 'AUTO', label: 'Accueil · Auto', defaut: '/client/4x4.jpg' },
+  { cle: 'ENERGIE', label: 'Accueil · Énergie', defaut: '/branches/energie.jpg' },
+  { cle: 'SERVICE', label: 'Accueil · Service', defaut: '/client/securite.jpg' },
+  { cle: 'ONLINE', label: 'Accueil · Online', defaut: '/client/online.jpg' },
+  { cle: 'FINANCE', label: 'Accueil · Finance', defaut: '/client/finance.jpg' },
+  { cle: 'SECURITE', label: 'STYFER Service · Sécurité', defaut: '/client/securite.jpg' },
+  { cle: 'MENAGE', label: 'STYFER Service · Ménage', defaut: '/client/menage.jpg' },
+];
+const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+async function envoyerPhotoVitrine(f: File): Promise<string> {
+  const img = await createImageBitmap(f);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+  cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height);
+  const blob: Blob = await new Promise((ok) => cv.toBlob((b) => ok(b ?? f), 'image/jpeg', 0.84));
+  const res = await fetch(`${BASE}/api/publications/media`, {
+    method: 'PUT', body: blob,
+    headers: { 'Content-Type': blob.type || 'image/jpeg', 'X-Nom-Fichier': encodeURIComponent(f.name), Authorization: `Bearer ${localStorage.getItem('styfer_token')}` },
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || 'Envoi impossible');
+  return d.url;
+}
 
 /** Champ de montant en FCFA (séparateurs de milliers à l'affichage). */
 function Montant({ value, onChange, className }: { value: number; onChange: (n: number) => void; className?: string }) {
@@ -37,9 +66,24 @@ export default function SiteContenu() {
   const { data } = useApi<{ site: Site; maj: { maj_le: string; maj_par: string } | null }>('/site');
   const [s, setS] = useState<Site | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (data) setS(structuredClone(data.site)); }, [data]);
+  const [uploadCle, setUploadCle] = useState<string | null>(null);
+  useEffect(() => { if (data) setS({ photos: {}, ...structuredClone(data.site) }); }, [data]);
   if (!data || !s) return <Loader />;
   const m = (x: Partial<Site>) => setS({ ...s, ...x });
+  const changerPhoto = async (cle: string, f?: File) => {
+    if (!f) return;
+    setUploadCle(cle);
+    try {
+      const url = await envoyerPhotoVitrine(f);
+      m({ photos: { ...(s.photos ?? {}), [cle]: url } });
+      toast('Photo prête : pensez à cliquer sur Enregistrer');
+    } catch (e) { toast((e as Error).message, false); } finally { setUploadCle(null); }
+  };
+  const resetPhoto = (cle: string) => {
+    const next = { ...(s.photos ?? {}) };
+    delete next[cle];
+    m({ photos: next });
+  };
   const enregistrer = async () => {
     setBusy(true);
     try { await api('/site', { method: 'PUT', body: s }); toast('Contenu du site enregistré : la vitrine est à jour'); }
@@ -138,6 +182,39 @@ export default function SiteContenu() {
               </div>
             ))}
             {s.annonces.length < 6 && <Ajouter onClick={() => m({ annonces: [...s.annonces, { duree: '', prix: 0, detail: '' }] })}>Ajouter une durée</Ajouter>}
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardTitle icon={<ImagePlus className="h-4 w-4" />}>Photos de la vitrine (accueil & STYFER Service)</CardTitle>
+          <p className="mb-4 text-xs text-slate-400">Remplacez en un clic les photos d’illustration des branches sur l’accueil et des prestations Sécurité / Ménage. Pour présenter des profils individuels d’agents ou dames de ménage, utilisez l’onglet <b>Personnel Service</b> dans <b>Publications</b>.</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {PHOTOS_VITRINE.map((item) => {
+              const custom = s.photos?.[item.cle];
+              const src = custom ? media(custom) : item.defaut;
+              return (
+                <div key={item.cle} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[.02]">
+                  <div className="relative h-28 bg-black/20">
+                    <img src={src} alt={item.label} className="h-full w-full object-cover" />
+                    {uploadCle === item.cle && <div className="absolute inset-0 grid place-items-center bg-black/60 text-xs text-white">Envoi…</div>}
+                  </div>
+                  <div className="p-2.5">
+                    <div className="truncate text-xs font-medium text-white">{item.label}</div>
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <label className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[11px] text-slate-300 transition hover:bg-white/5 hover:text-white">
+                        <ImagePlus className="h-3 w-3 text-accent-400" />Changer
+                        <input type="file" accept="image/*" className="hidden" disabled={!!uploadCle} onChange={(e) => changerPhoto(item.cle, e.target.files?.[0])} />
+                      </label>
+                      {custom && (
+                        <button type="button" title="Revenir à l'image par défaut" onClick={() => resetPhoto(item.cle)} className="grid h-6 w-6 place-items-center rounded-lg border border-white/10 text-slate-400 hover:text-white">
+                          <RotateCcw className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </Card>
       </div>

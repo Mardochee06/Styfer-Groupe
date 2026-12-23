@@ -32,6 +32,7 @@ export type Vehicule = {
   id: string; offre: 'ACHAT' | 'LOCATION'; titre: string; categorie: string; prix?: number; prixJour?: number; chauffeurJour?: number;
   annee: number; km?: number; carburant: string; boite: string; places: number; atouts: string[]; photos: string[]; video?: string | null;
 };
+export type Agent = { id: string; metier: 'SECURITE' | 'MENAGE'; titre: string; experience?: string; presentation: string; atouts?: string[]; photo: string };
 /** Prestations STYFER Service : libellés fixes ; les tarifs viennent du « Contenu du site ». */
 export const NOMS_PRESTATIONS = {
   SECURITE: { nom: 'Agent de sécurité', detail: 'Gardiennage de domicile, commerce ou chantier · en uniforme' },
@@ -46,6 +47,7 @@ export type Site = {
   reseaux: { reseau: string; offres: [string, number][] }[];
   web: { titre: string; prix: number; detail: string; delai: string }[];
   annonces: { duree: string; prix: number; detail: string }[];
+  photos?: Record<string, string>;
 };
 export const SITE_DEFAUT: Site = {
   whatsapp: '', ville: 'Brazzaville, République du Congo', adresse: '', horaires: 'Lundi – samedi · 8 h – 18 h',

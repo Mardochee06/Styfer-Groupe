@@ -4,7 +4,7 @@
  */
 import { lienVitrine } from '../lib/mode';
 import clsx from 'clsx';
-import { ArrowDown, ArrowUp, Car, ExternalLink, Eye, EyeOff, ImagePlus, KeyRound, Megaphone, Pencil, Plus, Star, Trash2, Video, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Car, ExternalLink, Eye, EyeOff, ImagePlus, KeyRound, Megaphone, Pencil, Plus, ShieldCheck, Star, Trash2, Video, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Badge, Button, Empty, Loader, Modal, PageHeader } from '../components/ui';
 import { ApiError, api } from '../lib/api';
@@ -15,11 +15,12 @@ import { useToast } from '../lib/toast';
 import { useApi } from '../lib/useApi';
 import { media } from '../client/vitrine';
 
-type Genre = 'BIEN' | 'VEHICULE' | 'AFFICHE';
+type Genre = 'BIEN' | 'VEHICULE' | 'AFFICHE' | 'AGENT';
 type El = { id: number; genre: Genre; contenu: Record<string, any>; publie: boolean; ordre: number; debut: string | null; fin: string | null; maj_le: string | null; maj_par: string | null };
 const ONGLETS: { g: Genre; label: string; icon: typeof KeyRound; lien: string }[] = [
   { g: 'BIEN', label: 'Immobilier', icon: KeyRound, lien: '/client/immobilier' },
   { g: 'VEHICULE', label: 'Véhicules', icon: Car, lien: '/client/auto' },
+  { g: 'AGENT', label: 'Personnel Service', icon: ShieldCheck, lien: '/client/service' },
   { g: 'AFFICHE', label: 'Affiches', icon: Megaphone, lien: '/client' },
 ];
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -55,12 +56,14 @@ function prixDe(e: El) {
   const c = e.contenu;
   if (e.genre === 'BIEN') return c.offre === 'VENTE' ? fmtFCFA(c.prixVente) : c.prixNuit ? `${fmtFCFA(c.prixNuit)} / nuit` : `${fmtFCFA(c.prixMois)} / mois`;
   if (e.genre === 'VEHICULE') return c.offre === 'ACHAT' ? fmtFCFA(c.prix) : `${fmtFCFA(c.prixJour)} / jour`;
+  if (e.genre === 'AGENT') return c.experience || 'Profil vérifié STYFER';
   return [c.quand, e.fin ? `jusqu'au ${fmtDate(e.fin)}` : 'sans date de fin'].filter(Boolean).join(' · ');
 }
 function sousTitre(e: El) {
   const c = e.contenu;
   if (e.genre === 'BIEN') return `${c.type} · ${c.quartier} · ${c.offre === 'VENTE' ? 'à vendre' : 'à louer'}`;
   if (e.genre === 'VEHICULE') return `${c.categorie} · ${c.annee} · ${c.offre === 'ACHAT' ? 'à vendre' : 'location'}`;
+  if (e.genre === 'AGENT') return `${c.metier === 'MENAGE' ? 'Dame de ménage' : 'Agent de sécurité'}${c.presentation ? ` · ${c.presentation}` : ''}`;
   return `${c.type} · ${c.lieu}${c.annonceur ? ` · ${c.annonceur}` : ''}`;
 }
 
@@ -102,7 +105,7 @@ export default function Publications() {
         <div className="space-y-3">
           {liste.map((e, i) => {
             const [lib, col] = etat(e, data.today);
-            const photo = e.genre === 'AFFICHE' ? e.contenu.photo : e.contenu.photos?.[0];
+            const photo = e.genre === 'AFFICHE' || e.genre === 'AGENT' ? e.contenu.photo : e.contenu.photos?.[0];
             return (
               <div key={e.id} className={clsx('glass flex gap-3 !p-3 sm:items-center', !e.publie && 'opacity-60')}>
                 <img src={media(photo)} alt="" className="h-20 w-24 shrink-0 rounded-xl object-cover sm:h-16 sm:w-24" />
@@ -144,6 +147,7 @@ const VIDES: Record<Genre, Record<string, any>> = {
   BIEN: { type: 'Appartement', offre: 'LOCATION', titre: '', quartier: '', prixNuit: null, prixMois: null, prixVente: null, vipNuit: null, vipMois: null, chambres: null, surface: null, atouts: [], description: '', photos: [], video: null },
   VEHICULE: { offre: 'LOCATION', titre: '', categorie: 'SUV', prix: null, prixJour: null, chauffeurJour: null, annee: 2022, km: null, carburant: 'Essence', boite: 'Automatique', places: 5, atouts: [], photos: [], video: null },
   AFFICHE: { type: 'Concert', titre: '', sousTitre: '', quand: '', lieu: 'Brazzaville', photo: '', lien: null, cta: 'Je suis intéressé(e)', annonceur: '', montant: null },
+  AGENT: { metier: 'SECURITE', titre: '', experience: '', presentation: '', atouts: [], photo: '' },
 };
 
 function Editeur({ genre, el, onClose, onDone }: { genre: Genre; el: El | null; onClose: () => void; onDone: () => void }) {
@@ -167,7 +171,7 @@ function Editeur({ genre, el, onClose, onDone }: { genre: Genre; el: El | null; 
         if (!f.type.startsWith('image/')) throw new Error(`${f.name} n'est pas une photo`);
         setEnvoi(`Envoi de la photo ${i + 1} / ${liste.length}…`);
         const url = await envoyer(f);
-        if (genre === 'AFFICHE') m({ photo: url }); else setC((p) => ({ ...p, photos: [...p.photos, url] }));
+        if (genre === 'AFFICHE' || genre === 'AGENT') m({ photo: url }); else setC((p) => ({ ...p, photos: [...p.photos, url] }));
       }
     } catch (e) { toast((e as Error).message, false); } finally { setEnvoi(''); if (fichiers.current) fichiers.current.value = ''; }
   };
@@ -176,13 +180,15 @@ function Editeur({ genre, el, onClose, onDone }: { genre: Genre; el: El | null; 
     if (f.size > 25 * 1024 * 1024) { toast('Vidéo trop lourde (25 Mo maximum) : environ 1 minute en qualité moyenne', false); return; }
     try { setEnvoi('Envoi de la vidéo…'); m({ video: await envoyer(f) }); } catch (e) { toast((e as Error).message, false); } finally { setEnvoi(''); if (fVideo.current) fVideo.current.value = ''; }
   };
-  const photos: string[] = genre === 'AFFICHE' ? (c.photo ? [c.photo] : []) : c.photos;
+  const unePhoto = genre === 'AFFICHE' || genre === 'AGENT';
+  const photos: string[] = unePhoto ? (c.photo ? [c.photo] : []) : c.photos;
   const enregistrer = async () => {
     setBusy(true);
     const contenu = { ...c };
     if (genre !== 'AFFICHE') contenu.atouts = atouts.split('\n').map((s) => s.trim()).filter(Boolean);
     for (const k of Object.keys(contenu)) if (contenu[k] === '') contenu[k] = null;
     if (genre === 'AFFICHE') { contenu.sousTitre ??= ''; contenu.quand ??= ''; contenu.lieu ??= ''; }
+    if (genre === 'AGENT') { contenu.experience ??= ''; contenu.presentation ??= ''; }
     if (genre === 'BIEN') contenu.description ??= '';
     const body = { genre, contenu, publie, debut: periode.debut || null, fin: periode.fin || null };
     try {
@@ -195,28 +201,28 @@ function Editeur({ genre, el, onClose, onDone }: { genre: Genre; el: El | null; 
   };
 
   return (
-    <Modal open onClose={onClose} title={el ? 'Modifier la publication' : genre === 'BIEN' ? 'Nouveau bien' : genre === 'VEHICULE' ? 'Nouveau véhicule' : 'Nouvelle affiche'} wide>
+    <Modal open onClose={onClose} title={el ? 'Modifier la publication' : genre === 'BIEN' ? 'Nouveau bien' : genre === 'VEHICULE' ? 'Nouveau véhicule' : genre === 'AGENT' ? 'Nouveau profil Service' : 'Nouvelle affiche'} wide>
       <div className="space-y-4">
         {/* Photos */}
         <div>
-          <label className="label">{genre === 'AFFICHE' ? 'Image de l’affiche' : 'Photos (la première sert de couverture)'}</label>
+          <label className="label">{genre === 'AFFICHE' ? 'Image de l’affiche' : genre === 'AGENT' ? 'Photo du profil' : 'Photos (la première sert de couverture)'}</label>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {photos.map((p, i) => (
               <div key={p + i} className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl">
                 <img src={media(p)} alt="" className="h-full w-full object-cover" />
-                {i === 0 && genre !== 'AFFICHE' && <span className="on-photo absolute left-1 top-1 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold"><Star className="h-2.5 w-2.5 fill-current" />Couverture</span>}
+                {i === 0 && !unePhoto && <span className="on-photo absolute left-1 top-1 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold"><Star className="h-2.5 w-2.5 fill-current" />Couverture</span>}
                 <div className="on-photo absolute bottom-1 right-1 flex gap-1">
-                  {i > 0 && genre !== 'AFFICHE' && <button title="Mettre en couverture" onClick={() => m({ photos: [p, ...c.photos.filter((_: string, j: number) => j !== i)] })} className="grid h-6 w-6 place-items-center rounded-full bg-black/60"><Star className="h-3 w-3" /></button>}
-                  <button title="Retirer" onClick={() => genre === 'AFFICHE' ? m({ photo: '' }) : m({ photos: c.photos.filter((_: string, j: number) => j !== i) })} className="grid h-6 w-6 place-items-center rounded-full bg-black/60"><X className="h-3 w-3" /></button>
+                  {i > 0 && !unePhoto && <button title="Mettre en couverture" onClick={() => m({ photos: [p, ...c.photos.filter((_: string, j: number) => j !== i)] })} className="grid h-6 w-6 place-items-center rounded-full bg-black/60"><Star className="h-3 w-3" /></button>}
+                  <button title="Retirer" onClick={() => unePhoto ? m({ photo: '' }) : m({ photos: c.photos.filter((_: string, j: number) => j !== i) })} className="grid h-6 w-6 place-items-center rounded-full bg-black/60"><X className="h-3 w-3" /></button>
                 </div>
               </div>
             ))}
             <button disabled={!!envoi} onClick={() => fichiers.current?.click()} className="grid h-20 w-28 shrink-0 place-items-center rounded-xl border border-dashed border-white/15 text-xs text-slate-400 hover:text-white">
-              <span className="flex flex-col items-center gap-1"><ImagePlus className="h-5 w-5" />{genre === 'AFFICHE' && photos.length ? 'Remplacer' : 'Ajouter'}</span>
+              <span className="flex flex-col items-center gap-1"><ImagePlus className="h-5 w-5" />{unePhoto && photos.length ? 'Remplacer' : 'Ajouter'}</span>
             </button>
           </div>
-          <input ref={fichiers} type="file" accept="image/*" multiple={genre !== 'AFFICHE'} className="hidden" onChange={(e) => ajouterPhotos(e.target.files)} />
-          {genre !== 'AFFICHE' && (
+          <input ref={fichiers} type="file" accept="image/*" multiple={!unePhoto} className="hidden" onChange={(e) => ajouterPhotos(e.target.files)} />
+          {!unePhoto && (
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
               <Video className="h-4 w-4 text-accent-400" />
               {c.video ? <><span className="text-slate-300">Vidéo de visite ajoutée</span><button onClick={() => m({ video: null })} className="text-xs text-slate-400 underline">Retirer</button></>
@@ -266,7 +272,16 @@ function Editeur({ genre, el, onClose, onDone }: { genre: Genre; el: El | null; 
           </div>
         </>}
 
-        {genre !== 'AFFICHE' && <div><label className="label">Atouts (un par ligne)</label><textarea rows={3} className="input" value={atouts} onChange={(e) => setAtouts(e.target.value)} placeholder={'Climatisation\nGroupe électrogène'} /></div>}
+        {genre === 'AGENT' && <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div><label className="label">Métier</label><select className="input" value={c.metier} onChange={(e) => m({ metier: e.target.value })}><option value="SECURITE">Agent de sécurité</option><option value="MENAGE">Dame de ménage</option></select></div>
+            <div><label className="label">Expérience</label><input {...txt('experience', 'Ex. 4 ans d’expérience')} /></div>
+          </div>
+          <div><label className="label">Prénom / nom affiché sur la vitrine</label><input {...txt('titre', 'Ex. Gédéon B. ou Clarisse M.')} /></div>
+          <div><label className="label">Présentation courte</label><textarea rows={3} className="input" value={c.presentation} onChange={(e) => m({ presentation: e.target.value })} placeholder="Sérieux, ponctuel, formé aux consignes STYFER…" /></div>
+        </>}
+
+        {genre !== 'AFFICHE' && <div><label className="label">{genre === 'AGENT' ? 'Points forts / spécialités (un par ligne)' : 'Atouts (un par ligne)'}</label><textarea rows={3} className="input" value={atouts} onChange={(e) => setAtouts(e.target.value)} placeholder={genre === 'AGENT' ? 'Gardiennage jour & nuit\nContrôle d’accès\nPermis B' : 'Climatisation\nGroupe électrogène'} /></div>}
 
         {genre === 'AFFICHE' && <>
           <div className="grid grid-cols-2 gap-3">

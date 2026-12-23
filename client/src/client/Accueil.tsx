@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { C } from '../lib/theme';
 import { BRANCHES_CLIENT, wa } from './data';
-import { media, useVitrine } from './vitrine';
+import { media, useReglages, useVitrine } from './vitrine';
 
 function Affiches() {
   const AFFICHES = useVitrine().vitrine?.affiches ?? [];
@@ -85,6 +85,7 @@ const ENGAGEMENTS = [
 ];
 
 export default function Accueil() {
+  const { site } = useReglages();
   return (
     <div>
       <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="hero-gradient relative overflow-hidden rounded-[28px] p-6 md:p-10">
@@ -109,7 +110,7 @@ export default function Accueil() {
           {BRANCHES_CLIENT.map((b, i) => (
             <motion.div key={b.key} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ delay: i * 0.05, duration: 0.38, ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }}>
               <Link to={b.lien} className="photo-tile group relative block h-44 overflow-hidden rounded-[24px] lg:h-56">
-                <img src={b.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                <img src={site.photos?.[b.key] ? media(site.photos[b.key]) : b.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                 <div className="absolute inset-x-0 bottom-0 z-10 p-4">
                   <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] opacity-75"><span>0{i + 1}</span><span className="h-[3px] w-6 rounded-full transition-all duration-300 group-hover:w-9" style={{ background: C.branche(b.key) }} /></div>
                   <div className="font-display text-lg font-bold uppercase leading-tight tracking-wide">STYFER<br />{b.nom}</div>

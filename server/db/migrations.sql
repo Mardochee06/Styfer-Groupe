@@ -524,3 +524,7 @@ CREATE TABLE IF NOT EXISTS rapports_journaliers (
   UNIQUE (personne_id, jour)
 );
 CREATE INDEX IF NOT EXISTS rapports_jour_idx ON rapports_journaliers(jour);
+
+-- Publications de profils STYFER Service (agents de sécurité et dames de ménage) sur la vitrine client.
+ALTER TABLE vitrine_elements DROP CONSTRAINT IF EXISTS vitrine_elements_genre_check;
+ALTER TABLE vitrine_elements ADD CONSTRAINT vitrine_elements_genre_check CHECK (genre IN ('BIEN','VEHICULE','AFFICHE','AGENT'));

@@ -31,6 +31,7 @@ publique.get('/', async (_req, res) => {
     biens: rows.filter((r) => r.genre === 'BIEN').map(forme),
     vehicules: rows.filter((r) => r.genre === 'VEHICULE').map(forme),
     affiches: rows.filter((r) => r.genre === 'AFFICHE').map(forme),
+    agents: rows.filter((r) => r.genre === 'AGENT').map(forme),
   });
 });
 
@@ -69,8 +70,16 @@ const SCHEMAS = {
     type: txt(40).min(2), titre: txt(80).min(2), sousTitre: txt(140), quand: txt(80), lieu: txt(80), photo: txt(300).min(1, 'Ajoutez l’image de l’affiche'),
     lien: txt(200).nullable().optional(), cta: txt(40).min(2), annonceur: txt(120).nullable().optional(), montant: prix,
   }),
+  AGENT: z.object({
+    metier: z.enum(['SECURITE', 'MENAGE']),
+    titre: txt(80).min(2, 'Indiquez le nom ou prénom affiché'),
+    experience: txt(60).optional().default(''),
+    presentation: txt(600).min(5, 'Rédigez une courte présentation'),
+    atouts: z.array(txt(50)).max(10).optional().default([]),
+    photo: txt(300).min(1, 'Ajoutez une photo du profil'),
+  }),
 };
-const NOMS = { BIEN: 'Bien', VEHICULE: 'Véhicule', AFFICHE: 'Affiche' } as const;
+const NOMS = { BIEN: 'Bien', VEHICULE: 'Véhicule', AFFICHE: 'Affiche', AGENT: 'Profil Service' } as const;
 const SELECT = `SELECT id, genre, contenu, publie, ordre, debut::text debut, fin::text fin, maj_le::text maj_le, maj_par FROM vitrine_elements`;
 
 gestion.get('/', async (_req, res) => {
@@ -78,11 +87,11 @@ gestion.get('/', async (_req, res) => {
 });
 
 const corps = z.object({
-  genre: z.enum(['BIEN', 'VEHICULE', 'AFFICHE']), contenu: z.unknown(), publie: z.boolean().default(true),
+  genre: z.enum(['BIEN', 'VEHICULE', 'AFFICHE', 'AGENT']), contenu: z.unknown(), publie: z.boolean().default(true),
   debut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), fin: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
 });
-const CHAMPS: Record<string, string> = { titre: 'le titre', quartier: 'le quartier', surface: 'la surface', annee: 'l’année', places: 'le nombre de places', categorie: 'la catégorie',
-  type: 'la catégorie', cta: 'le texte du bouton', photo: 'l’image', photos: 'les photos', carburant: 'le carburant', boite: 'la boîte' };
+const CHAMPS: Record<string, string> = { titre: 'le nom / titre', quartier: 'le quartier', surface: 'la surface', annee: 'l’année', places: 'le nombre de places', categorie: 'la catégorie',
+  type: 'la catégorie', cta: 'le texte du bouton', photo: 'la photo', photos: 'les photos', carburant: 'le carburant', boite: 'la boîte', presentation: 'la présentation' };
 function valider(b: unknown) {
   const d = corps.parse(b);
   const r = SCHEMAS[d.genre].safeParse(d.contenu);

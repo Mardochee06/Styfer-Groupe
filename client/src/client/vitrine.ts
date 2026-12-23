@@ -1,9 +1,9 @@
 /** Contenu publié de la vitrine (biens, véhicules, affiches), chargé une fois puis gardé en mémoire. */
 import { useEffect, useState } from 'react';
-import { ENERGIE_DEFAUT, PRET_DEFAUT, SITE_DEFAUT, definirWhatsapp, type Affiche, type Bien, type ParamEnergie, type ParamPret, type Site, type Vehicule } from './data';
+import { ENERGIE_DEFAUT, PRET_DEFAUT, SITE_DEFAUT, definirWhatsapp, type Affiche, type Agent, type Bien, type ParamEnergie, type ParamPret, type Site, type Vehicule } from './data';
 
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-export type Vitrine = { biens: Bien[]; vehicules: Vehicule[]; affiches: Affiche[]; pret?: ParamPret; site?: Site; energie?: ParamEnergie };
+export type Vitrine = { biens: Bien[]; vehicules: Vehicule[]; affiches: Affiche[]; agents?: Agent[]; pret?: ParamPret; site?: Site; energie?: ParamEnergie };
 let cache: Vitrine | null = null;
 let enCours: Promise<Vitrine> | null = null;
 
